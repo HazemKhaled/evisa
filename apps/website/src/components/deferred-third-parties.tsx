@@ -44,74 +44,126 @@ function loadAdSense(client: string): void {
 }
 
 /**
- * Loads GTM and AdSense after first interaction or a short idle timeout.
- * Keeps third-party JS off the critical path so mobile LCP/TBT improve,
- * while still firing the same GTM bootstrap (GA4 page_view via container).
+ * Loads GTM after first interaction or idle; AdSense only after interaction
+ * (or a later idle fallback). Keeps third-party JS off the LCP path and
+ * shrinks lab TBT, while GTM still bootstraps GA4 page_view via the container.
  */
 export function DeferredThirdParties({
   gtmId,
   adsenseClient,
-  idleTimeoutMs = 3500,
+  idleTimeoutMs = 5000,
+  adsenseIdleTimeoutMs = 12000,
 }: {
   gtmId?: string;
   adsenseClient?: string;
   idleTimeoutMs?: number;
+  adsenseIdleTimeoutMs?: number;
 }) {
   useEffect(() => {
     if (!gtmId && !adsenseClient) {
       return;
     }
 
-    let loaded = false;
-    let idleId: number | undefined;
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let gtmLoaded = false;
+    let adsLoaded = false;
+    let gtmIdleId: number | undefined;
+    let adsIdleId: number | undefined;
+    let gtmTimeoutId: ReturnType<typeof setTimeout> | undefined;
+    let adsTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    const load = () => {
-      if (loaded) {
+    const loadGtmOnce = () => {
+      if (gtmLoaded || !gtmId) {
         return;
       }
-      loaded = true;
-      cleanup();
+      gtmLoaded = true;
+      loadGtm(gtmId);
+      clearGtmSchedulers();
+    };
 
-      if (gtmId) {
-        loadGtm(gtmId);
+    const loadAdsOnce = () => {
+      if (adsLoaded || !adsenseClient) {
+        return;
       }
-      if (adsenseClient) {
-        loadAdSense(adsenseClient);
+      adsLoaded = true;
+      loadAdSense(adsenseClient);
+      clearAdsSchedulers();
+    };
+
+    const loadAll = () => {
+      loadGtmOnce();
+      loadAdsOnce();
+      removeInteractionListeners();
+    };
+
+    const clearGtmSchedulers = () => {
+      if (gtmTimeoutId !== undefined) {
+        clearTimeout(gtmTimeoutId);
+        gtmTimeoutId = undefined;
+      }
+      if (
+        gtmIdleId !== undefined &&
+        typeof window.cancelIdleCallback === "function"
+      ) {
+        window.cancelIdleCallback(gtmIdleId);
+        gtmIdleId = undefined;
       }
     };
 
-    const cleanup = () => {
-      for (const event of INTERACTION_EVENTS) {
-        window.removeEventListener(event, load, { capture: true });
-      }
-      if (timeoutId !== undefined) {
-        clearTimeout(timeoutId);
+    const clearAdsSchedulers = () => {
+      if (adsTimeoutId !== undefined) {
+        clearTimeout(adsTimeoutId);
+        adsTimeoutId = undefined;
       }
       if (
-        idleId !== undefined &&
+        adsIdleId !== undefined &&
         typeof window.cancelIdleCallback === "function"
       ) {
-        window.cancelIdleCallback(idleId);
+        window.cancelIdleCallback(adsIdleId);
+        adsIdleId = undefined;
+      }
+    };
+
+    const removeInteractionListeners = () => {
+      for (const event of INTERACTION_EVENTS) {
+        window.removeEventListener(event, loadAll, { capture: true });
       }
     };
 
     for (const event of INTERACTION_EVENTS) {
-      window.addEventListener(event, load, {
+      window.addEventListener(event, loadAll, {
         once: true,
         passive: true,
         capture: true,
       });
     }
 
-    if (typeof window.requestIdleCallback === "function") {
-      idleId = window.requestIdleCallback(load, { timeout: idleTimeoutMs });
-    } else {
-      timeoutId = setTimeout(load, idleTimeoutMs);
+    if (gtmId) {
+      if (typeof window.requestIdleCallback === "function") {
+        gtmIdleId = window.requestIdleCallback(loadGtmOnce, {
+          timeout: idleTimeoutMs,
+        });
+      } else {
+        gtmTimeoutId = setTimeout(loadGtmOnce, idleTimeoutMs);
+      }
     }
 
-    return cleanup;
-  }, [gtmId, adsenseClient, idleTimeoutMs]);
+    // Ads are heavier on TBT; prefer interaction, with a late idle fallback.
+    if (adsenseClient) {
+      if (typeof window.requestIdleCallback === "function") {
+        adsIdleId = window.requestIdleCallback(loadAdsOnce, {
+          timeout: adsenseIdleTimeoutMs,
+        });
+      } else {
+        adsTimeoutId = setTimeout(loadAdsOnce, adsenseIdleTimeoutMs);
+      }
+    }
+
+    return () => {
+      removeInteractionListeners();
+      clearGtmSchedulers();
+      clearAdsSchedulers();
+    };
+  }, [gtmId, adsenseClient, idleTimeoutMs, adsenseIdleTimeoutMs]);
 
   return null;
 }
