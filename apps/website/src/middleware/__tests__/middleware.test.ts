@@ -136,3 +136,61 @@ describe("destination code validation", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("catalog pagination redirects", () => {
+  it("308-redirects /en/blog?page=2 to /en/blog/page/2", () => {
+    const response = middleware(request("/en/blog?page=2"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/blog/page/2"
+    );
+  });
+
+  it("308-redirects /en/d?page=2 to /en/d/page/2", () => {
+    const response = middleware(request("/en/d?page=2"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d/page/2"
+    );
+  });
+
+  it("308-redirects ?page=1 to the catalog index", () => {
+    const blog = middleware(request("/en/blog?page=1"));
+    expect(blog.status).toBe(308);
+    expect(blog.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/blog"
+    );
+    const destinations = middleware(request("/en/d?page=1"));
+    expect(destinations.status).toBe(308);
+    expect(destinations.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d"
+    );
+  });
+
+  it("308-redirects /page/1 to the catalog index", () => {
+    const blog = middleware(request("/en/blog/page/1"));
+    expect(blog.status).toBe(308);
+    expect(blog.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/blog"
+    );
+    const destinations = middleware(request("/en/d/page/1"));
+    expect(destinations.status).toBe(308);
+    expect(destinations.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d"
+    );
+  });
+
+  it("preserves other query params when redirecting page", () => {
+    const response = middleware(request("/en/d?page=3&search=japan"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d/page/3?search=japan"
+    );
+  });
+
+  it("allows /d/page/N through destination ISO2 validation", () => {
+    const response = middleware(request("/en/d/page/2"));
+    expect(response.status).not.toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+});

@@ -25,6 +25,7 @@ import {
   filterBlogPostsByTagClient,
   searchBlogPostsClient,
 } from "@/lib/services/blog-service-client";
+import { buildBlogPagePath } from "@/lib/utils/catalog-pagination";
 import { paginateArray } from "@/lib/utils/pagination";
 
 import {
@@ -68,6 +69,8 @@ export interface BlogCatalogProps {
   destinationLabel?: string;
   routeTag?: string;
   postsPerPage?: number;
+  /** Server-provided page for path-based ISR routes (/blog/page/N). */
+  pageParam?: string;
   translations: BlogCatalogTranslations;
 }
 
@@ -283,7 +286,6 @@ export function BlogCatalogView({
 
   const buildPaginationUrl = (targetPage: number): string => {
     const queryParams = new URLSearchParams();
-    queryParams.set("page", targetPage.toString());
 
     if (tag && !routeTag) {
       queryParams.set("tag", tag);
@@ -295,16 +297,22 @@ export function BlogCatalogView({
       queryParams.set("search", search);
     }
 
-    const queryString = queryParams.toString();
-    const query = queryString ? `?${queryString}` : "";
+    // Tag / destination filtered routes keep ?page= (not path-based in this change).
+    if (tag || destination) {
+      if (targetPage > 1) {
+        queryParams.set("page", targetPage.toString());
+      }
+      const queryString = queryParams.toString();
+      const query = queryString ? `?${queryString}` : "";
+      if (tag) {
+        return `/${locale}/blog/t/${encodeURIComponent(tag)}${query}`;
+      }
+      return `/${locale}/d/${encodeURIComponent(destination ?? "")}/blog${query}`;
+    }
 
-    if (tag) {
-      return `/${locale}/blog/t/${encodeURIComponent(tag)}${query}`;
-    }
-    if (destination) {
-      return `/${locale}/d/${encodeURIComponent(destination)}/blog${query}`;
-    }
-    return `/${locale}/blog${query}`;
+    const path = buildBlogPagePath(locale, targetPage);
+    const queryString = queryParams.toString();
+    return queryString ? `${path}?${queryString}` : path;
   };
 
   const pages = generatePageNumbers(currentPage, totalPages);
@@ -463,7 +471,7 @@ export function BlogCatalogView({
 
 export function BlogCatalogClient(props: BlogCatalogProps) {
   const searchParams = useSearchParams();
-  const pageParam = searchParams.get("page") || "1";
+  const pageParam = props.pageParam ?? searchParams.get("page") ?? "1";
   const tagParam = searchParams.get("tag") || undefined;
   const destinationParam = searchParams.get("destination") || undefined;
   const searchParam = searchParams.get("search") || undefined;
