@@ -1,6 +1,7 @@
 import TagPage, { generateMetadata, revalidate } from "../page";
 
 const mockGetAllTagsForLocale = jest.fn();
+const mockGetBlogPostsByTag = jest.fn();
 const mockBlogCatalogServer = jest.fn((_props?: unknown) => null);
 const mockNotFound = jest.fn(() => {
   throw new Error("NEXT_NOT_FOUND");
@@ -24,12 +25,20 @@ jest.mock("@/components/blog/blog-catalog-server", () => ({
 jest.mock("@/lib/services/blog-service", () => ({
   getAllUniqueTagsAcrossLocales: jest.fn(async () => []),
   getAllTagsForLocale: (...args: unknown[]) => mockGetAllTagsForLocale(...args),
+  getBlogPostsByTag: (...args: unknown[]) => mockGetBlogPostsByTag(...args),
+}));
+
+jest.mock("@/lib/consts", () => ({
+  env: { baseUrl: "https://example.com" },
 }));
 
 jest.mock("@/app/i18n", () => ({
-  getTranslation: jest.fn(() =>
+  getTranslation: jest.fn((locale: string, ns: string) =>
     Promise.resolve({
       t: (key: string, params?: Record<string, string>) => {
+        if (ns === "common" && key === "site.name") {
+          return "Get Travel Visa";
+        }
         if (params?.tag) {
           if (key === "metadata.tag_title_template") {
             return `${params.tag} - ${params.title ?? "title"}`;
@@ -49,6 +58,7 @@ describe("Tag blog page", () => {
     jest.clearAllMocks();
     process.env.DATABASE_URL = "postgres://test";
     mockGetAllTagsForLocale.mockResolvedValue(["visa", "travel"]);
+    mockGetBlogPostsByTag.mockResolvedValue([{}, {}, {}]);
   });
 
   afterAll(() => {
@@ -93,13 +103,33 @@ describe("Tag blog page", () => {
     });
   });
 
-  it("generates indexable metadata for known tags", async () => {
+  it("generates indexable metadata with og:image for tags with enough posts", async () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ locale: "en", tag: "visa" }),
     });
 
     expect(metadata.title).toBe("visa - title");
     expect(metadata.robots).toBeUndefined();
+    expect(metadata.openGraph).toMatchObject({
+      images: [
+        {
+          url: "https://example.com/icon.svg",
+          width: 1200,
+          height: 630,
+          alt: "Get Travel Visa",
+        },
+      ],
+    });
+  });
+
+  it("noindexes thin tags with fewer than 3 posts while keeping follow", async () => {
+    mockGetBlogPostsByTag.mockResolvedValue([{}]);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", tag: "visa" }),
+    });
+
+    expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
   it("propagates production DB errors instead of treating them as unknown tags", async () => {

@@ -1,5 +1,6 @@
 import { languages } from "@/app/i18n/settings";
 import { env } from "@/lib/consts";
+import { MIN_INDEXABLE_TAG_POSTS } from "@/lib/seo-metadata";
 
 import { getBlogPostsForSitemap, type SitemapBlogPost } from "./loaders";
 import type { SitemapUrlEntry } from "./xml";
@@ -15,7 +16,8 @@ function maxDate(dates: Date[]): Date | undefined {
 
 /**
  * Build blog sitemap entries for a single locale.
- * Tags are included only when they have ≥1 post in that locale.
+ * Tags are included only when they have ≥ {@link MIN_INDEXABLE_TAG_POSTS}
+ * posts in that locale.
  */
 export async function buildBlogSitemapEntries(
   locale: string
@@ -81,12 +83,17 @@ export async function buildBlogSitemapEntries(
   });
 
   for (const [tag, dates] of tagsWithPosts) {
-    // Only emit tags that have ≥1 post in this locale (guaranteed by the map).
+    if (dates.length < MIN_INDEXABLE_TAG_POSTS) {
+      continue;
+    }
+
     const tagAlternates: Record<string, string> = {};
 
     allLocaleBlogData.forEach(({ locale: lang, posts: langPosts }) => {
-      const tagExists = langPosts.some(post => post.tags?.includes(tag));
-      if (tagExists) {
+      const tagPostCount = langPosts.filter(post =>
+        post.tags?.includes(tag)
+      ).length;
+      if (tagPostCount >= MIN_INDEXABLE_TAG_POSTS) {
         tagAlternates[lang] =
           `${baseUrl}/${lang}/blog/t/${encodeURIComponent(tag)}`;
       }

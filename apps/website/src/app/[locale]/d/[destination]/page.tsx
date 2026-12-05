@@ -20,6 +20,10 @@ import {
   generateDestinationJsonLd,
   generateFAQJsonLd,
 } from "@/lib/json-ld";
+import {
+  resolveOpenGraphImages,
+  resolveTwitterImages,
+} from "@/lib/seo-metadata";
 import { getBlogPostsByDestination } from "@/lib/services/blog-service";
 import {
   getDestinationDetails,
@@ -211,16 +215,10 @@ export async function generateMetadata({
         visaCount: destinationData.totalVisaTypes,
       }),
       url: alternates.canonical,
-      images: destinationData.heroImage
-        ? [
-            {
-              url: destinationData.heroImage,
-              width: 1200,
-              height: 630,
-              alt: destinationData.localizedName,
-            },
-          ]
-        : undefined,
+      images: resolveOpenGraphImages(
+        destinationData.heroImage,
+        destinationData.localizedName
+      ),
       type: "website",
     },
     twitter: {
@@ -229,6 +227,7 @@ export async function generateMetadata({
       description: t("twitterDescription", {
         destination: destinationData.localizedName,
       }),
+      images: resolveTwitterImages(destinationData.heroImage),
     },
   };
 }

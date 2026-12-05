@@ -5,6 +5,7 @@ import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
+import { defaultOpenGraphImages } from "@/lib/seo-metadata";
 import {
   getBlogPostsByDestination,
   getLocalesWithDestinationBlogPosts,
@@ -82,7 +83,10 @@ export async function generateMetadata({
   params,
 }: DestinationBlogProps): Promise<Metadata> {
   const { locale, destination } = await params;
-  const { t } = await getTranslation(locale, "blog");
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "blog"),
+    getTranslation(locale, "common"),
+  ]);
 
   const notFoundMetadata: Metadata = {
     title: t("meta.post_not_found"),
@@ -131,6 +135,7 @@ export async function generateMetadata({
     alternates,
     openGraph: {
       url: alternates.canonical,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
   };
 }

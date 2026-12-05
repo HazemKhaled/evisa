@@ -5,6 +5,7 @@ import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
+import { defaultOpenGraphImages } from "@/lib/seo-metadata";
 import { getAllBlogPosts } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 import {
@@ -98,6 +99,7 @@ export async function generateMetadata({
     openGraph: {
       url: alternates.canonical,
       title,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
   };
 }
