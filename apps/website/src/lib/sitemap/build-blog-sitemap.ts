@@ -1,11 +1,10 @@
 import { languages } from "@/app/i18n/settings";
 import { env } from "@/lib/consts";
-import type { BlogPostData } from "@/lib/types/blog";
 
-import { getBlogPostsForSitemap } from "./loaders";
+import { getBlogPostsForSitemap, type SitemapBlogPost } from "./loaders";
 import type { SitemapUrlEntry } from "./xml";
 
-function postDate(post: BlogPostData): Date {
+function postDate(post: SitemapBlogPost): Date {
   return new Date(post.lastUpdated || post.publishedAt);
 }
 

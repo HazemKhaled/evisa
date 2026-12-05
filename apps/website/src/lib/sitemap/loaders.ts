@@ -14,21 +14,32 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
-import type { BlogPostData } from "@/lib/types/blog";
+/** Minimal blog fields needed for sitemap generation (no post body). */
+export interface SitemapBlogPost {
+  slug: string;
+  publishedAt: string;
+  lastUpdated?: string;
+  destinations: string[];
+  tags: string[];
+}
 
 /**
  * Blog posts for sitemap generation. Throws on DB errors (Prompt 1 contract).
+ * Selects only sitemap fields — never loads post HTML/markdown bodies.
  */
 export async function getBlogPostsForSitemap(
   locale: string
-): Promise<BlogPostData[]> {
+): Promise<SitemapBlogPost[]> {
   const cachedFn = unstable_cache(
-    async (): Promise<BlogPostData[]> => {
+    async (): Promise<SitemapBlogPost[]> => {
       const db = getDb();
       const results = await db
         .select({
-          post: blogPosts,
-          i18n: blogPostsI18n,
+          id: blogPosts.id,
+          slug: blogPosts.slug,
+          destinations: blogPosts.destinations,
+          publishedAt: blogPosts.publishedAt,
+          updatedAt: blogPosts.updatedAt,
         })
         .from(blogPosts)
         .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
@@ -41,7 +52,7 @@ export async function getBlogPostsForSitemap(
         )
         .orderBy(desc(blogPosts.publishedAt));
 
-      const postIds = results.map(r => r.post.id);
+      const postIds = results.map(r => r.id);
       const tagsByPostId = new Map<number, string[]>();
 
       if (postIds.length > 0) {
@@ -61,41 +72,22 @@ export async function getBlogPostsForSitemap(
         }
       }
 
-      return results.map(({ post, i18n }) => {
-        const destinations = post.destinations
-          ? String(post.destinations)
+      return results.map(row => ({
+        slug: row.slug,
+        publishedAt: new Date(row.publishedAt).toISOString(),
+        lastUpdated: row.updatedAt
+          ? new Date(row.updatedAt).toISOString()
+          : undefined,
+        destinations: row.destinations
+          ? String(row.destinations)
               .split(",")
               .map(d => d.trim())
               .filter(Boolean)
-          : [];
-        const passports = post.passports
-          ? String(post.passports)
-              .split(",")
-              .map(d => d.trim())
-              .filter(Boolean)
-          : undefined;
-
-        return {
-          id: post.id,
-          slug: post.slug,
-          title: i18n.title,
-          description: i18n.description,
-          content: i18n.content,
-          author: post.author,
-          publishedAt: new Date(post.publishedAt).toISOString(),
-          lastUpdated: post.updatedAt
-            ? new Date(post.updatedAt).toISOString()
-            : undefined,
-          image: post.image ? String(post.image) : "",
-          destinations,
-          passports,
-          tags: tagsByPostId.get(post.id) ?? [],
-          related_visas: passports,
-          isPublished: post.isPublished,
-        } satisfies BlogPostData;
-      });
+          : [],
+        tags: tagsByPostId.get(row.id) ?? [],
+      }));
     },
-    ["sitemap-blog-posts", locale],
+    ["sitemap-blog-posts-v2", locale],
     { tags: ["blog", "sitemap-blog", `blog-${locale}`], revalidate: 86400 }
   );
 
