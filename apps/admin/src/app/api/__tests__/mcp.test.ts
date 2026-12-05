@@ -84,10 +84,10 @@ describe("admin MCP API route", () => {
         (t: { name: string }) => t.name
       );
       expect(names).toEqual([...MCP_TOOL_NAMES]);
-      expect(names).not.toContain("publish");
+      expect(names).toContain("publish_post");
+      expect(names).toContain("unpublish_post");
       expect(names).not.toContain("delete");
       expect(names).not.toContain("delete_blog_post");
-      expect(names).not.toContain("publish_blog_post");
       expect(names).not.toContain("create_country");
       expect(names).not.toContain("update_visa_type");
     });

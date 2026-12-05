@@ -29,7 +29,7 @@ Prefer **opaque** (revocable) tokens. Create tokens with the Publisher machine s
 
 Without a valid M2M token, `POST /api/mcp` returns **401**.
 
-Human session cookies are **not** accepted for MCP. Publish / approve actions are human-only via the Approvals page (`requireAdminAuth`).
+Human session cookies are **not** accepted for MCP. The Approvals UI remains available for humans (`requireAdminAuth`). Publisher-machine MCP may also `publish_post` / `unpublish_post` after an explicit `approved_by` (policy: only after an "Approved by Alaa" comment).
 
 ## Tools
 
@@ -45,7 +45,7 @@ Exact tool list from `tools/list`:
 | `get_country`     | Read-only country + i18n by ISO alpha-2 `code`           |
 | `get_visa_type`   | Read-only visa type + i18n by `id`                       |
 
-### Write (drafts / proposals only)
+### Write (drafts / proposals)
 
 | Tool                               | Description                                                 |
 | ---------------------------------- | ----------------------------------------------------------- |
@@ -54,7 +54,14 @@ Exact tool list from `tools/list`:
 | `propose_change_to_published_post` | Stores a pending revision; **does not** change the live row |
 | `get_preview_url`                  | Public / admin URL hints                                    |
 
-There is **no** publish tool, **no** delete tool, and **no** country / visa-type / eligibility write tools.
+### Publish (Publisher machine only)
+
+| Tool             | Description                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `publish_post`   | Draft → published, or apply pending revision(s). Required `approved_by`. Optional `locale` / `revisionId`. |
+| `unpublish_post` | Sets `isPublished=false` (rollback). Required `approved_by`. Does **not** delete.                          |
+
+Restricted to machine ids in `MCP_PUBLISHER_MACHINE_IDS` (falls back to `MCP_ALLOWED_MACHINE_IDS`). There is **no** delete tool and **no** country / visa-type write tools yet.
 
 ## Approval queue
 
@@ -122,5 +129,6 @@ npx wrangler preview base-config secret put DATABASE_URL
 ## Audit & AI
 
 - Each tool call logs `actor` (machine id), tool name, target ids, and result. Tokens are never logged.
-- Optional allowlist: set `MCP_ALLOWED_MACHINE_IDS` (comma-separated Clerk machine ids, e.g. the GTV Publisher) on the admin Worker. When set, other machines are rejected.
+- Optional allowlist: set `MCP_ALLOWED_MACHINE_IDS` (comma-separated Clerk machine ids) on the admin Worker. When set, other machines are rejected for all MCP tools.
+- Publish tools: set `MCP_PUBLISHER_MACHINE_IDS` to the GTV Publisher machine id (falls back to `MCP_ALLOWED_MACHINE_IDS`). Audit logs include `approvedBy`, `actor` (machine id), and timestamp.
 - Workers AI is not bound yet (keeps Cloudflare Preview URLs stable). If a future MCP tool needs LLM/embeddings, add the `AI` binding and use Workers AI only — no external LLM API keys.

@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { logMcpAudit } from "../audit";
 import { callMcpTool } from "../tools";
 
 const insertValues = jest.fn();
@@ -72,10 +73,19 @@ jest.mock("../audit", () => ({
 
 describe("MCP tool handlers", () => {
   const ctx = { machineId: "mch_publisher" };
+  const prevPublisher = process.env.MCP_PUBLISHER_MACHINE_IDS;
+  const prevAllow = process.env.MCP_ALLOWED_MACHINE_IDS;
 
   beforeEach(() => {
     jest.clearAllMocks();
     resetChain();
+    process.env.MCP_PUBLISHER_MACHINE_IDS = "mch_publisher";
+    process.env.MCP_ALLOWED_MACHINE_IDS = "";
+  });
+
+  afterEach(() => {
+    process.env.MCP_PUBLISHER_MACHINE_IDS = prevPublisher;
+    process.env.MCP_ALLOWED_MACHINE_IDS = prevAllow;
   });
 
   it("create_blog_draft always forces isPublished false", async () => {
@@ -346,8 +356,159 @@ describe("MCP tool handlers", () => {
   });
 
   it("rejects unknown tools", async () => {
-    const result = await callMcpTool("publish_blog_post", {}, ctx);
+    const result = await callMcpTool("delete_blog_post", {}, ctx);
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/not found/);
+  });
+
+  it("publish_post rejects non-publisher machines", async () => {
+    const result = await callMcpTool(
+      "publish_post",
+      { id: 1, approved_by: "Alaa" },
+      { machineId: "mch_other" }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/Publisher/i);
+  });
+
+  it("publish_post requires approved_by", async () => {
+    const result = await callMcpTool("publish_post", { id: 1 }, ctx);
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/approved_by/i);
+  });
+
+  it("publish_post publishes a draft and audits approved_by", async () => {
+    resetChain([
+      {
+        id: 42,
+        slug: "draft-post",
+        isPublished: false,
+        deletedAt: null,
+      },
+    ]);
+
+    const result = await callMcpTool(
+      "publish_post",
+      { id: 42, approved_by: "Alaa" },
+      ctx
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.data).toMatchObject({
+      path: "draft_to_published",
+      isPublished: true,
+      approvedBy: "Alaa",
+      machineId: "mch_publisher",
+    });
+    expect(updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({ isPublished: true })
+    );
+    expect(logMcpAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tool: "publish_post",
+        actor: "mch_publisher",
+        approvedBy: "Alaa",
+        result: "ok",
+      })
+    );
+  });
+
+  it("publish_post applies a pending revision to a published post", async () => {
+    let selectCount = 0;
+    (chain as { then: unknown }).then = (
+      onfulfilled?: ((v: unknown) => unknown) | null
+    ) => {
+      selectCount += 1;
+      if (selectCount === 1) {
+        return Promise.resolve([
+          {
+            id: 7,
+            slug: "live",
+            isPublished: true,
+            deletedAt: null,
+          },
+        ]).then(onfulfilled);
+      }
+      if (selectCount === 2) {
+        return Promise.resolve([
+          {
+            id: 55,
+            postId: 7,
+            locale: "en",
+            status: "pending",
+            fieldDiffs: JSON.stringify({
+              title: { before: "Old", after: "New" },
+            }),
+          },
+        ]).then(onfulfilled);
+      }
+      // i18n existing row lookup inside applyPendingRevision
+      return Promise.resolve([
+        {
+          id: 901,
+          postId: 7,
+          locale: "en",
+          title: "Old",
+          description: "d",
+          content: "c",
+          metaKeywords: null,
+        },
+      ]).then(onfulfilled);
+    };
+
+    const result = await callMcpTool(
+      "publish_post",
+      { id: 7, approved_by: "Alaa", locale: "en" },
+      ctx
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.data).toMatchObject({
+      path: "pending_revision_applied",
+      appliedRevisionIds: [55],
+      approvedBy: "Alaa",
+    });
+    expect(updateSet).toHaveBeenCalled();
+    expect(logMcpAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tool: "publish_post",
+        approvedBy: "Alaa",
+        result: "ok",
+      })
+    );
+  });
+
+  it("unpublish_post sets isPublished false and audits", async () => {
+    resetChain([
+      {
+        id: 9,
+        slug: "live-post",
+        isPublished: true,
+        deletedAt: null,
+      },
+    ]);
+
+    const result = await callMcpTool(
+      "unpublish_post",
+      { id: 9, approved_by: "Alaa" },
+      ctx
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.data).toMatchObject({
+      isPublished: false,
+      approvedBy: "Alaa",
+      machineId: "mch_publisher",
+    });
+    expect(updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({ isPublished: false })
+    );
+    expect(logMcpAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tool: "unpublish_post",
+        approvedBy: "Alaa",
+        result: "ok",
+      })
+    );
   });
 });

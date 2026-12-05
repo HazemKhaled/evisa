@@ -7,6 +7,8 @@ export const MCP_TOOL_NAMES = [
   "create_blog_draft",
   "update_blog_draft",
   "propose_change_to_published_post",
+  "publish_post",
+  "unpublish_post",
   "get_preview_url",
 ] as const;
 
@@ -164,6 +166,49 @@ export const MCP_TOOLS = [
         reason: { type: "string" },
       },
       required: ["postId", "changes"],
+    },
+  },
+  {
+    name: "publish_post",
+    description:
+      "Publisher machine only. Publish a draft (isPublished=true) or apply pending revision(s) to a published post. Requires approved_by for audit.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Blog post id" },
+        approved_by: {
+          type: "string",
+          description:
+            'Free-text approver name (e.g. "Alaa") recorded in the audit log',
+        },
+        locale: {
+          type: "string",
+          description:
+            "When applying revisions: only pending revisions for this locale (omit for all locales / post-level).",
+        },
+        revisionId: {
+          type: "number",
+          description: "Optional specific pending revision id to apply",
+        },
+      },
+      required: ["id", "approved_by"],
+    },
+  },
+  {
+    name: "unpublish_post",
+    description:
+      "Publisher machine only. Set isPublished=false (rollback). Does not delete. Requires approved_by for audit.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number", description: "Blog post id" },
+        approved_by: {
+          type: "string",
+          description:
+            'Free-text approver name (e.g. "Alaa") recorded in the audit log',
+        },
+      },
+      required: ["id", "approved_by"],
     },
   },
   {

@@ -69,7 +69,8 @@ function audit(
   ctx: ToolCallContext,
   tool: McpToolName,
   targetIds: Record<string, string | number | null | undefined>,
-  result: ToolCallResult
+  result: ToolCallResult,
+  approvedBy?: string
 ): ToolCallResult {
   logMcpAudit({
     actor: ctx.machineId,
@@ -77,8 +78,322 @@ function audit(
     targetIds,
     result: result.ok ? "ok" : "error",
     error: result.error,
+    approvedBy,
   });
   return result;
+}
+
+/** Publish/unpublish are restricted to configured Publisher machine id(s). */
+function assertPublisherMachine(
+  ctx: ToolCallContext,
+  tool: McpToolName
+): ToolCallResult | null {
+  const raw =
+    process.env.MCP_PUBLISHER_MACHINE_IDS ??
+    process.env.MCP_ALLOWED_MACHINE_IDS ??
+    "";
+  const publishers = raw
+    .split(",")
+    .map(id => id.trim())
+    .filter(Boolean);
+
+  if (publishers.length === 0) {
+    return audit(
+      ctx,
+      tool,
+      {},
+      {
+        ok: false,
+        error:
+          "Publisher machine allowlist not configured (set MCP_PUBLISHER_MACHINE_IDS)",
+      }
+    );
+  }
+
+  if (!publishers.includes(ctx.machineId)) {
+    return audit(
+      ctx,
+      tool,
+      {},
+      {
+        ok: false,
+        error: "Only the GTV Publisher machine may call this tool",
+      }
+    );
+  }
+
+  return null;
+}
+
+const POST_LEVEL_APPLY_FIELDS = new Set([
+  "slug",
+  "author",
+  "destinations",
+  "passports",
+  "image",
+]);
+const I18N_APPLY_FIELDS = new Set([
+  "title",
+  "description",
+  "content",
+  "metaKeywords",
+]);
+
+async function applyPendingRevision(
+  revision: typeof blogPostPendingRevisions.$inferSelect,
+  approvedBy: string,
+  machineId: string
+): Promise<void> {
+  const db = getDb();
+  const diffs = JSON.parse(revision.fieldDiffs) as Record<
+    string,
+    { before: unknown; after: unknown }
+  >;
+
+  const postFields: Record<string, unknown> = {};
+  const i18nFields: Record<string, unknown> = {};
+
+  for (const [field, diff] of Object.entries(diffs)) {
+    if (POST_LEVEL_APPLY_FIELDS.has(field)) {
+      postFields[field] = diff.after;
+    } else if (I18N_APPLY_FIELDS.has(field)) {
+      i18nFields[field] = diff.after;
+    }
+  }
+
+  if (Object.keys(postFields).length > 0) {
+    await db
+      .update(blogPosts)
+      .set({ ...postFields, updatedAt: new Date() })
+      .where(eq(blogPosts.id, revision.postId));
+  }
+
+  if (Object.keys(i18nFields).length > 0 && revision.locale) {
+    const [existing] = await db
+      .select()
+      .from(blogPostsI18n)
+      .where(
+        and(
+          eq(blogPostsI18n.postId, revision.postId),
+          eq(blogPostsI18n.locale, revision.locale)
+        )
+      )
+      .limit(1);
+
+    if (existing) {
+      await db
+        .update(blogPostsI18n)
+        .set({ ...i18nFields, updatedAt: new Date() })
+        .where(eq(blogPostsI18n.id, existing.id));
+    } else {
+      await db.insert(blogPostsI18n).values({
+        postId: revision.postId,
+        locale: revision.locale,
+        title: String(i18nFields.title ?? ""),
+        description: String(i18nFields.description ?? ""),
+        content: String(i18nFields.content ?? ""),
+        metaKeywords:
+          i18nFields.metaKeywords != null
+            ? String(i18nFields.metaKeywords)
+            : null,
+      });
+    }
+  }
+
+  await db
+    .update(blogPostPendingRevisions)
+    .set({
+      status: "approved",
+      reviewedAt: new Date(),
+      reviewedByUserId: `mcp:${machineId}:approved_by:${approvedBy}`,
+    })
+    .where(eq(blogPostPendingRevisions.id, revision.id));
+}
+
+async function publishPost(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const denied = assertPublisherMachine(ctx, "publish_post");
+  if (denied) return denied;
+
+  const id = asNumber(args.id);
+  const approvedBy = asString(args.approved_by);
+  if (!id || !approvedBy) {
+    return audit(
+      ctx,
+      "publish_post",
+      { id },
+      { ok: false, error: "id and approved_by are required" }
+    );
+  }
+
+  const locale = asString(args.locale);
+  const revisionId = asNumber(args.revisionId);
+  const db = getDb();
+
+  const [post] = await db
+    .select()
+    .from(blogPosts)
+    .where(eq(blogPosts.id, id))
+    .limit(1);
+
+  if (!post || post.deletedAt) {
+    return audit(
+      ctx,
+      "publish_post",
+      { id },
+      { ok: false, error: "Post not found" },
+      approvedBy
+    );
+  }
+
+  // Draft path: set isPublished=true
+  if (!post.isPublished) {
+    await db
+      .update(blogPosts)
+      .set({ isPublished: true, updatedAt: new Date() })
+      .where(eq(blogPosts.id, id));
+
+    return audit(
+      ctx,
+      "publish_post",
+      { id, slug: post.slug },
+      {
+        ok: true,
+        data: {
+          id,
+          path: "draft_to_published",
+          isPublished: true,
+          approvedBy,
+          machineId: ctx.machineId,
+        },
+      },
+      approvedBy
+    );
+  }
+
+  // Published path: apply pending revision(s)
+  let revisionRows = await db
+    .select()
+    .from(blogPostPendingRevisions)
+    .where(
+      and(
+        eq(blogPostPendingRevisions.postId, id),
+        eq(blogPostPendingRevisions.status, "pending")
+      )
+    );
+
+  if (revisionId) {
+    revisionRows = revisionRows.filter(r => r.id === revisionId);
+  } else if (locale) {
+    revisionRows = revisionRows.filter(
+      r => r.locale === locale || r.locale == null
+    );
+  }
+
+  if (revisionRows.length === 0) {
+    return audit(
+      ctx,
+      "publish_post",
+      { id, revisionId, locale },
+      {
+        ok: false,
+        error: "No pending revisions to apply for this post",
+      },
+      approvedBy
+    );
+  }
+
+  const applied: number[] = [];
+  for (const revision of revisionRows) {
+    await applyPendingRevision(revision, approvedBy, ctx.machineId);
+    applied.push(revision.id);
+  }
+
+  return audit(
+    ctx,
+    "publish_post",
+    { id, revisionIds: applied.join(",") },
+    {
+      ok: true,
+      data: {
+        id,
+        path: "pending_revision_applied",
+        appliedRevisionIds: applied,
+        approvedBy,
+        machineId: ctx.machineId,
+      },
+    },
+    approvedBy
+  );
+}
+
+async function unpublishPost(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const denied = assertPublisherMachine(ctx, "unpublish_post");
+  if (denied) return denied;
+
+  const id = asNumber(args.id);
+  const approvedBy = asString(args.approved_by);
+  if (!id || !approvedBy) {
+    return audit(
+      ctx,
+      "unpublish_post",
+      { id },
+      { ok: false, error: "id and approved_by are required" }
+    );
+  }
+
+  const db = getDb();
+  const [post] = await db
+    .select()
+    .from(blogPosts)
+    .where(eq(blogPosts.id, id))
+    .limit(1);
+
+  if (!post || post.deletedAt) {
+    return audit(
+      ctx,
+      "unpublish_post",
+      { id },
+      { ok: false, error: "Post not found" },
+      approvedBy
+    );
+  }
+
+  if (!post.isPublished) {
+    return audit(
+      ctx,
+      "unpublish_post",
+      { id },
+      { ok: false, error: "Post is already unpublished" },
+      approvedBy
+    );
+  }
+
+  await db
+    .update(blogPosts)
+    .set({ isPublished: false, updatedAt: new Date() })
+    .where(eq(blogPosts.id, id));
+
+  return audit(
+    ctx,
+    "unpublish_post",
+    { id, slug: post.slug },
+    {
+      ok: true,
+      data: {
+        id,
+        isPublished: false,
+        approvedBy,
+        machineId: ctx.machineId,
+      },
+    },
+    approvedBy
+  );
 }
 
 async function listBlogPosts(
@@ -775,6 +1090,10 @@ export async function callMcpTool(
       return updateBlogDraft(ctx, args);
     case "propose_change_to_published_post":
       return proposeChangeToPublishedPost(ctx, args);
+    case "publish_post":
+      return publishPost(ctx, args);
+    case "unpublish_post":
+      return unpublishPost(ctx, args);
     case "get_preview_url":
       return getPreviewUrl(ctx, args);
     default:
