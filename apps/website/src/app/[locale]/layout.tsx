@@ -1,6 +1,5 @@
 import "../globals.css";
 
-import { GoogleTagManager } from "@next/third-parties/google";
 import { DirectionProvider } from "@repo/ui";
 import { cn } from "@repo/utils";
 import type { Metadata, Viewport } from "next";
@@ -8,6 +7,7 @@ import Link from "next/dist/client/link";
 import { Cairo, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 
+import { DeferredThirdParties } from "@/components/deferred-third-parties";
 import { JsonLd } from "@/components/json-ld";
 import { Footer, Header } from "@/components/layout";
 import { WebMcpDeclarative } from "@/components/webmcp-declarative";
@@ -27,7 +27,8 @@ import { getLocaleWithRegion, languages } from "../i18n/settings";
 const cairo = Cairo({
   variable: "--font-cairo",
   subsets: ["latin", "arabic"],
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
+  // Only weights used in UI — full 200–900 range was shipping unused font bytes.
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -130,15 +131,9 @@ export default async function LocaleLayout({
           crossOrigin=""
         />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        {/* dns-prefetch only for GTM — loads after idle/interaction (≤3s) */}
         {process.env.NEXT_PUBLIC_GTM_ID && (
-          <>
-            <link
-              rel="preconnect"
-              href="https://www.googletagmanager.com"
-              crossOrigin=""
-            />
-            <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-          </>
+          <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         )}
         {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
           <link
@@ -170,9 +165,7 @@ export default async function LocaleLayout({
           <WebMcpDeclarative />
         </DirectionProvider>
 
-        {process.env.NEXT_PUBLIC_GTM_ID && (
-          <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
-        )}
+        {/* AdSense stays in server HTML for crawler/site review (not deferred). */}
         {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
           <Script
             id="adsense-auto-ads"
@@ -182,6 +175,7 @@ export default async function LocaleLayout({
             strategy="lazyOnload"
           />
         )}
+        <DeferredThirdParties gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
       </body>
     </html>
   );
