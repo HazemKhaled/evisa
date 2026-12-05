@@ -36,28 +36,34 @@ interface VisaDetailParams {
 
 // Pre-build popular destination visas at build time
 export async function generateStaticParams(): Promise<VisaDetailParams[]> {
-  const popularDestinations = await getDestinationsListWithMetadata(
-    "en",
-    20,
-    "popular"
-  );
+  try {
+    const popularDestinations = await getDestinationsListWithMetadata(
+      "en",
+      20,
+      "popular"
+    );
 
-  const destinationVisaPairs = await Promise.all(
-    popularDestinations.map(async destination => ({
-      destinationCode: destination.code,
-      visas: await getVisaTypesByDestination(destination.code, "en"),
-    }))
-  );
-
-  return destinationVisaPairs.flatMap(({ destinationCode, visas }) =>
-    visas.flatMap(visa =>
-      languages.map(locale => ({
-        locale,
-        destination: destinationCode,
-        visaType: toVisaSlug(visa.type),
+    const destinationVisaPairs = await Promise.all(
+      popularDestinations.map(async destination => ({
+        destinationCode: destination.code,
+        visas: await getVisaTypesByDestination(destination.code, "en"),
       }))
-    )
-  );
+    );
+
+    return destinationVisaPairs.flatMap(({ destinationCode, visas }) =>
+      visas.flatMap(visa =>
+        languages.map(locale => ({
+          locale,
+          destination: destinationCode,
+          visaType: toVisaSlug(visa.type),
+        }))
+      )
+    );
+  } catch (error) {
+    // Build/CI may run without DATABASE_URL; skip SSG params and ISR on demand.
+    console.error("Error generating static params for visa pages:", error);
+    return [];
+  }
 }
 
 export async function generateMetadata({

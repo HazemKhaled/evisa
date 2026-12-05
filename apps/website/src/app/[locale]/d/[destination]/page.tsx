@@ -86,20 +86,26 @@ export async function generateStaticParams(): Promise<
     destination: string;
   }[]
 > {
-  // Get top 20 popular destinations for SSG
-  const popularDestinations = await getDestinationsListWithMetadata(
-    "en",
-    20,
-    "popular"
-  );
+  try {
+    // Get top 20 popular destinations for SSG
+    const popularDestinations = await getDestinationsListWithMetadata(
+      "en",
+      20,
+      "popular"
+    );
 
-  // Generate params for each popular destination in each locale
-  return languages.flatMap(locale =>
-    popularDestinations.map(destination => ({
-      locale,
-      destination: destination.code,
-    }))
-  );
+    // Generate params for each popular destination in each locale
+    return languages.flatMap(locale =>
+      popularDestinations.map(destination => ({
+        locale,
+        destination: destination.code,
+      }))
+    );
+  } catch (error) {
+    // Build/CI may run without DATABASE_URL; skip SSG params and ISR on demand.
+    console.error("Error generating static params for destinations:", error);
+    return [];
+  }
 }
 
 export async function generateMetadata({
