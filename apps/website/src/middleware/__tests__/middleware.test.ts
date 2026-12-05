@@ -26,6 +26,8 @@ describe("locale middleware redirects", () => {
     expect(response.headers.get("location")).toBe(
       "https://gettravelvisa.com/en"
     );
+    expect(response.headers.get("vary")).toBe("Cookie, Accept-Language");
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
   });
 
   it("does not loop on /en", () => {

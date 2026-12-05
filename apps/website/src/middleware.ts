@@ -2,6 +2,15 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { cookieName, fallbackLng, languages } from "@/app/i18n/settings";
 
+function localeRedirect(url: URL, status: 307 | 308): NextResponse {
+  const response = NextResponse.redirect(url, status);
+  // Locale choice depends on Cookie + Accept-Language; never let a shared
+  // cache replay / → /en for a later visitor with different signals.
+  response.headers.set("Vary", "Cookie, Accept-Language");
+  response.headers.set("Cache-Control", "private, no-cache");
+  return response;
+}
+
 export function middleware(request: NextRequest) {
   // Check if there is any supported locale in the pathname
   const pathname = request.nextUrl.pathname;
@@ -50,7 +59,7 @@ export function middleware(request: NextRequest) {
       const acceptLanguage = request.headers.get("accept-language") || "";
       for (const lang of languages) {
         if (acceptLanguage.toLowerCase().includes(lang.toLowerCase())) {
-          return NextResponse.redirect(
+          return localeRedirect(
             new URL(`/${lang}${pathname === "/" ? "" : pathname}`, request.url),
             307
           );
@@ -62,7 +71,7 @@ export function middleware(request: NextRequest) {
     const status =
       pathname === "/" && !localeCookie && locale === fallbackLng ? 308 : 307;
 
-    return NextResponse.redirect(
+    return localeRedirect(
       new URL(`/${locale}${pathname === "/" ? "" : pathname}`, request.url),
       status
     );

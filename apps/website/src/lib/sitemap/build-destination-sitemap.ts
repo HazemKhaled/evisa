@@ -12,6 +12,21 @@ import {
 } from "./loaders";
 import type { SitemapUrlEntry } from "./xml";
 
+function destinationsWithPublishedPosts(
+  posts: { destinations?: string[] }[]
+): Set<string> {
+  const codes = new Set<string>();
+  for (const post of posts) {
+    for (const raw of post.destinations ?? []) {
+      // Do not normalize case — page filters are case-sensitive, so only
+      // already-valid ISO2 codes count as having posts.
+      const code = validateCountryCode(raw.trim());
+      if (code) codes.add(code);
+    }
+  }
+  return codes;
+}
+
 /**
  * Build destination sitemap entries for a single locale.
  * Destination blog URLs are included only when that destination has ≥1 published post.
@@ -23,7 +38,19 @@ export async function buildDestinationSitemapEntries(
   const base = env.baseUrl;
   const destinationCodes = await getDestinationsForSitemap();
   const visaTypes = await getActiveVisaTypesForSitemap();
-  const blogPosts = await getBlogPostsForSitemap(locale);
+
+  const postsByLocale = await Promise.all(
+    languages.map(async lang => ({
+      locale: lang,
+      destinations: destinationsWithPublishedPosts(
+        await getBlogPostsForSitemap(lang)
+      ),
+    }))
+  );
+
+  const destinationsWithPosts =
+    postsByLocale.find(entry => entry.locale === locale)?.destinations ??
+    new Set<string>();
 
   const visasByDestination = new Map<string, string[]>();
   for (const visa of visaTypes) {
@@ -32,14 +59,6 @@ export async function buildDestinationSitemapEntries(
     const types = visasByDestination.get(code) ?? [];
     types.push(visa.type);
     visasByDestination.set(code, types);
-  }
-
-  const destinationsWithPosts = new Set<string>();
-  for (const post of blogPosts) {
-    for (const raw of post.destinations ?? []) {
-      const code = validateCountryCode(raw.trim().toUpperCase());
-      if (code) destinationsWithPosts.add(code);
-    }
   }
 
   const urls: SitemapUrlEntry[] = [];
@@ -73,9 +92,11 @@ export async function buildDestinationSitemapEntries(
 
     if (destinationsWithPosts.has(code)) {
       const blogAlternates: Record<string, string> = {};
-      languages.forEach(lang => {
-        blogAlternates[lang] = `${base}/${lang}/d/${code}/blog`;
-      });
+      for (const { locale: lang, destinations } of postsByLocale) {
+        if (destinations.has(code)) {
+          blogAlternates[lang] = `${base}/${lang}/d/${code}/blog`;
+        }
+      }
       urls.push({
         loc: `${base}/${locale}/d/${code}/blog`,
         changeFrequency: "weekly",
