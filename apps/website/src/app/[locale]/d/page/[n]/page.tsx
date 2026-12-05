@@ -8,7 +8,7 @@ import {
   getDestinationsTotalPages,
 } from "@/components/destinations/destinations-catalog-page";
 import { env } from "@/lib/consts";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
+import { buildDocumentTitle, defaultOpenGraphImages } from "@/lib/seo-metadata";
 import { generateAlternatesMetadata } from "@/lib/utils";
 import {
   buildDestinationsPagePath,
@@ -66,21 +66,23 @@ export async function generateMetadata({
 
   const path = `d/page/${page}`;
   const alternates = generateAlternatesMetadata(env.baseUrl, path, locale);
+  const brandName = tCommon("site.name");
   const title = `${t("title")} – ${tCommon("pagination.page")} ${page}`;
+  const documentTitle = buildDocumentTitle(title, brandName);
 
   return {
-    title,
+    title: { absolute: documentTitle },
     description: t("description"),
     openGraph: {
-      title,
+      title: documentTitle,
       description: t("ogDescription"),
       type: "website",
       url: alternates.canonical,
-      images: defaultOpenGraphImages(tCommon("site.name")),
+      images: defaultOpenGraphImages(brandName),
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: documentTitle,
       description: t("twitterDescription"),
       images: [`${env.baseUrl}/icon.svg`],
     },

@@ -138,7 +138,9 @@ describe("Destinations path-based pagination page", () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ locale: "en", n: "2" }),
     });
-    expect(metadata.title).toBe("All Travel Destinations – Page 2");
+    expect(metadata.title).toEqual({
+      absolute: "All Travel Destinations – Page 2 | site.name",
+    });
     expect(metadata.alternates?.canonical).toContain("/en/d/page/2");
   });
 
