@@ -216,6 +216,7 @@ export async function VisaTypeDetailCard({
               partnerSlug={affiliatePartners.primaryPartner.slug}
               partnerName={affiliatePartners.primaryPartner.name}
               destinationCode={destination.code}
+              locale={locale}
               visaType={visaType.name}
               size="sm"
               variant="default"
