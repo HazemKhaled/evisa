@@ -72,15 +72,25 @@ describe("sitemap builders", () => {
   });
 
   describe("buildBlogSitemapEntries", () => {
-    it("emits locale-prefixed locs, omits empty tags, and uses real lastModified", async () => {
+    it("emits locale-prefixed locs, omits thin tags, and uses real lastModified", async () => {
       mockGetBlogPostsForSitemap.mockImplementation(async (locale: string) => {
         if (locale === "en") {
           return [
             post({
               slug: "visa-guide",
-              tags: ["travel"],
+              tags: ["travel", "thin-tag"],
               publishedAt: "2024-02-01T00:00:00.000Z",
               lastUpdated: "2024-03-01T00:00:00.000Z",
+            }),
+            post({
+              slug: "travel-tips",
+              tags: ["travel"],
+              publishedAt: "2024-02-10T00:00:00.000Z",
+            }),
+            post({
+              slug: "travel-packing",
+              tags: ["travel"],
+              publishedAt: "2024-02-20T00:00:00.000Z",
             }),
             post({
               slug: "untagged",
@@ -95,6 +105,16 @@ describe("sitemap builders", () => {
               slug: "visa-guide",
               tags: ["travel"],
               publishedAt: "2024-02-01T00:00:00.000Z",
+            }),
+            post({
+              slug: "travel-tips",
+              tags: ["travel"],
+              publishedAt: "2024-02-10T00:00:00.000Z",
+            }),
+            post({
+              slug: "travel-packing",
+              tags: ["travel"],
+              publishedAt: "2024-02-20T00:00:00.000Z",
             }),
           ];
         }
@@ -111,6 +131,7 @@ describe("sitemap builders", () => {
       expect(locs).toContain(`${mockBaseUrl}/en/blog`);
       expect(locs).toContain(`${mockBaseUrl}/en/blog/visa-guide`);
       expect(locs).toContain(`${mockBaseUrl}/en/blog/t/travel`);
+      expect(locs).not.toContain(`${mockBaseUrl}/en/blog/t/thin-tag`);
       expect(
         locs.some(loc => loc.includes("/blog/t/") && !loc.endsWith("/travel"))
       ).toBe(false);

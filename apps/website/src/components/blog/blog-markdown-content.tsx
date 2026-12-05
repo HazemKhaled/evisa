@@ -6,8 +6,10 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import {
+  demoteMarkdownHeadingTag,
   getHeadingData,
   getMarkdownLinkAttributes,
+  type MarkdownHeadingTag,
 } from "@/lib/blog-markdown-helpers";
 
 /**
@@ -22,18 +24,20 @@ interface BlogMarkdownContentProps {
   className?: string;
 }
 
-type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-
 function createHeadingRenderer(
-  level: HeadingTag,
+  level: MarkdownHeadingTag,
   headingCounts: Map<string, number>
 ) {
+  const renderedLevel = demoteMarkdownHeadingTag(level);
+
   return function HeadingRenderer({
     children,
     ...props
-  }: ComponentPropsWithoutRef<HeadingTag> & { children?: ReactNode }) {
+  }: ComponentPropsWithoutRef<MarkdownHeadingTag> & {
+    children?: ReactNode;
+  }) {
     const headingData = getHeadingData(children, headingCounts);
-    const Tag = level;
+    const Tag = renderedLevel;
 
     return (
       <Tag id={headingData.id} {...props}>

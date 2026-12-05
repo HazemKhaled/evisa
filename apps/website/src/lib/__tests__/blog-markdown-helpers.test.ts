@@ -1,5 +1,6 @@
 import {
   createHeadingId,
+  demoteMarkdownHeadingTag,
   getHeadingData,
   getMarkdownLinkAttributes,
   parseExplicitHeadingAnchor,
@@ -206,6 +207,14 @@ describe("blog-markdown-helpers", () => {
         target: "_blank",
         rel: "nofollow noopener noreferrer",
       });
+    });
+  });
+
+  describe("demoteMarkdownHeadingTag", () => {
+    it("demotes h1 to h2 and leaves other levels unchanged", () => {
+      expect(demoteMarkdownHeadingTag("h1")).toBe("h2");
+      expect(demoteMarkdownHeadingTag("h2")).toBe("h2");
+      expect(demoteMarkdownHeadingTag("h3")).toBe("h3");
     });
   });
 });

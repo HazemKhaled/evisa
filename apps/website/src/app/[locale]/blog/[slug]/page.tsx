@@ -13,6 +13,11 @@ import {
   generateBreadcrumbListJsonLd,
 } from "@/lib/json-ld";
 import {
+  buildDocumentTitle,
+  resolveOpenGraphImages,
+  resolveTwitterImages,
+} from "@/lib/seo-metadata";
+import {
   getAllBlogPostSlugsLimited,
   getBlogPost,
   getPublishedLocalesForBlogSlug,
@@ -45,7 +50,10 @@ export async function generateMetadata({
   params,
 }: BlogPostProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const { t } = await getTranslation(locale, "blog");
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "blog"),
+    getTranslation(locale, "common"),
+  ]);
 
   const blogPost = await getBlogPost(slug, locale);
 
@@ -81,17 +89,20 @@ export async function generateMetadata({
     locale,
     availableLocales
   );
+  const brandName = tCommon("site.name");
+  const documentTitle = buildDocumentTitle(blogPost.title, brandName);
+  const ogImages = resolveOpenGraphImages(blogPost.image, blogPost.title);
 
   return {
-    title: blogPost.title,
+    title: { absolute: documentTitle },
     description: blogPost.description,
     keywords: blogPost.tags?.join(", "),
     authors: blogPost.author ? [{ name: blogPost.author }] : undefined,
     alternates,
     openGraph: {
-      title: blogPost.title,
+      title: documentTitle,
       description: blogPost.description,
-      images: blogPost.image ? [blogPost.image] : undefined,
+      images: ogImages,
       type: "article",
       publishedTime: blogPost.publishedAt,
       modifiedTime: blogPost.lastUpdated,
@@ -100,9 +111,9 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: blogPost.title,
+      title: documentTitle,
       description: blogPost.description,
-      images: blogPost.image ? [blogPost.image] : undefined,
+      images: resolveTwitterImages(blogPost.image),
     },
   };
 }
