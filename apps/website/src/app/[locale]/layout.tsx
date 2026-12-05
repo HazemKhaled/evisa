@@ -5,6 +5,7 @@ import { cn } from "@repo/utils";
 import type { Metadata, Viewport } from "next";
 import Link from "next/dist/client/link";
 import { Cairo, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 
 import { DeferredThirdParties } from "@/components/deferred-third-parties";
 import { JsonLd } from "@/components/json-ld";
@@ -130,7 +131,7 @@ export default async function LocaleLayout({
           crossOrigin=""
         />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
-        {/* dns-prefetch only — GTM/AdSense load after idle/interaction */}
+        {/* dns-prefetch only for GTM — loads after idle/interaction (≤3s) */}
         {process.env.NEXT_PUBLIC_GTM_ID && (
           <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         )}
@@ -164,10 +165,17 @@ export default async function LocaleLayout({
           <WebMcpDeclarative />
         </DirectionProvider>
 
-        <DeferredThirdParties
-          gtmId={process.env.NEXT_PUBLIC_GTM_ID}
-          adsenseClient={process.env.NEXT_PUBLIC_ADSENSE_CLIENT}
-        />
+        {/* AdSense stays in server HTML for crawler/site review (not deferred). */}
+        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
+          <Script
+            id="adsense-auto-ads"
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT}`}
+            crossOrigin="anonymous"
+            strategy="lazyOnload"
+          />
+        )}
+        <DeferredThirdParties gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
       </body>
     </html>
   );
