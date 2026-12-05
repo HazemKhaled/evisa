@@ -45,17 +45,34 @@ export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   // Skip if it's a static file, API route, or well-known metadata
+  const knownRootStaticFiles = new Set([
+    "/openapi.json",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/auth.md",
+    "/ads.txt",
+  ]);
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/static") ||
     pathname.startsWith("/.well-known") ||
-    pathname.startsWith("/openapi.json") ||
-    pathname.startsWith("/llms.txt") ||
-    pathname.startsWith("/llms-full.txt") ||
-    pathname.startsWith("/auth.md") ||
-    pathname.includes(".") // This catches files like favicon.ico, etc.
+    knownRootStaticFiles.has(pathname)
   ) {
+    return NextResponse.next();
+  }
+
+  // Root-level file-like paths (e.g. /foo.txt) must never become [locale]
+  // segments. Unknown ones get a real HTTP 404 before the catch-all runs.
+  if (/^\/[^/]+\.[^/]+$/.test(pathname)) {
+    return new NextResponse("Not Found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
+  // Nested paths with a file extension (favicon under a folder, etc.)
+  if (pathname.includes(".")) {
     return NextResponse.next();
   }
 
@@ -183,6 +200,6 @@ export function middleware(request: NextRequest) {
 export const config = {
   // Matcher ignoring `/_next/`, `/api/`, and static files
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|ads.txt).*)",
   ],
 };
