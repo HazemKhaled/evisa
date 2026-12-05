@@ -93,6 +93,53 @@ describe("Blog slug generateMetadata", () => {
     );
   });
 
+  it("falls back to the current locale when locales lookup returns empty", async () => {
+    mockGetBlogPost.mockResolvedValue({
+      slug: "guide",
+      title: "Guide",
+      description: "Desc",
+      tags: [],
+      author: null,
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: undefined,
+    });
+    mockGetPublishedLocalesForBlogSlug.mockResolvedValue([]);
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", slug: "guide" }),
+    });
+
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      "https://example.com",
+      "blog/guide",
+      "en",
+      ["en"]
+    );
+  });
+
+  it("rethrows locales lookup failures when DATABASE_URL is set", async () => {
+    mockGetBlogPost.mockResolvedValue({
+      slug: "guide",
+      title: "Guide",
+      description: "Desc",
+      tags: [],
+      author: null,
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: undefined,
+    });
+    mockGetPublishedLocalesForBlogSlug.mockRejectedValue(
+      new Error("Database connection failed")
+    );
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", slug: "guide" }),
+      })
+    ).rejects.toThrow("Database connection failed");
+  });
+
   it("falls back to the current locale when preview has no database", async () => {
     const previousDatabaseUrl = process.env.DATABASE_URL;
     process.env.DATABASE_URL = "";

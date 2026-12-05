@@ -55,6 +55,17 @@ describe("generateLanguageAlternates", () => {
 
     expect(alternates).toEqual({});
   });
+
+  it("normalizes paths that omit a leading slash", () => {
+    const alternates = generateLanguageAlternates(baseUrl, "blog/guide", [
+      "de",
+    ]);
+
+    expect(alternates.de).toBe("https://gettravelvisa.com/de/blog/guide");
+    expect(alternates["x-default"]).toBe(
+      "https://gettravelvisa.com/de/blog/guide"
+    );
+  });
 });
 
 describe("generateAlternatesMetadata", () => {

@@ -7,8 +7,10 @@ import DestinationBlog, {
 } from "../page";
 
 const mockGetBlogPostsByDestination = jest.fn();
+const mockGetLocalesWithDestinationBlogPosts = jest.fn();
 const mockGetDestinationsListWithMetadata = jest.fn();
 const mockGetDestinationDetails = jest.fn();
+const mockGenerateAlternatesMetadata = jest.fn();
 const mockNotFound = jest.fn(() => {
   throw new Error("NEXT_NOT_FOUND");
 });
@@ -26,9 +28,15 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/services/blog-service", () => ({
   getBlogPostsByDestination: (...args: unknown[]) =>
     mockGetBlogPostsByDestination(...args),
-  getLocalesWithDestinationBlogPosts: jest.fn(async () => ["en"]),
+  getLocalesWithDestinationBlogPosts: (...args: unknown[]) =>
+    mockGetLocalesWithDestinationBlogPosts(...args),
   getAllBlogPosts: jest.fn(async () => []),
   getBlogPostsByTag: jest.fn(async () => []),
+}));
+
+jest.mock("@/lib/utils", () => ({
+  generateAlternatesMetadata: (...args: unknown[]) =>
+    mockGenerateAlternatesMetadata(...args),
 }));
 
 jest.mock("@/lib/services/country-service", () => ({
@@ -101,6 +109,11 @@ describe("DestinationBlog page", () => {
       localizedName: "United States",
     });
     mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockResolvedValue(["en"]);
+    mockGenerateAlternatesMetadata.mockReturnValue({
+      canonical: "https://example.com/en/d/US/blog",
+      languages: { en: "https://example.com/en/d/US/blog" },
+    });
   });
 
   afterAll(() => {
@@ -204,6 +217,7 @@ describe("DestinationBlog page", () => {
       localizedName: "Saudi Arabia",
     });
     mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockResolvedValue(["en", "fr"]);
 
     const saMetadata = await generateMetadata({
       params: Promise.resolve({ locale: "en", destination: "SA" }),
@@ -212,6 +226,72 @@ describe("DestinationBlog page", () => {
     expect(saMetadata.title).toBe("destination.title:Saudi Arabia");
     expect(saMetadata.description).toBe("destination.subtitle:Saudi Arabia");
     expect(saMetadata.robots).toBeUndefined();
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      expect.any(String),
+      "d/SA/blog",
+      "en",
+      ["en", "fr"]
+    );
+  });
+
+  it("falls back to the current locale when destination locales lookup fails without DATABASE_URL", async () => {
+    process.env.DATABASE_URL = "";
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockRejectedValue(
+      new Error("DATABASE_URL is not set")
+    );
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      expect.any(String),
+      "d/SA/blog",
+      "en",
+      ["en"]
+    );
+  });
+
+  it("falls back to the current locale when locales lookup returns empty", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockResolvedValue([]);
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      expect.any(String),
+      "d/SA/blog",
+      "en",
+      ["en"]
+    );
+  });
+
+  it("rethrows destination locales lookup failures when DATABASE_URL is set", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockRejectedValue(
+      new Error("Database connection failed")
+    );
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "SA" }),
+      })
+    ).rejects.toThrow("Database connection failed");
   });
 
   it("falls back to Intl country name when localizedName is the ISO code", async () => {

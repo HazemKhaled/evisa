@@ -38,6 +38,20 @@ describe("DestinationHero travel guides link", () => {
     });
   });
 
+  it("hides View Travel Guides by default when showTravelGuides is omitted", async () => {
+    const ui = await DestinationHero({
+      destination,
+      locale: "en",
+      eligibilityInfo: null,
+    });
+
+    render(ui);
+
+    expect(
+      screen.queryByRole("link", { name: "viewTravelGuides" })
+    ).not.toBeInTheDocument();
+  });
+
   it("hides View Travel Guides when the destination has no posts", async () => {
     const ui = await DestinationHero({
       destination,
