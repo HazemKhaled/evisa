@@ -1,16 +1,61 @@
 import { type Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
-import { getDestinationsListWithMetadata } from "@/lib/services/country-service";
+import { getBlogPostsByDestination } from "@/lib/services/blog-service";
+import {
+  getDestinationDetails,
+  getDestinationsListWithMetadata,
+  validateCountryCode,
+} from "@/lib/services/country-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
+import { resolveDestinationDisplayName } from "@/lib/utils/country-display-name";
 
 export const revalidate = 86400;
 
 interface DestinationBlogProps {
   params: Promise<{ locale: string; destination: string }>;
+}
+
+async function loadDestinationBlogContext(locale: string, destination: string) {
+  if (!validateCountryCode(destination)) {
+    return null;
+  }
+
+  let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
+  try {
+    destinationData = await getDestinationDetails(destination, locale);
+  } catch (error) {
+    // Preview/CI omit DATABASE_URL; cannot confirm the row, so treat as a miss.
+    // Production must surface transient DB failures as 5xx (lesson from #155).
+    if (!process.env.DATABASE_URL) {
+      return null;
+    }
+    throw error;
+  }
+
+  if (!destinationData) {
+    return null;
+  }
+
+  let posts: Awaited<ReturnType<typeof getBlogPostsByDestination>>;
+  try {
+    posts = await getBlogPostsByDestination(destination, locale);
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      return null;
+    }
+    throw error;
+  }
+
+  if (posts.length === 0) {
+    return null;
+  }
+
+  return { destinationData, posts };
 }
 
 export async function generateStaticParams(): Promise<
@@ -35,6 +80,24 @@ export async function generateMetadata({
 }: DestinationBlogProps): Promise<Metadata> {
   const { locale, destination } = await params;
   const { t } = await getTranslation(locale, "blog");
+
+  const notFoundMetadata: Metadata = {
+    title: t("meta.post_not_found"),
+    description: t("meta.post_not_found_description"),
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
+  };
+
+  const context = await loadDestinationBlogContext(locale, destination);
+  if (!context) {
+    return notFoundMetadata;
+  }
+
+  const destinationName = resolveDestinationDisplayName(
+    destination,
+    context.destinationData.localizedName,
+    locale
+  );
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     `d/${destination}/blog`,
@@ -42,9 +105,9 @@ export async function generateMetadata({
   );
 
   return {
-    title: `${t("title")} - ${destination}`,
-    description: `${t("subtitle")} for ${destination}`,
-    keywords: `${t("keywords")}, ${destination}, travel, visa`,
+    title: t("destination.title", { destination: destinationName }),
+    description: t("destination.subtitle", { destination: destinationName }),
+    keywords: `${t("keywords")}, ${destinationName}, travel, visa`,
     alternates,
     openGraph: {
       url: alternates.canonical,
@@ -56,6 +119,19 @@ export default async function DestinationBlog({
   params,
 }: DestinationBlogProps) {
   const { locale, destination } = await params;
+  const context = await loadDestinationBlogContext(locale, destination);
 
-  return BlogCatalogServer({ locale, destination });
+  if (!context) {
+    notFound();
+  }
+
+  return BlogCatalogServer({
+    locale,
+    destination,
+    destinationLabel: resolveDestinationDisplayName(
+      destination,
+      context.destinationData.localizedName,
+      locale
+    ),
+  });
 }
