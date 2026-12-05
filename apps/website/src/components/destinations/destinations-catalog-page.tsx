@@ -179,7 +179,8 @@ export async function DestinationsCatalogPage({
 }
 
 export async function getDestinationsTotalPages(
-  locale: string
+  locale: string,
+  options?: { softFail?: boolean }
 ): Promise<number> {
   try {
     const response = await getDestinationsListWithMetadataPaginated(
@@ -192,7 +193,12 @@ export async function getDestinationsTotalPages(
       1,
       Math.ceil(response.destinations.length / DESTINATIONS_PER_PAGE)
     );
-  } catch {
-    return 1;
+  } catch (error) {
+    // softFail / no DATABASE_URL: used by generateStaticParams at build time.
+    // Never invent a tiny totalPages that would 404 real pages after a DB blip.
+    if (options?.softFail || !process.env.DATABASE_URL) {
+      return options?.softFail ? 1 : Number.POSITIVE_INFINITY;
+    }
+    throw error;
   }
 }

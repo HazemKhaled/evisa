@@ -1,10 +1,17 @@
 import { render, screen } from "@testing-library/react";
 
+import { getDestinationsListWithMetadataPaginated } from "@/lib/services/country-service";
+
 import DestinationsPaginatedPage, {
   generateMetadata,
   generateStaticParams,
   revalidate,
 } from "../page";
+
+const mockGetDestinations =
+  getDestinationsListWithMetadataPaginated as jest.MockedFunction<
+    typeof getDestinationsListWithMetadataPaginated
+  >;
 
 const mockRedirect = jest.fn((url: string) => {
   throw new Error(`NEXT_REDIRECT:${url}`);
@@ -98,9 +105,23 @@ jest.mock("@/lib/services/country-service", () => ({
 }));
 
 describe("Destinations path-based pagination page", () => {
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+
   beforeEach(() => {
     mockRedirect.mockClear();
     mockNotFound.mockClear();
+    process.env.DATABASE_URL = "postgres://test";
+    mockGetDestinations.mockResolvedValue({
+      destinations: mockDestinations,
+      total: mockDestinations.length,
+      hasMore: false,
+      currentPage: 1,
+      totalPages: 2,
+    });
+  });
+
+  afterAll(() => {
+    process.env.DATABASE_URL = originalDatabaseUrl;
   });
 
   it("exports daily revalidate TTL", () => {
@@ -147,5 +168,38 @@ describe("Destinations path-based pagination page", () => {
       })
     ).rejects.toThrow("NEXT_REDIRECT:/en/d");
     expect(mockRedirect).toHaveBeenCalledWith("/en/d");
+  });
+
+  it("notFounds pages past the last destinations page", async () => {
+    // 25 destinations / 20 per page => 2 pages.
+    await expect(
+      DestinationsPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "3" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      DestinationsPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "999" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
+  });
+
+  it("generateMetadata notFounds out-of-range pages", async () => {
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", n: "999" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("rethrows DB errors when DATABASE_URL is set instead of 404ing", async () => {
+    mockGetDestinations.mockRejectedValueOnce(new Error("db down"));
+    await expect(
+      DestinationsPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "2" }),
+      })
+    ).rejects.toThrow("db down");
+    expect(mockNotFound).not.toHaveBeenCalled();
   });
 });

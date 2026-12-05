@@ -22,7 +22,9 @@ export async function generateStaticParams(): Promise<
   const params: { locale: string; n: string }[] = [];
 
   for (const locale of languages) {
-    const totalPages = await getDestinationsTotalPages(locale);
+    const totalPages = await getDestinationsTotalPages(locale, {
+      softFail: true,
+    });
     for (let page = 2; page <= totalPages; page++) {
       params.push({ locale, n: String(page) });
     }
@@ -35,6 +37,16 @@ interface DestinationsPaginatedPageProps {
   params: Promise<{ locale: string; n: string }>;
 }
 
+async function assertDestinationsPageInRange(
+  locale: string,
+  page: number
+): Promise<void> {
+  const totalPages = await getDestinationsTotalPages(locale);
+  if (page > totalPages) {
+    notFound();
+  }
+}
+
 export async function generateMetadata({
   params,
 }: DestinationsPaginatedPageProps): Promise<Metadata> {
@@ -43,6 +55,8 @@ export async function generateMetadata({
   if (page === null || page === 1) {
     return {};
   }
+
+  await assertDestinationsPageInRange(locale, page);
 
   const [{ t }, { t: tCommon }] = await Promise.all([
     getTranslation(locale, "destinations-list", { keyPrefix: "meta" }),
@@ -82,6 +96,8 @@ export default async function DestinationsPaginatedPage({
   if (page === 1) {
     redirect(buildDestinationsPagePath(locale, 1));
   }
+
+  await assertDestinationsPageInRange(locale, page);
 
   return DestinationsCatalogPage({ locale, page });
 }

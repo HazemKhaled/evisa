@@ -1,10 +1,16 @@
 import { render, screen } from "@testing-library/react";
 
+import { getAllBlogPosts } from "@/lib/services/blog-service";
+
 import BlogPaginatedPage, {
   generateMetadata,
   generateStaticParams,
   revalidate,
 } from "../page";
+
+const mockGetAllBlogPosts = getAllBlogPosts as jest.MockedFunction<
+  typeof getAllBlogPosts
+>;
 
 const mockRedirect = jest.fn((url: string) => {
   throw new Error(`NEXT_REDIRECT:${url}`);
@@ -79,9 +85,17 @@ jest.mock("@/lib/services/blog-service", () => ({
 }));
 
 describe("Blog path-based pagination page", () => {
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+
   beforeEach(() => {
     mockRedirect.mockClear();
     mockNotFound.mockClear();
+    mockGetAllBlogPosts.mockResolvedValue(mockPosts);
+    process.env.DATABASE_URL = "postgres://test";
+  });
+
+  afterAll(() => {
+    process.env.DATABASE_URL = originalDatabaseUrl;
   });
 
   it("exports daily revalidate TTL", () => {
@@ -136,5 +150,38 @@ describe("Blog path-based pagination page", () => {
         params: Promise.resolve({ locale: "en", n: "abc" }),
       })
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("notFounds pages past the last published page", async () => {
+    // 12 posts / 9 per page => 2 pages; page 3 and 999 are out of range.
+    await expect(
+      BlogPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "3" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(
+      BlogPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "999" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
+  });
+
+  it("generateMetadata notFounds out-of-range pages (no soft-200 canonical)", async () => {
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", n: "999" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("rethrows DB errors when DATABASE_URL is set instead of 404ing", async () => {
+    mockGetAllBlogPosts.mockRejectedValueOnce(new Error("db down"));
+    await expect(
+      BlogPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "2" }),
+      })
+    ).rejects.toThrow("db down");
+    expect(mockNotFound).not.toHaveBeenCalled();
   });
 });
