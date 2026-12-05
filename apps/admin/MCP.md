@@ -61,7 +61,20 @@ Exact tool list from `tools/list`:
 | `publish_post`   | Draft → published, or apply pending revision(s). Required `approved_by`. Optional `locale` / `revisionId`. |
 | `unpublish_post` | Sets `isPublished=false` (rollback). Required `approved_by`. Does **not** delete.                          |
 
-Restricted to machine ids in `MCP_PUBLISHER_MACHINE_IDS` (falls back to `MCP_ALLOWED_MACHINE_IDS`). There is **no** delete tool and **no** country / visa-type write tools yet.
+Restricted to machine ids in `MCP_PUBLISHER_MACHINE_IDS` (falls back to `MCP_ALLOWED_MACHINE_IDS`). There is **no** delete tool and **no** create-country tool.
+
+### Country / visa (Publisher only; pending revisions)
+
+| Tool                                                   | Description                                                                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `propose_change_to_country`                            | Pending country content/i18n revision (live unchanged)                                                                       |
+| `propose_change_to_visa_type`                          | Pending visa-type revision (fees, processing, requirements, documents, validity alias, sourceUrl/checkedAt recorded in diff) |
+| `create_visa_type_draft`                               | Create inactive visa-type draft (`isActive=false`)                                                                           |
+| `publish_country_revision`                             | Apply pending country revision(s); required `approved_by`                                                                    |
+| `publish_visa_revision`                                | Apply pending visa revision(s) or activate draft; required `approved_by`                                                     |
+| `rollback_country_revision` / `rollback_visa_revision` | Restore `before` values from an approved revision                                                                            |
+
+Migration: `0005_country_visa_pending_revisions`.
 
 ## Approval queue
 

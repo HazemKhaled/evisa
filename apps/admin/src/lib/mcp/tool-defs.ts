@@ -9,6 +9,13 @@ export const MCP_TOOL_NAMES = [
   "propose_change_to_published_post",
   "publish_post",
   "unpublish_post",
+  "propose_change_to_country",
+  "propose_change_to_visa_type",
+  "create_visa_type_draft",
+  "publish_country_revision",
+  "publish_visa_revision",
+  "rollback_country_revision",
+  "rollback_visa_revision",
   "get_preview_url",
 ] as const;
 
@@ -209,6 +216,136 @@ export const MCP_TOOLS = [
         },
       },
       required: ["id", "approved_by"],
+    },
+  },
+
+  {
+    name: "propose_change_to_country",
+    description:
+      "Publisher only. Store a pending country revision (content/i18n). Does NOT change the live row.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string", description: "ISO 3166-1 alpha-2" },
+        locale: { type: "string" },
+        changes: {
+          type: "object",
+          description:
+            "continent, region, heroImage, isActive, and/or i18n fields name, name_long, about",
+        },
+        reason: { type: "string" },
+      },
+      required: ["code", "changes"],
+    },
+  },
+  {
+    name: "propose_change_to_visa_type",
+    description:
+      "Publisher only. Store a pending visa-type revision. Does NOT change the live row.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        locale: { type: "string" },
+        changes: {
+          type: "object",
+          description:
+            "fees, processingTime, duration/validity, maxStay, requirements, documents, sourceUrl(s), checkedAt, i18n name/description, etc.",
+        },
+        reason: { type: "string" },
+      },
+      required: ["id", "changes"],
+    },
+  },
+  {
+    name: "create_visa_type_draft",
+    description:
+      "Publisher only. Create an inactive (unpublished) visa-type draft. No create-country / delete.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        destinationCode: { type: "string" },
+        type: { type: "string" },
+        duration: { type: "number" },
+        validity: { type: "number", description: "Alias for duration" },
+        maxStay: { type: "number" },
+        processingTime: { type: "number" },
+        fee: { type: "number" },
+        currency: { type: "string" },
+        requiresInterview: { type: "boolean" },
+        isMultiEntry: { type: "boolean" },
+        requirements: { type: "array", items: { type: "string" } },
+        documents: { type: "array", items: { type: "string" } },
+        i18n: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              locale: { type: "string" },
+              name: { type: "string" },
+              description: { type: "string" },
+            },
+            required: ["locale", "name"],
+          },
+        },
+      },
+      required: ["destinationCode", "type", "processingTime", "fee", "i18n"],
+    },
+  },
+  {
+    name: "publish_country_revision",
+    description:
+      "Publisher only. Apply pending country revision(s). Required approved_by.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        revisionId: { type: "number" },
+        code: { type: "string" },
+        locale: { type: "string" },
+        approved_by: { type: "string" },
+      },
+      required: ["approved_by"],
+    },
+  },
+  {
+    name: "publish_visa_revision",
+    description:
+      "Publisher only. Apply pending visa revision(s), or activate an inactive draft. Required approved_by.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        revisionId: { type: "number" },
+        id: { type: "number" },
+        locale: { type: "string" },
+        approved_by: { type: "string" },
+      },
+      required: ["approved_by"],
+    },
+  },
+  {
+    name: "rollback_country_revision",
+    description:
+      "Publisher only. Revert an approved country revision to its before values. Required approved_by.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        revisionId: { type: "number" },
+        approved_by: { type: "string" },
+      },
+      required: ["revisionId", "approved_by"],
+    },
+  },
+  {
+    name: "rollback_visa_revision",
+    description:
+      "Publisher only. Revert an approved visa revision to its before values. Required approved_by.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        revisionId: { type: "number" },
+        approved_by: { type: "string" },
+      },
+      required: ["revisionId", "approved_by"],
     },
   },
   {

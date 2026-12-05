@@ -20,6 +20,15 @@ import {
 
 import { logMcpAudit } from "./audit";
 import { type McpToolName } from "./tool-defs";
+import {
+  createVisaTypeDraft,
+  proposeChangeToCountry,
+  proposeChangeToVisaType,
+  publishCountryRevision,
+  publishVisaRevision,
+  rollbackCountryRevision,
+  rollbackVisaRevision,
+} from "./tools-country-visa";
 
 export interface ToolCallContext {
   machineId: string;
@@ -1094,6 +1103,20 @@ export async function callMcpTool(
       return publishPost(ctx, args);
     case "unpublish_post":
       return unpublishPost(ctx, args);
+    case "propose_change_to_country":
+      return proposeChangeToCountry(ctx, args);
+    case "propose_change_to_visa_type":
+      return proposeChangeToVisaType(ctx, args);
+    case "create_visa_type_draft":
+      return createVisaTypeDraft(ctx, args);
+    case "publish_country_revision":
+      return publishCountryRevision(ctx, args);
+    case "publish_visa_revision":
+      return publishVisaRevision(ctx, args);
+    case "rollback_country_revision":
+      return rollbackCountryRevision(ctx, args);
+    case "rollback_visa_revision":
+      return rollbackVisaRevision(ctx, args);
     case "get_preview_url":
       return getPreviewUrl(ctx, args);
     default:

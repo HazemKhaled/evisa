@@ -36,6 +36,13 @@
       "when": 1764940000000,
       "tag": "0004_blog_post_pending_revisions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1764941000000,
+      "tag": "0005_country_visa_pending_revisions",
+      "breakpoints": true
     }
   ]
 }
