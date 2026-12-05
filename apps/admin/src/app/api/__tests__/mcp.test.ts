@@ -125,3 +125,72 @@ describe("admin MCP API route", () => {
     });
   });
 });
+
+describe("JSON-RPC methods", () => {
+  beforeEach(() => {
+    requireMachineAuth.mockResolvedValue({
+      success: true,
+      machineId: "mch_test",
+    });
+  });
+
+  it("handles initialize", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "initialize",
+        id: 10,
+      }),
+    });
+    const response = await POST(request);
+    const body = (await response.json()) as {
+      result?: { serverInfo?: { name: string } };
+    };
+    expect(body.result?.serverInfo?.name).toBe("evisa-admin");
+  });
+
+  it("rejects invalid jsonrpc version", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({ jsonrpc: "1.0", method: "initialize", id: 11 }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects invalid JSON", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: "{not-json",
+      headers: { "Content-Type": "application/json" },
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+  });
+
+  it("returns tool call content for known tools", async () => {
+    callMcpTool.mockResolvedValue({
+      ok: true,
+      data: { id: 1, isPublished: false },
+    });
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "tools/call",
+        id: 12,
+        params: {
+          name: "create_blog_draft",
+          arguments: { slug: "x" },
+        },
+      }),
+    });
+    const response = await POST(request);
+    const body = (await response.json()) as {
+      result?: { content?: { text: string }[]; isError?: boolean };
+    };
+    expect(body.result?.isError).toBe(false);
+    expect(body.result?.content?.[0]?.text).toContain("isPublished");
+  });
+});

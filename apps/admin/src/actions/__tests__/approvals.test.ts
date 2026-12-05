@@ -4,6 +4,7 @@
 import {
   approveDraft,
   approveRevision,
+  getPendingApprovals,
   rejectDraft,
   rejectRevision,
 } from "../approvals";
@@ -57,10 +58,8 @@ jest.mock("@repo/database", () => {
         update: () => chain,
         insert: () => chain,
       }),
-      and: (...args: unknown[]) => args,
-      or: (...args: unknown[]) => args,
+      and: (...a: unknown[]) => a,
       eq: (a: unknown, b: unknown) => [a, b],
-      like: (a: unknown, b: unknown) => [a, b],
       isNull: (a: unknown) => a,
     },
     {
@@ -120,5 +119,112 @@ describe("approvals actions require human session", () => {
     expect(updateSet).toHaveBeenCalledWith(
       expect.objectContaining({ isPublished: true })
     );
+  });
+
+  it("rejectDraft soft-deletes", async () => {
+    requireAdminAuth.mockResolvedValue({
+      success: true,
+      userId: "user_1",
+    });
+
+    const result = await rejectDraft(2);
+    expect(result.success).toBe(true);
+    expect(updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({ deletedAt: expect.any(Date) })
+    );
+  });
+
+  it("approveRevision applies diffs and marks approved", async () => {
+    requireAdminAuth.mockResolvedValue({
+      success: true,
+      userId: "user_1",
+    });
+
+    let n = 0;
+    (chain as { then: unknown }).then = (
+      onfulfilled?: ((v: unknown) => unknown) | null
+    ) => {
+      n += 1;
+      if (n === 1) {
+        return Promise.resolve([
+          {
+            id: 9,
+            postId: 3,
+            locale: "en",
+            status: "pending",
+            fieldDiffs: JSON.stringify({
+              title: { before: "Old", after: "New" },
+              slug: { before: "old", after: "new-slug" },
+            }),
+          },
+        ]).then(onfulfilled);
+      }
+      return Promise.resolve([{ id: 100, postId: 3, locale: "en" }]).then(
+        onfulfilled
+      );
+    };
+
+    const result = await approveRevision(9);
+    expect(result.success).toBe(true);
+    expect(updateSet).toHaveBeenCalled();
+  });
+
+  it("rejectRevision marks rejected", async () => {
+    requireAdminAuth.mockResolvedValue({
+      success: true,
+      userId: "user_1",
+    });
+
+    const result = await rejectRevision(4);
+    expect(result.success).toBe(true);
+    expect(updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "rejected",
+        reviewedByUserId: "user_1",
+      })
+    );
+  });
+
+  it("getPendingApprovals returns drafts and revisions", async () => {
+    let n = 0;
+    (chain as { then: unknown }).then = (
+      onfulfilled?: ((v: unknown) => unknown) | null
+    ) => {
+      n += 1;
+      if (n === 1) {
+        return Promise.resolve([
+          {
+            id: 1,
+            slug: "d",
+            author: "a",
+            publishedAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ]).then(onfulfilled);
+      }
+      if (n === 2) {
+        return Promise.resolve([{ title: "Draft title" }]).then(onfulfilled);
+      }
+      if (n === 3) {
+        return Promise.resolve([
+          {
+            id: 5,
+            postId: 1,
+            locale: "en",
+            fieldDiffs: '{"title":{"before":"a","after":"b"}}',
+            authorMachineId: "mch",
+            reason: null,
+            createdAt: new Date(),
+            status: "pending",
+          },
+        ]).then(onfulfilled);
+      }
+      return Promise.resolve([{ slug: "d" }]).then(onfulfilled);
+    };
+
+    const pending = await getPendingApprovals();
+    expect(pending.drafts).toHaveLength(1);
+    expect(pending.revisions).toHaveLength(1);
+    expect(pending.drafts[0]?.title).toBe("Draft title");
   });
 });
