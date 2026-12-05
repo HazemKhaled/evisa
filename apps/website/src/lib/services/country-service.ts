@@ -1066,11 +1066,13 @@ export async function getCountriesByCodes(
       .map(code => countryMap.get(code))
       .filter((country): country is CountryWithI18n => country !== undefined);
   } catch (error) {
+    // Not wrapped in unstable_cache — degrade to [] so secondary UI
+    // (country pills) cannot 500 a destination page on a batch lookup miss.
     console.warn(
       `Failed to get countries by codes ${countryCodes.join(", ")}:`,
       error
     );
-    throw error;
+    return [];
   }
 }
 

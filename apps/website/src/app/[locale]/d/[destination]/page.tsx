@@ -326,18 +326,25 @@ export default async function DestinationPage({
     }
   }
 
-  // Fetch related destinations in the same continent
+  // Related destinations are secondary; a DB failure must not 500 the page.
   let relatedDestinations: Awaited<
     ReturnType<typeof getDestinationsListWithMetadata>
   > = [];
   if (destinationData.continent) {
-    const allDestinations = await getDestinationsListWithMetadata(
-      locale,
-      25,
-      "popular",
-      destinationData.continent
-    );
-    relatedDestinations = allDestinations.filter(d => d.code !== destination);
+    try {
+      const allDestinations = await getDestinationsListWithMetadata(
+        locale,
+        25,
+        "popular",
+        destinationData.continent
+      );
+      relatedDestinations = allDestinations.filter(d => d.code !== destination);
+    } catch (error) {
+      console.error(
+        `Failed to fetch related destinations for ${destination}:`,
+        error
+      );
+    }
   }
 
   // Generate structured data

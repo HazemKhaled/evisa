@@ -1,4 +1,4 @@
-import { Badge, Button } from "@repo/ui";
+import { Badge } from "@repo/ui";
 import { cn } from "@repo/utils";
 import { ArrowLeftRight, Calendar, Clock, DollarSign } from "lucide-react";
 
@@ -35,8 +35,18 @@ export async function VisaTypeDetailCard({
   const flagEmoji = getCountryFlagEmoji(destination.code);
   const config = getVisaCategoryConfig(visaType.type);
 
-  // Get affiliate partners for this visa type
-  const affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+  // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
+  let affiliatePartners: Awaited<
+    ReturnType<typeof getAffiliatePartnersForVisaType>
+  > = { primaryPartner: null, fallbackPartners: [] };
+  try {
+    affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+  } catch (error) {
+    console.error(
+      `Failed to load affiliate partners for visa type ${visaType.id}:`,
+      error
+    );
+  }
 
   return (
     <div
@@ -201,9 +211,7 @@ export async function VisaTypeDetailCard({
               size="sm"
               variant="default"
             />
-          ) : (
-            <Button type="button">{t("checkEligibility")}</Button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

@@ -79,4 +79,71 @@ describe("Visa detail page", () => {
       alternates: { canonical: null },
     });
   });
+
+  it("generateMetadata returns noindex when destination lookup throws", async () => {
+    mockGetDestinationDetails.mockRejectedValue(new Error("db down"));
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+
+    expect(metadata).toMatchObject({
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
+  });
+
+  it("generateMetadata returns indexed metadata for a known visa", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      localizedName: "Saudi Arabia",
+      heroImage: "https://example.com/sa.jpg",
+    });
+    mockGetVisaTypesByDestination.mockResolvedValue([
+      {
+        type: "tourist",
+        name: "Tourist Visa",
+        processingTime: 3,
+        fee: 50,
+        currency: "USD",
+      },
+    ]);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+
+    expect(metadata).toMatchObject({
+      title: "visaDetailPage.meta.title",
+      description: "visaDetailPage.meta.description",
+      alternates: {
+        canonical: "https://example.com/en/d/SA/v/tourist",
+      },
+    });
+    expect(metadata.robots).toBeUndefined();
+  });
+
+  it("generateMetadata returns noindex when destination is missing", async () => {
+    mockGetDestinationDetails.mockResolvedValue(null);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+
+    expect(metadata).toMatchObject({
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
+  });
 });
