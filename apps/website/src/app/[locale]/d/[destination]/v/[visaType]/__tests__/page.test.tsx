@@ -146,4 +146,26 @@ describe("Visa detail page", () => {
       alternates: { canonical: null },
     });
   });
+
+  it("generateMetadata miss payload omits openGraph.url", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      localizedName: "Saudi Arabia",
+      heroImage: null,
+    });
+    mockGetVisaTypesByDestination.mockResolvedValue([]);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "nonexistent",
+      }),
+    });
+
+    expect(metadata).toMatchObject({
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
+    expect(metadata).not.toHaveProperty("openGraph");
+  });
 });
