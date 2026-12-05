@@ -107,6 +107,18 @@ curl -sS -X POST https://admin.gettravelvisa.com/api/mcp \
   }'
 ```
 
+## Cloudflare Preview
+
+Workers Previews do **not** inherit production secrets. For a working admin Preview (Approvals UI + MCP POST), set Preview Base secrets once:
+
+```bash
+npx wrangler preview base-config secret put CLERK_SECRET_KEY
+npx wrangler preview base-config secret put DATABASE_URL
+# plus NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY as a Preview Base var if not already inlined at build
+```
+
+`GET /api/mcp` is excluded from Clerk middleware so the health check works even when Preview secrets are missing.
+
 ## Audit & AI
 
 - Each tool call logs `actor` (machine id), tool name, target ids, and result. Tokens are never logged.
