@@ -75,4 +75,46 @@ describe("VisaOptionsGrid", () => {
     expect(screen.getByTestId("visa-card")).toBeInTheDocument();
     expect(mockGetCountriesByCodes).toHaveBeenCalled();
   });
+
+  it("skips country lookup when eligibility lists are empty", async () => {
+    const destination = {
+      code: "SA",
+      name: "SA",
+      localizedName: "Saudi Arabia",
+      heroImage: null,
+      about: null,
+      continent: "Asia",
+      region: "Middle East",
+      visaTypes: [
+        {
+          id: 1,
+          type: "tourist",
+          name: "Tourist",
+          processingTime: 3,
+          fee: 50,
+          currency: "USD",
+        },
+      ],
+      totalVisaTypes: 1,
+      avgProcessingTime: 3,
+      minVisaFee: 50,
+      hasVisaFreeOptions: false,
+    };
+
+    const ui = await VisaOptionsGrid({
+      destination: destination as never,
+      visaRequirements: {
+        visaTypes: destination.visaTypes,
+        visaFreeCountries: [],
+        visaOnArrivalCountries: [],
+        processingTimeRange: { min: 1, max: 5 },
+        feeRange: { min: 50, max: 50, currency: "USD" },
+      } as never,
+      locale: "en",
+    });
+
+    render(ui);
+    expect(mockGetCountriesByCodes).not.toHaveBeenCalled();
+    expect(screen.getByTestId("visa-card")).toBeInTheDocument();
+  });
 });
