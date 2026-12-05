@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  BlurFade,
   Card,
   CardContent,
-  MagicCard,
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -350,37 +348,38 @@ export function BlogCatalogView({
         <div className="space-y-8">
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {visiblePosts.map(post => (
-              <BlurFade key={post.slug} delay={0.25} inView>
-                <MagicCard className="cursor-pointer transition-all duration-300 hover:scale-[1.01]">
-                  <Card className={cn("overflow-hidden border-0 shadow-none")}>
-                    <article
-                      aria-labelledby={`post-title-${post.slug}`}
-                      aria-describedby={`post-description-${post.slug}`}
-                    >
-                      <BlogCardImage
-                        post={post}
-                        locale={locale}
-                        imageAspectRatio="video"
-                      />
+              <Card
+                key={post.slug}
+                className={cn(
+                  "overflow-hidden border-0 shadow-none transition-transform duration-300 hover:scale-[1.01]"
+                )}
+              >
+                <article
+                  aria-labelledby={`post-title-${post.slug}`}
+                  aria-describedby={`post-description-${post.slug}`}
+                >
+                  <BlogCardImage
+                    post={post}
+                    locale={locale}
+                    imageAspectRatio="video"
+                  />
 
-                      <CardContent className="p-4">
-                        <BlogCardBadges
-                          post={post}
-                          locale={locale}
-                          showDestinations
-                          showTags
-                        />
+                  <CardContent className="p-4">
+                    <BlogCardBadges
+                      post={post}
+                      locale={locale}
+                      showDestinations
+                      showTags
+                    />
 
-                        <BlogCardTitle post={post} locale={locale} />
+                    <BlogCardTitle post={post} locale={locale} />
 
-                        <BlogCardDescription post={post} />
+                    <BlogCardDescription post={post} />
 
-                        <BlogCardMeta post={post} locale={locale} />
-                      </CardContent>
-                    </article>
-                  </Card>
-                </MagicCard>
-              </BlurFade>
+                    <BlogCardMeta post={post} locale={locale} />
+                  </CardContent>
+                </article>
+              </Card>
             ))}
           </div>
 
