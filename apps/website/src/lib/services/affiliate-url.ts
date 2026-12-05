@@ -1,9 +1,3 @@
-const PARTNER_AFFILIATE_ID_ENV: Record<string, string> = {
-  iVisa: "NEXT_PUBLIC_IVISA_AFFILIATE_ID",
-  veezaportal: "NEXT_PUBLIC_VEEZAPORTAL_AFFILIATE_ID",
-  airalo: "NEXT_PUBLIC_AIRALO_AFFILIATE_ID",
-};
-
 const PARTNER_BASE_URLS: Record<string, string> = {
   iVisa: "https://www.ivisa.com",
   veezaportal: "https://veezaportal.com",
@@ -11,13 +5,24 @@ const PARTNER_BASE_URLS: Record<string, string> = {
 };
 
 function getPartnerAffiliateId(partnerSlug: string): string | undefined {
-  const envKey = PARTNER_AFFILIATE_ID_ENV[partnerSlug];
-  if (!envKey) {
-    return undefined;
+  // Next.js only inlines NEXT_PUBLIC_* when referenced as literals.
+  let value: string | undefined;
+  switch (partnerSlug) {
+    case "iVisa":
+      value = process.env.NEXT_PUBLIC_IVISA_AFFILIATE_ID;
+      break;
+    case "veezaportal":
+      value = process.env.NEXT_PUBLIC_VEEZAPORTAL_AFFILIATE_ID;
+      break;
+    case "airalo":
+      value = process.env.NEXT_PUBLIC_AIRALO_AFFILIATE_ID;
+      break;
+    default:
+      return undefined;
   }
 
-  const value = process.env[envKey]?.trim();
-  return value ? value : undefined;
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
 }
 
 /**
