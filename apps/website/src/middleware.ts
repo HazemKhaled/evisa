@@ -40,6 +40,21 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
+  // Destination codes must be ISO 3166-1 alpha-2. Reject early with a real
+  // HTTP 404 so streamed loading shells cannot commit a soft-200.
+  const destinationMatch = pathname.match(
+    /^\/([a-z]{2})\/d\/([^/]+)(?:\/.*)?$/
+  );
+  if (destinationMatch) {
+    const [, locale, destinationCode] = destinationMatch;
+    if (languages.includes(locale) && !/^[A-Z]{2}$/.test(destinationCode)) {
+      return new NextResponse("Not Found", {
+        status: 404,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+  }
+
   // Check if the pathname already has a supported locale
   const pathnameIsMissingLocale = languages.every(
     locale => !pathname.startsWith(`/${locale}/`) && pathname !== `/${locale}`
