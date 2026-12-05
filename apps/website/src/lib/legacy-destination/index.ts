@@ -5,11 +5,6 @@ export {
   mapDestinationTokenToIso2,
   resolveLegacyDestinationPath,
 } from "./resolve-legacy-path";
-export type { ContentRewriteResult, LinkRewrite } from "./rewrite-blog-content";
-export {
-  REMOVED_BLOG_SLUGS,
-  rewriteBlogContentLinks,
-} from "./rewrite-blog-content";
 export {
   SCHENGEN_BLOG_SLUG,
   SLUG_TO_ISO2,

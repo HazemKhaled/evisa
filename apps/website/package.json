@@ -15,9 +15,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:ci": "jest --ci --coverage",
-    "rewrite:legacy-blog-links": "node --experimental-strip-types ./scripts/rewrite-legacy-blog-links.mjs",
-    "rewrite:legacy-blog-links:apply": "node --experimental-strip-types ./scripts/rewrite-legacy-blog-links.mjs --apply"
+    "test:ci": "jest --ci --coverage"
   },
   "dependencies": {
     "@next/third-parties": "16.4.3",
