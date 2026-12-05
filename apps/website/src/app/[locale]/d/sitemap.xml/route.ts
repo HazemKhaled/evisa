@@ -15,6 +15,17 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return new Response("Not Found", { status: 404 });
   }
 
-  const entries = await buildDestinationSitemapEntries(locale);
-  return xmlResponse(sitemapEntriesToXml(entries));
+  try {
+    const entries = await buildDestinationSitemapEntries(locale);
+    return xmlResponse(sitemapEntriesToXml(entries));
+  } catch (error) {
+    console.error(`[sitemap d] failed for locale=${locale}`, error);
+    return new Response("Sitemap unavailable", {
+      status: 500,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
 }
