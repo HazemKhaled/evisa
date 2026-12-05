@@ -8,7 +8,9 @@ import {
   countries,
   countriesI18n,
   eq,
+  exists,
   getDb,
+  inArray,
   isNull,
   like,
   type NewBlogPost,
@@ -17,6 +19,8 @@ import {
   visaTypes,
   visaTypesI18n,
 } from "@repo/database";
+
+import { invalidatePublicBlog } from "@/lib/public-site-cache";
 
 import { logMcpAudit } from "./audit";
 import { type McpToolName } from "./tool-defs";
@@ -186,33 +190,197 @@ const I18N_APPLY_FIELDS = new Set([
   "metaKeywords",
 ]);
 
+async function validateRevisionPayload(
+  revision: typeof blogPostPendingRevisions.$inferSelect,
+  diffs: Record<string, { before: unknown; after: unknown }>
+): Promise<
+  | {
+      ok: true;
+      postFields: Record<string, unknown>;
+      i18nFields: Record<string, unknown>;
+      createdTranslation: boolean;
+    }
+  | { ok: false; error: string }
+> {
+  const db = getDb();
+  const [post] = await db
+    .select()
+    .from(blogPosts)
+    .where(eq(blogPosts.id, revision.postId))
+    .limit(1);
+
+  if (!post || post.deletedAt) {
+    return {
+      ok: false,
+      error: "Cannot apply revision: parent post was deleted",
+    };
+  }
+
+  const postFields: Record<string, unknown> = {};
+  const i18nFields: Record<string, unknown> = {};
+  const unsupported: string[] = [];
+
+  for (const [field, diff] of Object.entries(diffs)) {
+    if (field.startsWith("__")) continue;
+    if (POST_LEVEL_APPLY_FIELDS.has(field)) {
+      postFields[field] = diff.after;
+    } else if (I18N_APPLY_FIELDS.has(field)) {
+      i18nFields[field] = diff.after;
+    } else {
+      unsupported.push(field);
+    }
+  }
+
+  if (unsupported.length > 0) {
+    return {
+      ok: false,
+      error: `Revision contains unsupported fields: ${unsupported.join(", ")}`,
+    };
+  }
+
+  if (Object.keys(i18nFields).length > 0 && !revision.locale) {
+    return {
+      ok: false,
+      error: "Revision has translation fields but no locale",
+    };
+  }
+
+  let createdTranslation = false;
+  if (Object.keys(i18nFields).length > 0 && revision.locale) {
+    const [existing] = await db
+      .select()
+      .from(blogPostsI18n)
+      .where(
+        and(
+          eq(blogPostsI18n.postId, revision.postId),
+          eq(blogPostsI18n.locale, revision.locale)
+        )
+      )
+      .limit(1);
+
+    createdTranslation = !existing;
+    const title = i18nFields.title ?? existing?.title;
+    const description = i18nFields.description ?? existing?.description;
+    const content = i18nFields.content ?? existing?.content;
+    if (
+      title == null ||
+      String(title) === "" ||
+      description == null ||
+      String(description) === "" ||
+      content == null ||
+      String(content) === ""
+    ) {
+      return {
+        ok: false,
+        error: existing
+          ? "Revision translation fields contain null/empty required values"
+          : "Creating a translation requires title, description, and content",
+      };
+    }
+  }
+
+  return { ok: true, postFields, i18nFields, createdTranslation };
+}
+
+/**
+ * Apply a pending revision. Claims pending→approved first (neon-http has no
+ * interactive transactions), then writes content. Refreshes `before` values to
+ * the live values replaced at publication for accurate rollback.
+ */
 async function applyPendingRevision(
   revision: typeof blogPostPendingRevisions.$inferSelect,
   approvedBy: string,
   machineId: string
-): Promise<void> {
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const db = getDb();
   const diffs = JSON.parse(revision.fieldDiffs) as Record<
     string,
     { before: unknown; after: unknown }
   >;
 
-  const postFields: Record<string, unknown> = {};
-  const i18nFields: Record<string, unknown> = {};
+  const validated = await validateRevisionPayload(revision, diffs);
+  if (!validated.ok) {
+    return validated;
+  }
 
+  const { postFields, i18nFields, createdTranslation } = validated;
+
+  // Refresh publication-time before snapshots from live state
+  const refreshed: Record<string, { before: unknown; after: unknown }> = {};
   for (const [field, diff] of Object.entries(diffs)) {
-    if (POST_LEVEL_APPLY_FIELDS.has(field)) {
-      postFields[field] = diff.after;
-    } else if (I18N_APPLY_FIELDS.has(field)) {
-      i18nFields[field] = diff.after;
+    if (field.startsWith("__")) continue;
+    refreshed[field] = { ...diff };
+  }
+
+  if (Object.keys(postFields).length > 0) {
+    const [live] = await db
+      .select()
+      .from(blogPosts)
+      .where(eq(blogPosts.id, revision.postId))
+      .limit(1);
+    if (live) {
+      for (const field of Object.keys(postFields)) {
+        if (refreshed[field]) {
+          refreshed[field].before =
+            (live as Record<string, unknown>)[field] ?? null;
+        }
+      }
     }
+  }
+
+  if (Object.keys(i18nFields).length > 0 && revision.locale) {
+    const [existing] = await db
+      .select()
+      .from(blogPostsI18n)
+      .where(
+        and(
+          eq(blogPostsI18n.postId, revision.postId),
+          eq(blogPostsI18n.locale, revision.locale)
+        )
+      )
+      .limit(1);
+    for (const field of Object.keys(i18nFields)) {
+      if (refreshed[field]) {
+        refreshed[field].before = existing
+          ? ((existing as Record<string, unknown>)[field] ?? null)
+          : null;
+      }
+    }
+  }
+
+  const claimed = await db
+    .update(blogPostPendingRevisions)
+    .set({
+      status: "approved",
+      reviewedAt: new Date(),
+      reviewedByUserId: `mcp:${machineId}:approved_by:${approvedBy}`,
+      fieldDiffs: JSON.stringify({
+        ...refreshed,
+        ...(createdTranslation ? { __meta: { createdTranslation: true } } : {}),
+      }),
+    })
+    .where(
+      and(
+        eq(blogPostPendingRevisions.id, revision.id),
+        eq(blogPostPendingRevisions.status, "pending")
+      )
+    )
+    .returning({ id: blogPostPendingRevisions.id });
+
+  if (claimed.length === 0) {
+    return {
+      ok: false,
+      error: "Revision is no longer pending (concurrent decision)",
+    };
   }
 
   if (Object.keys(postFields).length > 0) {
     await db
       .update(blogPosts)
       .set({ ...postFields, updatedAt: new Date() })
-      .where(eq(blogPosts.id, revision.postId));
+      .where(
+        and(eq(blogPosts.id, revision.postId), isNull(blogPosts.deletedAt))
+      );
   }
 
   if (Object.keys(i18nFields).length > 0 && revision.locale) {
@@ -247,14 +415,7 @@ async function applyPendingRevision(
     }
   }
 
-  await db
-    .update(blogPostPendingRevisions)
-    .set({
-      status: "approved",
-      reviewedAt: new Date(),
-      reviewedByUserId: `mcp:${machineId}:approved_by:${approvedBy}`,
-    })
-    .where(eq(blogPostPendingRevisions.id, revision.id));
+  return { ok: true };
 }
 
 async function publishPost(
@@ -295,12 +456,49 @@ async function publishPost(
     );
   }
 
-  // Draft path: set isPublished=true
+  // Draft path: set isPublished=true (ignore revisionId only when none supplied)
   if (!post.isPublished) {
-    await db
+    if (revisionId) {
+      return audit(
+        ctx,
+        "publish_post",
+        { id, revisionId },
+        {
+          ok: false,
+          error:
+            "Post is unpublished; cannot apply revisionId until the post is published, or omit revisionId to publish the draft",
+        },
+        approvedBy
+      );
+    }
+
+    const updated = await db
       .update(blogPosts)
       .set({ isPublished: true, updatedAt: new Date() })
-      .where(eq(blogPosts.id, id));
+      .where(
+        and(
+          eq(blogPosts.id, id),
+          eq(blogPosts.isPublished, false),
+          isNull(blogPosts.deletedAt)
+        )
+      )
+      .returning({ id: blogPosts.id });
+
+    if (updated.length === 0) {
+      return audit(
+        ctx,
+        "publish_post",
+        { id },
+        {
+          ok: false,
+          error:
+            "Draft is no longer eligible to publish (deleted or already live)",
+        },
+        approvedBy
+      );
+    }
+
+    invalidatePublicBlog();
 
     return audit(
       ctx,
@@ -354,9 +552,24 @@ async function publishPost(
 
   const applied: number[] = [];
   for (const revision of revisionRows) {
-    await applyPendingRevision(revision, approvedBy, ctx.machineId);
+    const result = await applyPendingRevision(
+      revision,
+      approvedBy,
+      ctx.machineId
+    );
+    if (!result.ok) {
+      return audit(
+        ctx,
+        "publish_post",
+        { id, revisionId: revision.id },
+        { ok: false, error: result.error },
+        approvedBy
+      );
+    }
     applied.push(revision.id);
   }
+
+  invalidatePublicBlog();
 
   return audit(
     ctx,
@@ -421,10 +634,32 @@ async function unpublishPost(
     );
   }
 
-  await db
+  const updated = await db
     .update(blogPosts)
     .set({ isPublished: false, updatedAt: new Date() })
-    .where(eq(blogPosts.id, id));
+    .where(
+      and(
+        eq(blogPosts.id, id),
+        eq(blogPosts.isPublished, true),
+        isNull(blogPosts.deletedAt)
+      )
+    )
+    .returning({ id: blogPosts.id });
+
+  if (updated.length === 0) {
+    return audit(
+      ctx,
+      "unpublish_post",
+      { id },
+      {
+        ok: false,
+        error: "Post is no longer eligible to unpublish",
+      },
+      approvedBy
+    );
+  }
+
+  invalidatePublicBlog();
 
   return audit(
     ctx,
@@ -469,37 +704,52 @@ async function listBlogPosts(
     }
   }
 
-  let posts = await db
-    .select()
-    .from(blogPosts)
-    .where(and(...conditions))
-    .orderBy(blogPosts.publishedAt)
-    .limit(limit);
-
   if (locale) {
-    const i18nRows = await db
-      .select({ postId: blogPostsI18n.postId })
-      .from(blogPostsI18n)
-      .where(eq(blogPostsI18n.locale, locale));
-    const ids = new Set(i18nRows.map(r => r.postId));
-    posts = posts.filter(p => ids.has(p.id));
+    conditions.push(
+      exists(
+        db
+          .select({ id: blogPostsI18n.id })
+          .from(blogPostsI18n)
+          .where(
+            and(
+              eq(blogPostsI18n.postId, blogPosts.id),
+              eq(blogPostsI18n.locale, locale)
+            )
+          )
+      )
+    );
   }
 
   if (tag) {
     const tagRows = await db
-      .select()
+      .select({ id: blogTags.id })
       .from(blogTags)
       .where(or(eq(blogTags.slug, tag), eq(blogTags.name, tag)));
     const tagIds = tagRows.map(t => t.id);
     if (tagIds.length === 0) {
       return audit(ctx, "list_blog_posts", {}, { ok: true, data: [] });
     }
-    const joins = await db.select().from(blogPostTags);
-    const postIds = new Set(
-      joins.filter(j => tagIds.includes(j.tagId)).map(j => j.postId)
+    conditions.push(
+      exists(
+        db
+          .select({ postId: blogPostTags.postId })
+          .from(blogPostTags)
+          .where(
+            and(
+              eq(blogPostTags.postId, blogPosts.id),
+              inArray(blogPostTags.tagId, tagIds)
+            )
+          )
+      )
     );
-    posts = posts.filter(p => postIds.has(p.id));
   }
+
+  const posts = await db
+    .select()
+    .from(blogPosts)
+    .where(and(...conditions))
+    .orderBy(blogPosts.publishedAt)
+    .limit(limit);
 
   return audit(
     ctx,
@@ -1042,6 +1292,7 @@ async function proposeChangeToPublishedPost(
       }
     : {};
 
+  const unsupported: string[] = [];
   for (const [field, after] of Object.entries(changeEntries)) {
     if (POST_LEVEL_FIELDS.has(field)) {
       fieldDiffs[field] = {
@@ -1054,8 +1305,20 @@ async function proposeChangeToPublishedPost(
         after,
       };
     } else {
-      fieldDiffs[field] = { before: null, after };
+      unsupported.push(field);
     }
+  }
+
+  if (unsupported.length > 0) {
+    return audit(
+      ctx,
+      "propose_change_to_published_post",
+      { postId },
+      {
+        ok: false,
+        error: `Unsupported change fields: ${unsupported.join(", ")}`,
+      }
+    );
   }
 
   if (Object.keys(fieldDiffs).length === 0) {
@@ -1081,6 +1344,32 @@ async function proposeChangeToPublishedPost(
         error: "locale is required when proposing translation field changes",
       }
     );
+  }
+
+  // New translation rows need complete content at proposal time
+  if (hasI18nChange && locale && !i18nRow) {
+    const title = fieldDiffs.title?.after;
+    const description = fieldDiffs.description?.after;
+    const content = fieldDiffs.content?.after;
+    if (
+      title == null ||
+      String(title) === "" ||
+      description == null ||
+      String(description) === "" ||
+      content == null ||
+      String(content) === ""
+    ) {
+      return audit(
+        ctx,
+        "propose_change_to_published_post",
+        { postId, locale },
+        {
+          ok: false,
+          error:
+            "Creating a translation requires title, description, and content in changes",
+        }
+      );
+    }
   }
 
   const [revision] = await db

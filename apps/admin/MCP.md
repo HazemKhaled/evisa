@@ -139,7 +139,7 @@ npx wrangler preview base-config secret put DATABASE_URL
 
 Missing `CLERK_SECRET_KEY` **fails closed (503)** unless `ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW=true` (set only under `wrangler.jsonc` → `previews.vars`). Production must never set that flag.
 
-`GET /api/mcp` and `GET /api/health` are excluded from Clerk middleware. `/api/health` returns `{ status: "ok" }` only (no secret presence flags).
+`/api/mcp` runs through Clerk middleware so M2M `auth()` works, but session `protect()` is skipped (route-level `requireMachineAuth`). `/api/health` stays matcher-excluded and returns `{ status: "ok" }` only (no secret presence flags).
 
 ## Audit & AI
 

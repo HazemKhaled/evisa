@@ -62,6 +62,7 @@ jest.mock("@repo/database", () => {
       and: (...a: unknown[]) => a,
       eq: (a: unknown, b: unknown) => [a, b],
       isNull: (a: unknown) => a,
+      inArray: (a: unknown, b: unknown) => [a, b],
     },
     {
       get(target: Record<string, unknown>, prop: string) {
@@ -160,10 +161,29 @@ describe("approvals actions require human session", () => {
           },
         ]).then(onfulfilled);
       }
-      return Promise.resolve([{ id: 100, postId: 3, locale: "en" }]).then(
-        onfulfilled
-      );
+      if (n === 2) {
+        return Promise.resolve([
+          {
+            id: 3,
+            slug: "old",
+            deletedAt: null,
+            isPublished: true,
+          },
+        ]).then(onfulfilled);
+      }
+      // existing i18n for validation / apply
+      return Promise.resolve([
+        {
+          id: 100,
+          postId: 3,
+          locale: "en",
+          title: "Old",
+          description: "d",
+          content: "c",
+        },
+      ]).then(onfulfilled);
     };
+    chain.returning = () => Promise.resolve([{ id: 9 }]);
 
     const result = await approveRevision(9);
     expect(result.success).toBe(true);
@@ -208,6 +228,7 @@ describe("approvals actions require human session", () => {
     ) => {
       n += 1;
       if (n === 1) {
+        // draft posts
         return Promise.resolve([
           {
             id: 1,
@@ -219,9 +240,13 @@ describe("approvals actions require human session", () => {
         ]).then(onfulfilled);
       }
       if (n === 2) {
-        return Promise.resolve([{ title: "Draft title" }]).then(onfulfilled);
+        // batched en titles
+        return Promise.resolve([{ postId: 1, title: "Draft title" }]).then(
+          onfulfilled
+        );
       }
       if (n === 3) {
+        // revision rows
         return Promise.resolve([
           {
             id: 5,
@@ -235,7 +260,8 @@ describe("approvals actions require human session", () => {
           },
         ]).then(onfulfilled);
       }
-      return Promise.resolve([{ slug: "d" }]).then(onfulfilled);
+      // batched slugs
+      return Promise.resolve([{ id: 1, slug: "d" }]).then(onfulfilled);
     };
 
     const pending = await getPendingApprovals();

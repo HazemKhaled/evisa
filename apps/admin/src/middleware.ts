@@ -2,12 +2,16 @@ import { clerkMiddleware, createRouteMatcher } from "@repo/auth/server";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
+  isHealthPath,
+  isMcpPath,
   isPreviewClerkBypassEnabled,
   missingClerkSecretMode,
   shouldSkipSessionProtect,
 } from "@/lib/mcp/middleware-paths";
 
 export {
+  isHealthPath,
+  isMcpPath,
   isPreviewClerkBypassEnabled,
   missingClerkSecretMode,
   shouldSkipSessionProtect,
@@ -32,17 +36,27 @@ const clerkHandler = clerkMiddleware(async (auth, request) => {
 /**
  * Missing CLERK_SECRET_KEY fails closed (503) unless
  * ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW is explicitly set (Workers Preview only).
- * MCP/health stay matcher-excluded either way.
+ *
+ * MCP stays in the matcher so Clerk can verify M2M tokens in the route handler,
+ * but session protect is skipped. Without a secret, MCP gets next() so the
+ * route returns 401 (not 503). Health stays matcher-excluded.
  */
 export default function middleware(
   request: NextRequest,
   event: unknown
 ): unknown {
-  if (shouldSkipSessionProtect(request.nextUrl.pathname)) {
+  const pathname = request.nextUrl.pathname;
+
+  if (isHealthPath(pathname)) {
     return NextResponse.next();
   }
 
   if (!process.env.CLERK_SECRET_KEY?.trim()) {
+    // MCP: let the route handler return 401 via requireMachineAuth.
+    if (isMcpPath(pathname)) {
+      return NextResponse.next();
+    }
+
     if (missingClerkSecretMode() === "bypass") {
       return NextResponse.next();
     }
@@ -61,9 +75,9 @@ export default function middleware(
 
 export const config = {
   matcher: [
-    // Skip Next.js internals, static files, MCP, and health probe.
-    "/((?!_next|api/(?:mcp|health)(?:/.*)?$|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Always run for API routes except /api/mcp and /api/health
-    "/(api|trpc)((?!/(?:mcp|health)(?:/|$)).*)",
+    // Skip Next.js internals, static files, and health probe — MCP stays in.
+    "/((?!_next|api/health(?:/.*)?$|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Always run for API routes except /api/health
+    "/(api|trpc)((?!/health(?:/|$)).*)",
   ],
 };

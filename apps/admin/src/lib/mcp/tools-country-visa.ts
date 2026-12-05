@@ -13,6 +13,11 @@ import {
   visaTypesI18n,
 } from "@repo/database";
 
+import {
+  invalidatePublicDestinations,
+  invalidatePublicVisaTypes,
+} from "@/lib/public-site-cache";
+
 import { logMcpAudit } from "./audit";
 import { type McpToolName } from "./tool-defs";
 
@@ -127,12 +132,15 @@ const VISA_LEVEL_FIELDS = new Set([
   "requirements",
   "documents",
   "isActive",
-  // Product aliases mapped onto existing columns
+  // Alias mapped onto duration
   "validity",
+]);
+const VISA_REJECTED_FIELDS = new Set([
   "sourceUrl",
   "sourceUrls",
   "checkedAt",
   "checkedDate",
+  "fees",
 ]);
 const VISA_I18N_FIELDS = new Set(["name", "description"]);
 
@@ -145,14 +153,54 @@ function reviewerTag(machineId: string, approvedBy: string): string {
 function buildDiffs(
   changes: Record<string, unknown>,
   before: Record<string, unknown>,
-  allowed: Set<string>
-): FieldDiffs {
+  allowed: Set<string>,
+  rejected = new Set<string>()
+): { ok: true; fieldDiffs: FieldDiffs } | { ok: false; error: string } {
   const fieldDiffs: FieldDiffs = {};
+  const unsupported: string[] = [];
   for (const [field, after] of Object.entries(changes)) {
-    if (!allowed.has(field)) continue;
+    if (rejected.has(field) || !allowed.has(field)) {
+      unsupported.push(field);
+      continue;
+    }
     fieldDiffs[field] = { before: before[field] ?? null, after };
   }
-  return fieldDiffs;
+  if (unsupported.length > 0) {
+    return {
+      ok: false,
+      error: `Unsupported change fields: ${unsupported.join(", ")}`,
+    };
+  }
+  return { ok: true, fieldDiffs };
+}
+
+function assertLocaleForI18n(
+  fieldDiffs: FieldDiffs,
+  i18nFields: Set<string>,
+  locale: string | undefined
+): string | null {
+  const hasI18n = Object.keys(fieldDiffs).some(f => i18nFields.has(f));
+  if (hasI18n && !locale) {
+    return "locale is required when proposing translation field changes";
+  }
+  return null;
+}
+
+function stripMeta(diffs: FieldDiffs): FieldDiffs {
+  const out: FieldDiffs = {};
+  for (const [k, v] of Object.entries(diffs)) {
+    if (k.startsWith("__")) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+function getMeta(diffs: FieldDiffs): { createdTranslation?: boolean } {
+  const meta = (diffs as Record<string, unknown>).__meta;
+  if (meta && typeof meta === "object" && !Array.isArray(meta)) {
+    return meta as { createdTranslation?: boolean };
+  }
+  return {};
 }
 
 function splitCountryDiffs(
@@ -178,11 +226,6 @@ function normalizeVisaLevelFields(
     out.duration = out.validity;
   }
   delete out.validity;
-  // sourceUrl(s)/checkedAt are recorded in diffs for audit; not live columns yet
-  delete out.sourceUrl;
-  delete out.sourceUrls;
-  delete out.checkedAt;
-  delete out.checkedDate;
   if (typeof out.destinationCode === "string") {
     out.destinationCode = out.destinationCode.toUpperCase();
   }
@@ -208,11 +251,20 @@ async function applyCountryDiffs(
   locale: string | null,
   diffs: FieldDiffs,
   side: "before" | "after"
-): Promise<void> {
+): Promise<{ createdTranslation: boolean }> {
   const db = getDb();
-  const { level, i18n } = splitCountryDiffs(diffs, side);
+  const clean = stripMeta(diffs);
+  const { level, i18n } = splitCountryDiffs(clean, side);
+  const meta = getMeta(diffs);
+  let createdTranslation = false;
 
   if (Object.keys(level).length > 0) {
+    // Reject null required-ish values before write
+    for (const [k, v] of Object.entries(level)) {
+      if (v === null && side === "after") {
+        throw new Error(`Cannot apply null to country field '${k}'`);
+      }
+    }
     await db
       .update(countries)
       .set({ ...level, updatedAt: new Date() })
@@ -231,12 +283,35 @@ async function applyCountryDiffs(
       )
       .limit(1);
 
+    if (side === "before" && meta.createdTranslation && existing) {
+      // Restore locale absence when publication created this row and it still
+      // matches the published after-values (not subsequently changed).
+      const after = splitCountryDiffs(clean, "after").i18n;
+      const unchanged = Object.entries(after).every(
+        ([field, value]) =>
+          String((existing as Record<string, unknown>)[field] ?? "") ===
+          String(value ?? "")
+      );
+      if (unchanged) {
+        await db.delete(countriesI18n).where(eq(countriesI18n.id, existing.id));
+        return { createdTranslation: false };
+      }
+    }
+
     if (existing) {
+      for (const [k, v] of Object.entries(i18n)) {
+        if (v === null && (k === "name" || side === "after")) {
+          throw new Error(`Cannot apply null to country translation '${k}'`);
+        }
+      }
       await db
         .update(countriesI18n)
         .set({ ...i18n, updatedAt: new Date() })
         .where(eq(countriesI18n.id, existing.id));
-    } else {
+    } else if (side === "after") {
+      if (i18n.name == null || String(i18n.name) === "") {
+        throw new Error("Creating a country translation requires name");
+      }
       await db.insert(countriesI18n).values({
         countryCode,
         locale,
@@ -244,8 +319,13 @@ async function applyCountryDiffs(
         name_long: i18n.name_long != null ? String(i18n.name_long) : null,
         about: i18n.about != null ? String(i18n.about) : null,
       });
+      createdTranslation = true;
     }
+  } else if (Object.keys(i18n).length > 0 && !locale) {
+    throw new Error("Cannot apply translation fields without a locale");
   }
+
+  return { createdTranslation };
 }
 
 async function applyVisaDiffs(
@@ -253,11 +333,19 @@ async function applyVisaDiffs(
   locale: string | null,
   diffs: FieldDiffs,
   side: "before" | "after"
-): Promise<void> {
+): Promise<{ createdTranslation: boolean }> {
   const db = getDb();
-  const { level, i18n } = splitVisaDiffs(diffs, side);
+  const clean = stripMeta(diffs);
+  const { level, i18n } = splitVisaDiffs(clean, side);
+  const meta = getMeta(diffs);
+  let createdTranslation = false;
 
   if (Object.keys(level).length > 0) {
+    for (const [k, v] of Object.entries(level)) {
+      if (v === null && side === "after") {
+        throw new Error(`Cannot apply null to visa field '${k}'`);
+      }
+    }
     await db
       .update(visaTypes)
       .set({ ...level, updatedAt: new Date() })
@@ -276,20 +364,128 @@ async function applyVisaDiffs(
       )
       .limit(1);
 
+    if (side === "before" && meta.createdTranslation && existing) {
+      const after = splitVisaDiffs(clean, "after").i18n;
+      const unchanged = Object.entries(after).every(
+        ([field, value]) =>
+          String((existing as Record<string, unknown>)[field] ?? "") ===
+          String(value ?? "")
+      );
+      if (unchanged) {
+        await db.delete(visaTypesI18n).where(eq(visaTypesI18n.id, existing.id));
+        return { createdTranslation: false };
+      }
+    }
+
     if (existing) {
+      for (const [k, v] of Object.entries(i18n)) {
+        if (v === null && (k === "name" || side === "after")) {
+          throw new Error(`Cannot apply null to visa translation '${k}'`);
+        }
+      }
       await db
         .update(visaTypesI18n)
         .set({ ...i18n, updatedAt: new Date() })
         .where(eq(visaTypesI18n.id, existing.id));
-    } else {
+    } else if (side === "after") {
+      if (i18n.name == null || String(i18n.name) === "") {
+        throw new Error("Creating a visa translation requires name");
+      }
       await db.insert(visaTypesI18n).values({
         visaTypeId,
         locale,
         name: String(i18n.name ?? ""),
         description: i18n.description != null ? String(i18n.description) : null,
       });
+      createdTranslation = true;
+    }
+  } else if (Object.keys(i18n).length > 0 && !locale) {
+    throw new Error("Cannot apply translation fields without a locale");
+  }
+
+  return { createdTranslation };
+}
+
+async function refreshDiffBefores(
+  kind: "country" | "visa",
+  entityId: string | number,
+  locale: string | null,
+  diffs: FieldDiffs
+): Promise<FieldDiffs> {
+  const db = getDb();
+  const clean = stripMeta(diffs);
+  const refreshed: FieldDiffs = {};
+  for (const [field, diff] of Object.entries(clean)) {
+    refreshed[field] = { ...diff };
+  }
+
+  if (kind === "country") {
+    const code = String(entityId);
+    const [row] = await db
+      .select()
+      .from(countries)
+      .where(eq(countries.code, code))
+      .limit(1);
+    let i18nRow: typeof countriesI18n.$inferSelect | undefined;
+    if (locale) {
+      const rows = await db
+        .select()
+        .from(countriesI18n)
+        .where(
+          and(
+            eq(countriesI18n.countryCode, code),
+            eq(countriesI18n.locale, locale)
+          )
+        )
+        .limit(1);
+      i18nRow = rows[0];
+    }
+    for (const field of Object.keys(refreshed)) {
+      if (COUNTRY_LEVEL_FIELDS.has(field) && row) {
+        refreshed[field].before =
+          (row as Record<string, unknown>)[field] ?? null;
+      } else if (COUNTRY_I18N_FIELDS.has(field)) {
+        refreshed[field].before = i18nRow
+          ? ((i18nRow as Record<string, unknown>)[field] ?? null)
+          : null;
+      }
+    }
+  } else {
+    const id = Number(entityId);
+    const [row] = await db
+      .select()
+      .from(visaTypes)
+      .where(eq(visaTypes.id, id))
+      .limit(1);
+    let i18nRow: typeof visaTypesI18n.$inferSelect | undefined;
+    if (locale) {
+      const rows = await db
+        .select()
+        .from(visaTypesI18n)
+        .where(
+          and(
+            eq(visaTypesI18n.visaTypeId, id),
+            eq(visaTypesI18n.locale, locale)
+          )
+        )
+        .limit(1);
+      i18nRow = rows[0];
+    }
+    for (const field of Object.keys(refreshed)) {
+      if (field === "validity" && row) {
+        refreshed[field].before = row.duration;
+      } else if (VISA_LEVEL_FIELDS.has(field) && row) {
+        refreshed[field].before =
+          (row as Record<string, unknown>)[field] ?? null;
+      } else if (VISA_I18N_FIELDS.has(field)) {
+        refreshed[field].before = i18nRow
+          ? ((i18nRow as Record<string, unknown>)[field] ?? null)
+          : null;
+      }
     }
   }
+
+  return refreshed;
 }
 
 export async function proposeChangeToCountry(
@@ -362,11 +558,20 @@ export async function proposeChangeToCountry(
       : {}),
   };
 
-  const fieldDiffs = buildDiffs(
+  const built = buildDiffs(
     changes as Record<string, unknown>,
     before,
     new Set([...COUNTRY_LEVEL_FIELDS, ...COUNTRY_I18N_FIELDS])
   );
+  if (!built.ok) {
+    return audit(
+      ctx,
+      "propose_change_to_country",
+      { code },
+      { ok: false, error: built.error }
+    );
+  }
+  const fieldDiffs = built.fieldDiffs;
 
   if (Object.keys(fieldDiffs).length === 0) {
     return audit(
@@ -377,6 +582,20 @@ export async function proposeChangeToCountry(
         ok: false,
         error: "No valid country field changes provided",
       }
+    );
+  }
+
+  const localeError = assertLocaleForI18n(
+    fieldDiffs,
+    COUNTRY_I18N_FIELDS,
+    locale
+  );
+  if (localeError) {
+    return audit(
+      ctx,
+      "propose_change_to_country",
+      { code },
+      { ok: false, error: localeError }
     );
   }
 
@@ -480,11 +699,21 @@ export async function proposeChangeToVisaType(
       : {}),
   };
 
-  const fieldDiffs = buildDiffs(
+  const built = buildDiffs(
     changes as Record<string, unknown>,
     before,
-    new Set([...VISA_LEVEL_FIELDS, ...VISA_I18N_FIELDS])
+    new Set([...VISA_LEVEL_FIELDS, ...VISA_I18N_FIELDS]),
+    VISA_REJECTED_FIELDS
   );
+  if (!built.ok) {
+    return audit(
+      ctx,
+      "propose_change_to_visa_type",
+      { id },
+      { ok: false, error: built.error }
+    );
+  }
+  const fieldDiffs = built.fieldDiffs;
 
   if (Object.keys(fieldDiffs).length === 0) {
     return audit(
@@ -495,6 +724,16 @@ export async function proposeChangeToVisaType(
         ok: false,
         error: "No valid visa field changes provided",
       }
+    );
+  }
+
+  const localeError = assertLocaleForI18n(fieldDiffs, VISA_I18N_FIELDS, locale);
+  if (localeError) {
+    return audit(
+      ctx,
+      "propose_change_to_visa_type",
+      { id },
+      { ok: false, error: localeError }
     );
   }
 
@@ -581,6 +820,50 @@ export async function createVisaTypeDraft(
     );
   }
 
+  const rawI18n = i18n as {
+    locale?: unknown;
+    name?: unknown;
+    description?: unknown;
+  }[];
+  const locales = new Set<string>();
+  const i18nRecordsPreview: {
+    locale: string;
+    name: string;
+    description: string | null;
+  }[] = [];
+  for (const item of rawI18n) {
+    const loc = asString(item.locale);
+    const name = asString(item.name);
+    if (!loc || !name) {
+      return audit(
+        ctx,
+        "create_visa_type_draft",
+        { destinationCode, type },
+        {
+          ok: false,
+          error: "each i18n entry requires locale and name",
+        }
+      );
+    }
+    if (locales.has(loc)) {
+      return audit(
+        ctx,
+        "create_visa_type_draft",
+        { destinationCode, type },
+        {
+          ok: false,
+          error: `duplicate i18n locale: ${loc}`,
+        }
+      );
+    }
+    locales.add(loc);
+    i18nRecordsPreview.push({
+      locale: loc,
+      name,
+      description: asString(item.description) ?? null,
+    });
+  }
+
   const newVisa: NewVisaType = {
     destinationCode,
     type,
@@ -601,6 +884,7 @@ export async function createVisaTypeDraft(
     isActive: false,
   };
 
+  // neon-http: no interactive txn — validate first; parent+i18n still sequential.
   const [created] = await db
     .insert(visaTypes)
     .values(newVisa)
@@ -618,15 +902,29 @@ export async function createVisaTypeDraft(
     );
   }
 
-  const i18nRecords: NewVisaTypeI18n[] = (
-    i18n as { locale: string; name: string; description?: string }[]
-  ).map(item => ({
+  const i18nRecords: NewVisaTypeI18n[] = i18nRecordsPreview.map(item => ({
     visaTypeId: created.id,
     locale: item.locale,
     name: item.name,
-    description: item.description ?? null,
+    description: item.description,
   }));
-  await db.insert(visaTypesI18n).values(i18nRecords);
+  try {
+    await db.insert(visaTypesI18n).values(i18nRecords);
+  } catch (error) {
+    await db.delete(visaTypes).where(eq(visaTypes.id, created.id));
+    return audit(
+      ctx,
+      "create_visa_type_draft",
+      { destinationCode, type },
+      {
+        ok: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to create visa type translations",
+      }
+    );
+  }
 
   return audit(
     ctx,
@@ -699,22 +997,95 @@ export async function publishCountryRevision(
   const applied: number[] = [];
   for (const revision of rows) {
     const diffs = JSON.parse(revision.fieldDiffs) as FieldDiffs;
-    await applyCountryDiffs(
+    const localeErr = assertLocaleForI18n(
+      stripMeta(diffs),
+      COUNTRY_I18N_FIELDS,
+      revision.locale ?? undefined
+    );
+    if (localeErr) {
+      return audit(
+        ctx,
+        "publish_country_revision",
+        { revisionId: revision.id },
+        { ok: false, error: localeErr },
+        approvedBy
+      );
+    }
+
+    const refreshed = await refreshDiffBefores(
+      "country",
       revision.countryCode,
       revision.locale,
-      diffs,
-      "after"
+      diffs
     );
-    await db
+
+    // Pre-validate by dry-running field splits (null checks happen in apply)
+    const claimed = await db
       .update(countryPendingRevisions)
       .set({
         status: "approved",
         reviewedAt: new Date(),
         reviewedByUserId: reviewerTag(ctx.machineId, approvedBy),
+        fieldDiffs: JSON.stringify(refreshed),
       })
-      .where(eq(countryPendingRevisions.id, revision.id));
+      .where(
+        and(
+          eq(countryPendingRevisions.id, revision.id),
+          eq(countryPendingRevisions.status, "pending")
+        )
+      )
+      .returning({ id: countryPendingRevisions.id });
+
+    if (claimed.length === 0) {
+      return audit(
+        ctx,
+        "publish_country_revision",
+        { revisionId: revision.id },
+        {
+          ok: false,
+          error: "Revision is no longer pending (concurrent decision)",
+        },
+        approvedBy
+      );
+    }
+
+    try {
+      const { createdTranslation } = await applyCountryDiffs(
+        revision.countryCode,
+        revision.locale,
+        refreshed,
+        "after"
+      );
+      if (createdTranslation) {
+        await db
+          .update(countryPendingRevisions)
+          .set({
+            fieldDiffs: JSON.stringify({
+              ...refreshed,
+              __meta: { createdTranslation: true },
+            }),
+          })
+          .where(eq(countryPendingRevisions.id, revision.id));
+      }
+    } catch (error) {
+      return audit(
+        ctx,
+        "publish_country_revision",
+        { revisionId: revision.id },
+        {
+          ok: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to apply country revision",
+        },
+        approvedBy
+      );
+    }
     applied.push(revision.id);
   }
+
+  invalidatePublicDestinations();
 
   return audit(
     ctx,
@@ -730,6 +1101,80 @@ export async function publishCountryRevision(
     },
     approvedBy
   );
+}
+
+async function applyAndClaimVisaRevision(
+  db: ReturnType<typeof getDb>,
+  revision: typeof visaTypePendingRevisions.$inferSelect,
+  machineId: string,
+  approvedBy: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const diffs = JSON.parse(revision.fieldDiffs) as FieldDiffs;
+  const localeErr = assertLocaleForI18n(
+    stripMeta(diffs),
+    VISA_I18N_FIELDS,
+    revision.locale ?? undefined
+  );
+  if (localeErr) return { ok: false, error: localeErr };
+
+  const refreshed = await refreshDiffBefores(
+    "visa",
+    revision.visaTypeId,
+    revision.locale,
+    diffs
+  );
+
+  const claimed = await db
+    .update(visaTypePendingRevisions)
+    .set({
+      status: "approved",
+      reviewedAt: new Date(),
+      reviewedByUserId: reviewerTag(machineId, approvedBy),
+      fieldDiffs: JSON.stringify(refreshed),
+    })
+    .where(
+      and(
+        eq(visaTypePendingRevisions.id, revision.id),
+        eq(visaTypePendingRevisions.status, "pending")
+      )
+    )
+    .returning({ id: visaTypePendingRevisions.id });
+
+  if (claimed.length === 0) {
+    return {
+      ok: false,
+      error: "Revision is no longer pending (concurrent decision)",
+    };
+  }
+
+  try {
+    const { createdTranslation } = await applyVisaDiffs(
+      revision.visaTypeId,
+      revision.locale,
+      refreshed,
+      "after"
+    );
+    if (createdTranslation) {
+      await db
+        .update(visaTypePendingRevisions)
+        .set({
+          fieldDiffs: JSON.stringify({
+            ...refreshed,
+            __meta: { createdTranslation: true },
+          }),
+        })
+        .where(eq(visaTypePendingRevisions.id, revision.id));
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to apply visa revision",
+    };
+  }
+  return { ok: true };
 }
 
 export async function publishVisaRevision(
@@ -791,6 +1236,7 @@ export async function publishVisaRevision(
         .update(visaTypes)
         .set({ isActive: true, updatedAt: new Date() })
         .where(eq(visaTypes.id, id));
+      invalidatePublicVisaTypes();
       return audit(
         ctx,
         "publish_visa_revision",
@@ -821,23 +1267,25 @@ export async function publishVisaRevision(
 
     const applied: number[] = [];
     for (const revision of pending) {
-      const diffs = JSON.parse(revision.fieldDiffs) as FieldDiffs;
-      await applyVisaDiffs(
-        revision.visaTypeId,
-        revision.locale,
-        diffs,
-        "after"
+      const result = await applyAndClaimVisaRevision(
+        db,
+        revision,
+        ctx.machineId,
+        approvedBy
       );
-      await db
-        .update(visaTypePendingRevisions)
-        .set({
-          status: "approved",
-          reviewedAt: new Date(),
-          reviewedByUserId: reviewerTag(ctx.machineId, approvedBy),
-        })
-        .where(eq(visaTypePendingRevisions.id, revision.id));
+      if (!result.ok) {
+        return audit(
+          ctx,
+          "publish_visa_revision",
+          { id, revisionId: revision.id },
+          { ok: false, error: result.error },
+          approvedBy
+        );
+      }
       applied.push(revision.id);
     }
+
+    invalidatePublicVisaTypes();
 
     return audit(
       ctx,
@@ -873,16 +1321,23 @@ export async function publishVisaRevision(
     );
   }
 
-  const diffs = JSON.parse(revision.fieldDiffs) as FieldDiffs;
-  await applyVisaDiffs(revision.visaTypeId, revision.locale, diffs, "after");
-  await db
-    .update(visaTypePendingRevisions)
-    .set({
-      status: "approved",
-      reviewedAt: new Date(),
-      reviewedByUserId: reviewerTag(ctx.machineId, approvedBy),
-    })
-    .where(eq(visaTypePendingRevisions.id, revision.id));
+  const result = await applyAndClaimVisaRevision(
+    db,
+    revision,
+    ctx.machineId,
+    approvedBy
+  );
+  if (!result.ok) {
+    return audit(
+      ctx,
+      "publish_visa_revision",
+      { revisionId: revision.id },
+      { ok: false, error: result.error },
+      approvedBy
+    );
+  }
+
+  invalidatePublicVisaTypes();
 
   return audit(
     ctx,
@@ -945,12 +1400,28 @@ export async function rollbackCountryRevision(
   }
 
   const diffs = JSON.parse(revision.fieldDiffs) as FieldDiffs;
-  await applyCountryDiffs(
-    revision.countryCode,
-    revision.locale,
-    diffs,
-    "before"
-  );
+  try {
+    await applyCountryDiffs(
+      revision.countryCode,
+      revision.locale,
+      diffs,
+      "before"
+    );
+  } catch (error) {
+    return audit(
+      ctx,
+      "rollback_country_revision",
+      { revisionId },
+      {
+        ok: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to roll back country revision",
+      },
+      approvedBy
+    );
+  }
   await db
     .update(countryPendingRevisions)
     .set({
@@ -959,6 +1430,8 @@ export async function rollbackCountryRevision(
       reviewedByUserId: reviewerTag(ctx.machineId, approvedBy),
     })
     .where(eq(countryPendingRevisions.id, revision.id));
+
+  invalidatePublicDestinations();
 
   return audit(
     ctx,
@@ -1021,7 +1494,23 @@ export async function rollbackVisaRevision(
   }
 
   const diffs = JSON.parse(revision.fieldDiffs) as FieldDiffs;
-  await applyVisaDiffs(revision.visaTypeId, revision.locale, diffs, "before");
+  try {
+    await applyVisaDiffs(revision.visaTypeId, revision.locale, diffs, "before");
+  } catch (error) {
+    return audit(
+      ctx,
+      "rollback_visa_revision",
+      { revisionId },
+      {
+        ok: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to roll back visa revision",
+      },
+      approvedBy
+    );
+  }
   await db
     .update(visaTypePendingRevisions)
     .set({
@@ -1030,6 +1519,8 @@ export async function rollbackVisaRevision(
       reviewedByUserId: reviewerTag(ctx.machineId, approvedBy),
     })
     .where(eq(visaTypePendingRevisions.id, revision.id));
+
+  invalidatePublicVisaTypes();
 
   return audit(
     ctx,

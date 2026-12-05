@@ -2,6 +2,8 @@
  * @jest-environment node
  */
 import {
+  isHealthPath,
+  isMcpPath,
   isPreviewClerkBypassEnabled,
   missingClerkSecretMode,
   shouldSkipSessionProtect,
@@ -12,6 +14,8 @@ describe("shouldSkipSessionProtect", () => {
     expect(shouldSkipSessionProtect("/api/mcp")).toBe(true);
     expect(shouldSkipSessionProtect("/api/mcp/")).toBe(true);
     expect(shouldSkipSessionProtect("/api/health")).toBe(true);
+    expect(isMcpPath("/api/mcp")).toBe(true);
+    expect(isHealthPath("/api/health")).toBe(true);
   });
 
   it("does not skip session protect for other admin routes", () => {
@@ -62,7 +66,7 @@ describe("middleware MCP vs session protect wiring", () => {
     jest.resetModules();
   });
 
-  it("excludes /api/mcp from the Clerk matcher and skips protect on MCP", async () => {
+  it("runs Clerk for /api/mcp but skips protect; health stays matcher-excluded", async () => {
     process.env.CLERK_SECRET_KEY = "sk_test";
     process.env.ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW = "";
 
@@ -104,8 +108,37 @@ describe("middleware MCP vs session protect wiring", () => {
     expect(mod.shouldSkipSessionProtect("/approvals")).toBe(false);
 
     const matcher = mod.config.matcher as string[];
-    expect(matcher.some(p => p.includes("mcp"))).toBe(true);
+    // MCP must be included so Clerk can verify M2M tokens
+    expect(matcher.every(p => !p.includes("mcp"))).toBe(true);
     expect(matcher.some(p => p.includes("health"))).toBe(true);
+
+    // With secret present, MCP is handled by clerkHandler (not early next-only).
+    const mcpResponse = mod.default(
+      { nextUrl: { pathname: "/api/mcp" } } as never,
+      undefined
+    );
+    expect(mcpResponse).toBeUndefined();
+  });
+
+  it("returns next for MCP when Clerk secret is missing (route returns 401)", async () => {
+    process.env.CLERK_SECRET_KEY = "";
+    process.env.ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW = "";
+
+    jest.resetModules();
+    jest.doMock("@repo/auth/server", () => ({
+      clerkMiddleware: jest.fn(() => () => undefined),
+      createRouteMatcher: () => () => false,
+    }));
+
+    const mod = await import("../../../middleware");
+    const response = mod.default(
+      { nextUrl: { pathname: "/api/mcp" } } as never,
+      undefined
+    ) as Response;
+
+    // NextResponse.next() is not a plain Response with 401 — route handles auth.
+    expect(response).toBeDefined();
+    expect((response as { status?: number }).status).not.toBe(503);
   });
 
   it("returns 503 when Clerk secret is missing outside preview bypass", async () => {

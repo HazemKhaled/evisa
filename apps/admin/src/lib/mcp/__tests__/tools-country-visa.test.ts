@@ -71,6 +71,12 @@ jest.mock("../audit", () => ({
   logMcpAudit: jest.fn(),
 }));
 
+jest.mock("../../public-site-cache", () => ({
+  invalidatePublicDestinations: jest.fn(),
+  invalidatePublicVisaTypes: jest.fn(),
+  invalidatePublicBlog: jest.fn(),
+}));
+
 describe("MCP country/visa tools", () => {
   const ctx = { machineId: "mch_publisher" };
   const prevPublisher = process.env.MCP_PUBLISHER_MACHINE_IDS;

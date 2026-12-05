@@ -32,15 +32,25 @@ describe("admin MCP API route", () => {
 
   describe("GET", () => {
     it("returns ok without auth", async () => {
-      const response = await GET();
+      const response = await GET(new NextRequest("http://localhost/api/mcp"));
       const body = (await response.json()) as McpTestResponse;
       expect(response.status).toBe(200);
       expect(body.status).toBe("ok");
     });
+
+    it("returns 405 for SSE Accept negotiation", async () => {
+      const response = await GET(
+        new NextRequest("http://localhost/api/mcp", {
+          headers: { Accept: "text/event-stream" },
+        })
+      );
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("POST");
+    });
   });
 
   describe("auth", () => {
-    it("returns 401 without a valid M2M token", async () => {
+    it("returns 401 when M2M token is missing/invalid", async () => {
       requireMachineAuth.mockResolvedValue({
         success: false,
         error: "Unauthorized: Valid Clerk M2M token required",
@@ -61,7 +71,25 @@ describe("admin MCP API route", () => {
       expect(String(body.error)).toMatch(/M2M|Unauthorized/i);
     });
 
-    it("lists exactly the allowed tools with a valid M2M token", async () => {
+    it("returns 401 when requireMachineAuth throws (Clerk unavailable)", async () => {
+      requireMachineAuth.mockRejectedValue(
+        new Error("auth() without middleware")
+      );
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/list",
+          id: 1,
+        }),
+      });
+
+      const response = await POST(request);
+      expect(response.status).toBe(401);
+    });
+
+    it("returns 200 for tools/list with a valid M2M token", async () => {
       requireMachineAuth.mockResolvedValue({
         success: true,
         machineId: "mch_test",
@@ -159,6 +187,50 @@ describe("JSON-RPC methods", () => {
     });
     const response = await POST(request);
     expect(response.status).toBe(400);
+  });
+
+  it("rejects JSON null body as invalid request (not 500)", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: "null",
+      headers: { "Content-Type": "application/json" },
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as {
+      id: unknown;
+      error?: { code: number };
+    };
+    expect(body.error?.code).toBe(-32600);
+    expect(body.id).toBeNull();
+  });
+
+  it("rejects null request id as invalid request", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "initialize",
+        id: null,
+      }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error?: { code: number } };
+    expect(body.error?.code).toBe(-32600);
+  });
+
+  it("returns 202 for notifications (id omitted)", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "notifications/initialized",
+      }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe("");
   });
 
   it("rejects invalid JSON", async () => {

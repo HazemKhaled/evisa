@@ -57,6 +57,8 @@ jest.mock("@repo/database", () => {
       eq: (a: unknown, b: unknown) => [a, b],
       like: (a: unknown, b: unknown) => [a, b],
       isNull: (a: unknown) => a,
+      inArray: (a: unknown, b: unknown) => [a, b],
+      exists: (a: unknown) => a,
     },
     {
       get(target: Record<string, unknown>, prop: string) {
@@ -69,6 +71,13 @@ jest.mock("@repo/database", () => {
 
 jest.mock("../audit", () => ({
   logMcpAudit: jest.fn(),
+}));
+
+const invalidatePublicBlog = jest.fn();
+jest.mock("../../public-site-cache", () => ({
+  invalidatePublicBlog: (...args: unknown[]) => invalidatePublicBlog(...args),
+  invalidatePublicDestinations: jest.fn(),
+  invalidatePublicVisaTypes: jest.fn(),
 }));
 
 describe("MCP tool handlers", () => {
@@ -146,7 +155,17 @@ describe("MCP tool handlers", () => {
                 image: null,
               },
             ]
-          : [];
+          : [
+              {
+                id: 70,
+                postId: 7,
+                locale: "en",
+                title: "Old title",
+                description: "d",
+                content: "c",
+                metaKeywords: null,
+              },
+            ];
       return Promise.resolve(value).then(onfulfilled);
     };
 
@@ -386,6 +405,7 @@ describe("MCP tool handlers", () => {
         deletedAt: null,
       },
     ]);
+    chain.returning = () => Promise.resolve([{ id: 42 }]);
 
     const result = await callMcpTool(
       "publish_post",
@@ -403,6 +423,7 @@ describe("MCP tool handlers", () => {
     expect(updateSet).toHaveBeenCalledWith(
       expect.objectContaining({ isPublished: true })
     );
+    expect(invalidatePublicBlog).toHaveBeenCalled();
     expect(logMcpAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         tool: "publish_post",
@@ -442,19 +463,23 @@ describe("MCP tool handlers", () => {
           },
         ]).then(onfulfilled);
       }
-      // i18n existing row lookup inside applyPendingRevision
+      // validate + refresh + apply i18n lookups
       return Promise.resolve([
         {
-          id: 901,
-          postId: 7,
-          locale: "en",
+          id: 7,
+          slug: "live",
+          isPublished: true,
+          deletedAt: null,
           title: "Old",
           description: "d",
           content: "c",
           metaKeywords: null,
+          postId: 7,
+          locale: "en",
         },
       ]).then(onfulfilled);
     };
+    chain.returning = () => Promise.resolve([{ id: 55 }]);
 
     const result = await callMcpTool(
       "publish_post",
@@ -469,6 +494,7 @@ describe("MCP tool handlers", () => {
       approvedBy: "Alaa",
     });
     expect(updateSet).toHaveBeenCalled();
+    expect(invalidatePublicBlog).toHaveBeenCalled();
     expect(logMcpAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         tool: "publish_post",
@@ -478,7 +504,7 @@ describe("MCP tool handlers", () => {
     );
   });
 
-  it("unpublish_post sets isPublished false and audits", async () => {
+  it("unpublish_post sets isPublished false, invalidates public cache, and audits", async () => {
     resetChain([
       {
         id: 9,
@@ -487,6 +513,7 @@ describe("MCP tool handlers", () => {
         deletedAt: null,
       },
     ]);
+    chain.returning = () => Promise.resolve([{ id: 9 }]);
 
     const result = await callMcpTool(
       "unpublish_post",
@@ -503,6 +530,7 @@ describe("MCP tool handlers", () => {
     expect(updateSet).toHaveBeenCalledWith(
       expect.objectContaining({ isPublished: false })
     );
+    expect(invalidatePublicBlog).toHaveBeenCalledTimes(1);
     expect(logMcpAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         tool: "unpublish_post",
@@ -510,5 +538,28 @@ describe("MCP tool handlers", () => {
         result: "ok",
       })
     );
+  });
+
+  it("propose_change_to_published_post rejects unsupported fields", async () => {
+    resetChain([
+      {
+        id: 3,
+        slug: "live",
+        isPublished: true,
+        deletedAt: null,
+        author: "a",
+        destinations: null,
+        passports: null,
+        image: null,
+      },
+    ]);
+
+    const result = await callMcpTool(
+      "propose_change_to_published_post",
+      { postId: 3, changes: { publishedAt: "2020-01-01" } },
+      ctx
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/Unsupported change fields.*publishedAt/i);
   });
 });

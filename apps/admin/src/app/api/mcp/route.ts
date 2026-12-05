@@ -1,6 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-export function GET() {
+export function GET(request: NextRequest) {
+  const accept = request.headers.get("accept") ?? "";
+  if (accept.includes("text/event-stream")) {
+    return new NextResponse(null, {
+      status: 405,
+      headers: { Allow: "POST" },
+    });
+  }
+
   return NextResponse.json({
     status: "ok",
     message:

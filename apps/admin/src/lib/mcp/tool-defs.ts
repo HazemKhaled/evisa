@@ -250,7 +250,7 @@ export const MCP_TOOLS = [
         changes: {
           type: "object",
           description:
-            "fees, processingTime, duration/validity, maxStay, requirements, documents, sourceUrl(s), checkedAt, i18n name/description, etc.",
+            "fee, processingTime, duration/validity, maxStay, requirements, documents, i18n name/description, etc.",
         },
         reason: { type: "string" },
       },

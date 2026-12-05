@@ -8,6 +8,7 @@ import {
   blogPostsI18n,
   eq,
   getDb,
+  inArray,
   isNull,
 } from "@repo/database";
 import { revalidatePath } from "next/cache";
@@ -36,6 +37,20 @@ export interface PendingRevisionItem {
   createdAt: Date;
 }
 
+const POST_APPLY_FIELDS = new Set([
+  "slug",
+  "author",
+  "destinations",
+  "passports",
+  "image",
+]);
+const I18N_APPLY_FIELDS = new Set([
+  "title",
+  "description",
+  "content",
+  "metaKeywords",
+]);
+
 export async function getPendingApprovals(): Promise<{
   drafts: PendingDraftItem[];
   revisions: PendingRevisionItem[];
@@ -53,24 +68,29 @@ export async function getPendingApprovals(): Promise<{
     .where(and(eq(blogPosts.isPublished, false), isNull(blogPosts.deletedAt)))
     .orderBy(blogPosts.updatedAt);
 
-  const drafts: PendingDraftItem[] = [];
-  for (const post of draftPosts) {
-    const [en] = await db
-      .select()
-      .from(blogPostsI18n)
-      .where(
-        and(eq(blogPostsI18n.postId, post.id), eq(blogPostsI18n.locale, "en"))
-      )
-      .limit(1);
-    drafts.push({
-      kind: "draft",
-      id: post.id,
-      slug: post.slug,
-      author: post.author,
-      publishedAt: post.publishedAt,
-      title: en?.title,
-    });
-  }
+  const draftIds = draftPosts.map(p => p.id);
+  const enTitles =
+    draftIds.length === 0
+      ? []
+      : await db
+          .select()
+          .from(blogPostsI18n)
+          .where(
+            and(
+              inArray(blogPostsI18n.postId, draftIds),
+              eq(blogPostsI18n.locale, "en")
+            )
+          );
+  const titleByPostId = new Map(enTitles.map(r => [r.postId, r.title]));
+
+  const drafts: PendingDraftItem[] = draftPosts.map(post => ({
+    kind: "draft" as const,
+    id: post.id,
+    slug: post.slug,
+    author: post.author,
+    publishedAt: post.publishedAt,
+    title: titleByPostId.get(post.id),
+  }));
 
   const revisionRows = await db
     .select()
@@ -78,14 +98,17 @@ export async function getPendingApprovals(): Promise<{
     .where(eq(blogPostPendingRevisions.status, "pending"))
     .orderBy(blogPostPendingRevisions.createdAt);
 
-  const revisions: PendingRevisionItem[] = [];
-  for (const row of revisionRows) {
-    const [post] = await db
-      .select()
-      .from(blogPosts)
-      .where(eq(blogPosts.id, row.postId))
-      .limit(1);
+  const revisionPostIds = [...new Set(revisionRows.map(r => r.postId))];
+  const revisionPosts =
+    revisionPostIds.length === 0
+      ? []
+      : await db
+          .select({ id: blogPosts.id, slug: blogPosts.slug })
+          .from(blogPosts)
+          .where(inArray(blogPosts.id, revisionPostIds));
+  const slugByPostId = new Map(revisionPosts.map(p => [p.id, p.slug]));
 
+  const revisions: PendingRevisionItem[] = revisionRows.map(row => {
     let fieldDiffs: Record<string, { before: unknown; after: unknown }> = {};
     try {
       fieldDiffs = JSON.parse(row.fieldDiffs) as typeof fieldDiffs;
@@ -93,18 +116,18 @@ export async function getPendingApprovals(): Promise<{
       fieldDiffs = {};
     }
 
-    revisions.push({
-      kind: "revision",
+    return {
+      kind: "revision" as const,
       id: row.id,
       postId: row.postId,
-      slug: post?.slug ?? String(row.postId),
+      slug: slugByPostId.get(row.postId) ?? String(row.postId),
       locale: row.locale,
       fieldDiffs,
       authorMachineId: row.authorMachineId,
       reason: row.reason,
       createdAt: row.createdAt,
-    });
-  }
+    };
+  });
 
   return { drafts, revisions };
 }
@@ -117,23 +140,24 @@ export async function approveDraft(postId: number): Promise<ActionResult> {
 
   try {
     const db = getDb();
-    const [post] = await db
-      .select()
-      .from(blogPosts)
-      .where(eq(blogPosts.id, postId))
-      .limit(1);
-
-    if (!post || post.deletedAt) {
-      return { success: false, error: "Draft not found" };
-    }
-    if (post.isPublished) {
-      return { success: false, error: "Post is already published" };
-    }
-
-    await db
+    const updated = await db
       .update(blogPosts)
       .set({ isPublished: true, updatedAt: new Date() })
-      .where(eq(blogPosts.id, postId));
+      .where(
+        and(
+          eq(blogPosts.id, postId),
+          eq(blogPosts.isPublished, false),
+          isNull(blogPosts.deletedAt)
+        )
+      )
+      .returning({ id: blogPosts.id });
+
+    if (updated.length === 0) {
+      return {
+        success: false,
+        error: "Draft not found, already published, or deleted",
+      };
+    }
 
     revalidatePath("/approvals");
     revalidatePath("/blog-posts");
@@ -201,6 +225,19 @@ export async function approveRevision(
       return { success: false, error: "Pending revision not found" };
     }
 
+    const [post] = await db
+      .select()
+      .from(blogPosts)
+      .where(eq(blogPosts.id, revision.postId))
+      .limit(1);
+
+    if (!post || post.deletedAt) {
+      return {
+        success: false,
+        error: "Cannot approve revision: parent post was deleted",
+      };
+    }
+
     const diffs = JSON.parse(revision.fieldDiffs) as Record<
       string,
       { before: unknown; after: unknown }
@@ -208,17 +245,24 @@ export async function approveRevision(
 
     const postFields: Record<string, unknown> = {};
     const i18nFields: Record<string, unknown> = {};
+    const unsupported: string[] = [];
 
     for (const [field, diff] of Object.entries(diffs)) {
-      if (
-        ["slug", "author", "destinations", "passports", "image"].includes(field)
-      ) {
+      if (field.startsWith("__")) continue;
+      if (POST_APPLY_FIELDS.has(field)) {
         postFields[field] = diff.after;
-      } else if (
-        ["title", "description", "content", "metaKeywords"].includes(field)
-      ) {
+      } else if (I18N_APPLY_FIELDS.has(field)) {
         i18nFields[field] = diff.after;
+      } else {
+        unsupported.push(field);
       }
+    }
+
+    if (unsupported.length > 0) {
+      return {
+        success: false,
+        error: `Revision contains unsupported fields: ${unsupported.join(", ")}`,
+      };
     }
 
     if (Object.keys(i18nFields).length > 0 && !revision.locale) {
@@ -230,28 +274,69 @@ export async function approveRevision(
     }
 
     // Validate i18n required fields before any write (neon-http has no transactions).
-    if (Object.keys(i18nFields).length > 0) {
-      const title = i18nFields.title;
-      const description = i18nFields.description;
-      const content = i18nFields.content;
+    if (Object.keys(i18nFields).length > 0 && revision.locale) {
+      const [existing] = await db
+        .select()
+        .from(blogPostsI18n)
+        .where(
+          and(
+            eq(blogPostsI18n.postId, revision.postId),
+            eq(blogPostsI18n.locale, revision.locale)
+          )
+        )
+        .limit(1);
+
+      const title = i18nFields.title ?? existing?.title;
+      const description = i18nFields.description ?? existing?.description;
+      const content = i18nFields.content ?? existing?.content;
+
       if (
-        (title !== undefined && (title == null || String(title) === "")) ||
-        (description !== undefined && description == null) ||
-        (content !== undefined && content == null)
+        title == null ||
+        String(title) === "" ||
+        description == null ||
+        String(description) === "" ||
+        content == null ||
+        String(content) === ""
       ) {
         return {
           success: false,
-          error:
-            "Revision translation fields contain null/empty required values",
+          error: existing
+            ? "Revision translation fields contain null/empty required values"
+            : "Creating a translation requires title, description, and content",
         };
       }
+    }
+
+    // Claim pending first so a concurrent publisher/rejector wins cleanly.
+    const claimed = await db
+      .update(blogPostPendingRevisions)
+      .set({
+        status: "approved",
+        reviewedAt: new Date(),
+        reviewedByUserId: authCheck.userId,
+      })
+      .where(
+        and(
+          eq(blogPostPendingRevisions.id, revisionId),
+          eq(blogPostPendingRevisions.status, "pending")
+        )
+      )
+      .returning({ id: blogPostPendingRevisions.id });
+
+    if (claimed.length === 0) {
+      return {
+        success: false,
+        error: "Revision is no longer pending (concurrent decision)",
+      };
     }
 
     if (Object.keys(postFields).length > 0) {
       await db
         .update(blogPosts)
         .set({ ...postFields, updatedAt: new Date() })
-        .where(eq(blogPosts.id, revision.postId));
+        .where(
+          and(eq(blogPosts.id, revision.postId), isNull(blogPosts.deletedAt))
+        );
     }
 
     if (Object.keys(i18nFields).length > 0 && revision.locale) {
@@ -284,28 +369,6 @@ export async function approveRevision(
               : null,
         });
       }
-    }
-
-    const marked = await db
-      .update(blogPostPendingRevisions)
-      .set({
-        status: "approved",
-        reviewedAt: new Date(),
-        reviewedByUserId: authCheck.userId,
-      })
-      .where(
-        and(
-          eq(blogPostPendingRevisions.id, revisionId),
-          eq(blogPostPendingRevisions.status, "pending")
-        )
-      )
-      .returning({ id: blogPostPendingRevisions.id });
-
-    if (marked.length === 0) {
-      return {
-        success: false,
-        error: "Revision is no longer pending (concurrent decision)",
-      };
     }
 
     revalidatePath("/approvals");

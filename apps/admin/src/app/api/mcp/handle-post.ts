@@ -4,14 +4,143 @@ import { type NextRequest, NextResponse } from "next/server";
 import { MCP_TOOLS } from "@/lib/mcp/tool-defs";
 import { callMcpTool } from "@/lib/mcp/tools";
 
+type JsonRpcId = string | number;
+
 interface JsonRpcRequest {
-  jsonrpc?: string;
-  method?: string;
+  jsonrpc: "2.0";
+  method: string;
   params?: {
     name?: string;
     arguments?: Record<string, unknown>;
   };
-  id?: string | number | null;
+  id?: JsonRpcId;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validate the JSON-RPC envelope. `null` body → invalid request (not 500).
+ * Notifications omit `id`; requests require string|number id (JSON null rejected).
+ */
+function parseJsonRpcEnvelope(
+  body: unknown
+):
+  | { ok: true; request: JsonRpcRequest; isNotification: boolean }
+  | { ok: false; response: NextResponse } {
+  if (body === null || body === undefined || !isPlainObject(body)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32600,
+            message: "Invalid request (JSON-RPC body must be an object)",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const { jsonrpc, method, params, id } = body;
+
+  if (jsonrpc !== "2.0") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: typeof id === "string" || typeof id === "number" ? id : null,
+          error: {
+            code: -32600,
+            message: "Invalid request (only JSON-RPC 2.0 is supported)",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  if (typeof method !== "string" || !method.trim()) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: typeof id === "string" || typeof id === "number" ? id : null,
+          error: {
+            code: -32600,
+            message: "Invalid request (method must be a non-empty string)",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  if (params !== undefined && !isPlainObject(params)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: typeof id === "string" || typeof id === "number" ? id : null,
+          error: {
+            code: -32600,
+            message: "Invalid request (params must be an object when present)",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  // Notification: id omitted entirely
+  if (!("id" in body)) {
+    return {
+      ok: true,
+      isNotification: true,
+      request: {
+        jsonrpc: "2.0",
+        method,
+        params: params as JsonRpcRequest["params"],
+      },
+    };
+  }
+
+  // JSON null id (and other non string/number) → invalid request
+  if (typeof id !== "string" && typeof id !== "number") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32600,
+            message:
+              "Invalid request (id must be a string or number; null is not allowed)",
+          },
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    isNotification: false,
+    request: {
+      jsonrpc: "2.0",
+      method,
+      params: params as JsonRpcRequest["params"],
+      id,
+    },
+  };
 }
 
 async function requireMcpAuth(): Promise<
@@ -61,9 +190,9 @@ export async function handleMcpPost(request: NextRequest) {
     return authResult.response;
   }
 
-  let body: JsonRpcRequest;
+  let raw: unknown;
   try {
-    body = (await request.json()) as JsonRpcRequest;
+    raw = await request.json();
   } catch {
     return NextResponse.json(
       {
@@ -75,23 +204,20 @@ export async function handleMcpPost(request: NextRequest) {
     );
   }
 
+  const parsed = parseJsonRpcEnvelope(raw);
+  if (!parsed.ok) {
+    return parsed.response;
+  }
+
+  const { request: body, isNotification } = parsed;
+  const { method, params, id } = body;
+
+  // MCP Streamable HTTP: notification-only POST → 202 with empty body
+  if (isNotification) {
+    return new NextResponse(null, { status: 202 });
+  }
+
   try {
-    const { jsonrpc, method, params, id } = body;
-
-    if (jsonrpc !== "2.0") {
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          id: id ?? null,
-          error: {
-            code: -32600,
-            message: "Invalid request (only JSON-RPC 2.0 is supported)",
-          },
-        },
-        { status: 400 }
-      );
-    }
-
     switch (method) {
       case "initialize":
         return NextResponse.json({
@@ -181,6 +307,7 @@ export async function handleMcpPost(request: NextRequest) {
     return NextResponse.json(
       {
         jsonrpc: "2.0",
+        id: id ?? null,
         error: {
           code: -32603,
           message: "Internal server error during MCP request processing",

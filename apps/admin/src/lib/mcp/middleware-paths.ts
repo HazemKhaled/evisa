@@ -1,15 +1,28 @@
 /**
- * MCP authenticates with Clerk M2M tokens in the route handler.
- * Clerk session middleware must not run on this path (matcher + runtime
- * skip) or Bearer M2M requests can be rejected before `requireMachineAuth()`.
+ * Path helpers for admin middleware.
+ *
+ * MCP authenticates with Clerk M2M tokens in the route handler via
+ * `requireMachineAuth()`. Clerk middleware must still *run* on `/api/mcp` so
+ * `auth()` has request context, but session `protect()` must not run or Bearer
+ * M2M requests are rejected before the route handler.
+ *
+ * Health stays fully outside Clerk (matcher + early return).
+ */
+
+export function isMcpPath(pathname: string): boolean {
+  return pathname === "/api/mcp" || pathname.startsWith("/api/mcp/");
+}
+
+export function isHealthPath(pathname: string): boolean {
+  return pathname === "/api/health" || pathname.startsWith("/api/health/");
+}
+
+/**
+ * Skip Clerk session `protect()` for machine-auth and probe routes.
+ * Does not mean Clerk middleware should be skipped for MCP.
  */
 export function shouldSkipSessionProtect(pathname: string): boolean {
-  return (
-    pathname === "/api/mcp" ||
-    pathname.startsWith("/api/mcp/") ||
-    pathname === "/api/health" ||
-    pathname.startsWith("/api/health/")
-  );
+  return isMcpPath(pathname) || isHealthPath(pathname);
 }
 
 type EnvLike = Record<string, string | undefined>;
