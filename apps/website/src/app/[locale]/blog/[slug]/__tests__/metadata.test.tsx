@@ -179,4 +179,51 @@ describe("Blog slug generateMetadata", () => {
       process.env.DATABASE_URL = previousDatabaseUrl;
     }
   });
+
+  it("uses an absolute fitted title and default og:image when the post has none", async () => {
+    mockGetTranslation.mockImplementation(
+      async (_locale: string, ns: string) => ({
+        t: (key: string) =>
+          ns === "common" && key === "site.name" ? "Get Travel Visa" : key,
+      })
+    );
+    mockGetBlogPost.mockResolvedValue({
+      slug: "long-guide",
+      title:
+        "UAE Food Dining Culture Guide for First-Time Visitors Planning a Long Trip Abroad",
+      description: "Desc",
+      tags: ["food"],
+      author: "Editor",
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: "2024-01-02",
+    });
+    mockGetPublishedLocalesForBlogSlug.mockResolvedValue(["en"]);
+    mockGenerateAlternatesMetadata.mockReturnValue({
+      canonical: "https://example.com/en/blog/long-guide",
+      languages: {
+        en: "https://example.com/en/blog/long-guide",
+        "x-default": "https://example.com/en/blog/long-guide",
+      },
+    });
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", slug: "long-guide" }),
+    });
+
+    expect(metadata.title).toEqual({
+      absolute: expect.stringMatching(/ \| Get Travel Visa$/),
+    });
+    expect(
+      (metadata.title as { absolute: string }).absolute.length
+    ).toBeLessThanOrEqual(65);
+    expect(metadata.openGraph?.images).toEqual([
+      {
+        url: "https://example.com/icon.svg",
+        width: 1200,
+        height: 630,
+        alt: "UAE Food Dining Culture Guide for First-Time Visitors Planning a Long Trip Abroad",
+      },
+    ]);
+  });
 });
