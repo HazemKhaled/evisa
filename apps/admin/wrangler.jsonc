@@ -82,6 +82,11 @@
    * between the two Preview workers.
    */
   "previews": {
+    // Explicit opt-in so middleware may soft-skip Clerk when Preview Base
+    // secrets are not yet set. Never set this on production.
+    "vars": {
+      "ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW": "true",
+    },
     "d1_databases": [
       {
         "binding": "NEXT_TAG_CACHE_D1",
