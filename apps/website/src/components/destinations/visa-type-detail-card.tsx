@@ -211,17 +211,15 @@ export async function VisaTypeDetailCard({
             {/* Removed synthetic lastUpdated timestamp */}
           </div>
 
-          {affiliatePartners.primaryPartner ? (
-            <AffiliatePartnerButton
-              partnerSlug={affiliatePartners.primaryPartner.slug}
-              partnerName={affiliatePartners.primaryPartner.name}
-              destinationCode={destination.code}
-              locale={locale}
-              visaType={visaType.name}
-              size="sm"
-              variant="default"
-            />
-          ) : null}
+          <AffiliatePartnerButton
+            partnerSlug={affiliatePartners.primaryPartner?.slug ?? "iVisa"}
+            partnerName={affiliatePartners.primaryPartner?.name ?? "iVisa"}
+            destinationCode={destination.code}
+            locale={locale}
+            visaType={visaType.name}
+            size="sm"
+            variant="default"
+          />
         </div>
       </div>
     </div>
