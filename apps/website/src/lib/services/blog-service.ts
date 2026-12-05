@@ -118,7 +118,7 @@ export async function getAllBlogPostSlugs(): Promise<
     return results;
   } catch (error) {
     console.error("Error fetching blog post slugs:", error);
-    return [];
+    throw error;
   }
 }
 
@@ -163,7 +163,7 @@ export async function getAllBlogPostSlugsLimited(
         return allResults;
       } catch (error) {
         console.error("Error fetching limited blog post slugs:", error);
-        return [];
+        throw error;
       }
     },
     ["blog-post-slugs-limited", postsPerLanguage.toString()],
@@ -214,7 +214,7 @@ export async function getAllBlogPosts(
         );
       } catch (error) {
         console.error("Error fetching all blog posts:", error);
-        return [];
+        throw error;
       }
     },
     ["all-blog-posts", locale, limit?.toString() || "all"],
@@ -332,13 +332,7 @@ export async function getBlogPosts(
     };
   } catch (error) {
     console.error("Error fetching blog posts with filters:", error);
-    return {
-      posts: [],
-      total: 0,
-      hasMore: false,
-      currentPage: 1,
-      totalPages: 0,
-    };
+    throw error;
   }
 }
 
@@ -385,7 +379,7 @@ export async function getBlogPostsByDestination(
         );
       } catch (error) {
         console.error("Error fetching blog posts by destination:", error);
-        return [];
+        throw error;
       }
     },
     [
@@ -445,7 +439,7 @@ export async function getBlogPostsByTag(
         );
       } catch (error) {
         console.error("Error fetching blog posts by tag:", error);
-        return [];
+        throw error;
       }
     },
     ["blog-posts-by-tag", tag, locale, limit?.toString() || "unlimited"],
@@ -592,7 +586,7 @@ export async function getRelatedBlogPostsOptimized(
         );
       } catch (error) {
         console.error("Error fetching optimized related blog posts:", error);
-        return [];
+        throw error;
       }
     },
     [
@@ -675,7 +669,7 @@ export async function getRelatedBlogPosts(
         );
       } catch (error) {
         console.error("Error fetching related blog posts:", error);
-        return [];
+        throw error;
       }
     },
     ["related-blog-posts", destination, locale, limit?.toString() || "3"],
@@ -731,7 +725,7 @@ export async function getBlogPostBySlug(
         return convertDbToBlogPostData(result.post, result.i18n, tags);
       } catch (error) {
         console.error("Error fetching blog post by slug:", error);
-        return null;
+        throw error;
       }
     },
     ["blog-post-by-slug", slug, locale],
@@ -767,7 +761,7 @@ export async function getAllTagsForLocale(locale: string): Promise<string[]> {
         return results.map((result: { tagSlug: string }) => result.tagSlug);
       } catch (error) {
         console.error("Error fetching tags for locale:", error);
-        return [];
+        throw error;
       }
     },
     ["all-tags-for-locale", locale],
@@ -814,7 +808,7 @@ export async function getAllDestinationsForLocale(
         return uniqueDestinations.sort();
       } catch (error) {
         console.error("Error fetching destinations for locale:", error);
-        return [];
+        throw error;
       }
     },
     ["all-destinations-for-locale", locale],
@@ -882,7 +876,7 @@ export async function searchBlogPosts(
     );
   } catch (error) {
     console.error("Error searching blog posts:", error);
-    return [];
+    throw error;
   }
 }
 
@@ -950,7 +944,7 @@ export async function getFeaturedBlogPosts(
         );
       } catch (error) {
         console.error("Error fetching featured blog posts:", error);
-        return [];
+        throw error;
       }
     },
     ["featured-blog-posts", locale],
@@ -996,7 +990,7 @@ export async function getAllUniqueTagsAcrossLocales(): Promise<string[]> {
         return results.map((result: { tagSlug: string }) => result.tagSlug);
       } catch (error) {
         console.error("Error fetching all unique tags:", error);
-        return [];
+        throw error;
       }
     },
     ["all-unique-tags-across-locales"],

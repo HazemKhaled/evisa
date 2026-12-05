@@ -24,6 +24,7 @@ import { getBlogPostsByDestination } from "@/lib/services/blog-service";
 import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
+  validateCountryCode,
 } from "@/lib/services/country-service";
 import {
   checkVisaEligibility,
@@ -106,6 +107,20 @@ export async function generateMetadata({
 }: DestinationPageProps): Promise<Metadata> {
   const { locale, destination } = await params;
 
+  const { t } = await getTranslation(locale, "destination-page", {
+    keyPrefix: "meta",
+  });
+
+  const notFoundMetadata: Metadata = {
+    title: t("notFound"),
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
+  };
+
+  if (!validateCountryCode(destination)) {
+    return notFoundMetadata;
+  }
+
   // Read passport code from URL param or sticky cookie
   const passportCode = await resolvePassportCode();
 
@@ -116,14 +131,8 @@ export async function generateMetadata({
     passportCode
   );
 
-  const { t } = await getTranslation(locale, "destination-page", {
-    keyPrefix: "meta",
-  });
-
   if (!destinationData) {
-    return {
-      title: t("notFound"),
-    };
+    return notFoundMetadata;
   }
 
   const alternates = generateAlternatesMetadata(
@@ -245,6 +254,11 @@ export default async function DestinationPage({
   params,
 }: DestinationPageProps) {
   const { locale, destination } = await params;
+
+  // Reject non-ISO2 codes before any streamed shell / dynamic work commits.
+  if (!validateCountryCode(destination)) {
+    notFound();
+  }
 
   // Parallel fetch: destination data, visa requirements, and translations
   const [
