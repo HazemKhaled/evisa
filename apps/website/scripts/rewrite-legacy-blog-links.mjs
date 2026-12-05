@@ -11,9 +11,10 @@
  * Do NOT pass --apply against production without owner review of the dry-run.
  */
 
-import { neon } from "@neondatabase/serverless";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { neon } from "@neondatabase/serverless";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const apply = process.argv.includes("--apply");
