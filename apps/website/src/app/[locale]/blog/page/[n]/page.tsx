@@ -40,6 +40,33 @@ interface BlogPageProps {
   params: Promise<{ locale: string; n: string }>;
 }
 
+/**
+ * Resolve published blog page count. DB failures with DATABASE_URL set must
+ * throw (5xx via error.tsx) — never become a cached notFound for a valid page.
+ */
+async function resolveBlogTotalPages(locale: string): Promise<number> {
+  try {
+    const posts = await getAllBlogPosts(locale);
+    return totalPagesFor(posts.length, BLOG_POSTS_PER_PAGE);
+  } catch (error) {
+    if (process.env.DATABASE_URL) {
+      throw error;
+    }
+    // Build / no-DB: skip the range gate rather than inventing totalPages=1.
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
+async function assertBlogPageInRange(
+  locale: string,
+  page: number
+): Promise<void> {
+  const totalPages = await resolveBlogTotalPages(locale);
+  if (page > totalPages) {
+    notFound();
+  }
+}
+
 export async function generateMetadata({
   params,
 }: BlogPageProps): Promise<Metadata> {
@@ -51,6 +78,8 @@ export async function generateMetadata({
   if (page === 1) {
     return {};
   }
+
+  await assertBlogPageInRange(locale, page);
 
   const [{ t }, { t: tCommon }] = await Promise.all([
     getTranslation(locale, "blog"),
@@ -82,6 +111,8 @@ export default async function BlogPaginatedPage({ params }: BlogPageProps) {
   if (page === 1) {
     redirect(buildBlogPagePath(locale, 1));
   }
+
+  await assertBlogPageInRange(locale, page);
 
   return BlogCatalogServer({ locale, page });
 }
