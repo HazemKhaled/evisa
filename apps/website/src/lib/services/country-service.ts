@@ -290,7 +290,7 @@ export async function getAllCountries(
           `Failed to get all countries for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["all-countries", locale],
@@ -345,7 +345,7 @@ export async function getCountryByCode(
     };
   } catch (error) {
     console.warn(`Failed to get country by code ${countryCode}:`, error);
-    return null;
+    throw error;
   }
 }
 
@@ -401,7 +401,7 @@ export async function searchCountries(
     }));
   } catch (error) {
     console.warn(`Failed to search countries with query "${query}":`, error);
-    return [];
+    throw error;
   }
 }
 
@@ -541,7 +541,7 @@ export async function getDestinationsListWithMetadata(
           `Failed to get destinations list for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["destinations", locale, limit.toString(), sortBy, continent ?? "all"],
@@ -759,13 +759,7 @@ export async function getDestinationsListWithMetadataPaginated(
       `Failed to get paginated destinations list for locale ${locale}:`,
       error
     );
-    return {
-      destinations: [],
-      total: 0,
-      hasMore: false,
-      currentPage: 1,
-      totalPages: 0,
-    };
+    throw error;
   }
 }
 
@@ -823,7 +817,7 @@ export const getDestinationContinents = unstable_cache(
         .filter(continent => continent && continent.trim().length > 0);
     } catch (error) {
       console.error("Failed to get destination continents:", error);
-      return [];
+      throw error;
     }
   },
   ["continents"], // Cache key: [continents] - continent list is global
@@ -988,7 +982,7 @@ export async function getDestinationDetails(
           `Failed to get destination details for ${validatedDestinationCode}:`,
           error
         );
-        return null;
+        throw error;
       }
     },
     ["destination", destinationCode, locale],
@@ -1076,7 +1070,7 @@ export async function getCountriesByCodes(
       `Failed to get countries by codes ${countryCodes.join(", ")}:`,
       error
     );
-    return [];
+    throw error;
   }
 }
 

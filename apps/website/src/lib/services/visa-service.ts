@@ -272,7 +272,7 @@ export async function checkVisaEligibility(
           `Failed to check visa eligibility for ${passportCode} -> ${destinationCode}:`,
           error
         );
-        return null;
+        throw error;
       }
     },
     ["visa-eligibility", passportCode, destinationCode, locale],
@@ -438,7 +438,7 @@ export async function getVisaRequirements(
           `Failed to get visa requirements for ${destinationCode}:`,
           error
         );
-        return null;
+        throw error;
       }
     },
     ["visa-requirements", destinationCode, locale],
@@ -535,7 +535,7 @@ export async function getRandomVisaTypes(
           `Failed to get random visa types for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["random-visa-types", locale, limit.toString()],
@@ -625,7 +625,7 @@ export async function getVisaTypesByDestination(
           `Failed to get visa types for destination ${destinationCode}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["visa-types-destination", destinationCode, locale],
@@ -716,7 +716,7 @@ export async function getAllVisaTypes(
           `Failed to get all visa types for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["all-visa-types", locale],
@@ -808,7 +808,7 @@ export async function getVisaTypeById(
         };
       } catch (error) {
         console.warn(`Failed to get visa type by ID ${visaTypeId}:`, error);
-        return null;
+        throw error;
       }
     },
     ["visa-type-by-id", visaTypeId.toString(), locale],
@@ -990,7 +990,7 @@ export async function getAffiliatePartnersForVisaType(
           `Failed to get affiliate partners for visa type ${visaTypeId}:`,
           error
         );
-        return { primaryPartner: null, fallbackPartners: [] };
+        throw error;
       }
     },
     ["affiliate-partners-visa-type", visaTypeId.toString()],

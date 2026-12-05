@@ -146,14 +146,14 @@ describe("Country Service", () => {
       expect(mockQuery.limit).toHaveBeenCalledWith(100);
     });
 
-    it("should handle database errors gracefully", async () => {
+    it("should reject when the database throws", async () => {
       mockDbConnection.getDb.mockImplementation(() => {
         throw new Error("Database error");
       });
 
-      const result = await getDestinationsListWithMetadata("en", 10, "popular");
-
-      expect(result).toEqual([]);
+      await expect(
+        getDestinationsListWithMetadata("en", 10, "popular")
+      ).rejects.toThrow("Database error");
     });
   });
 
@@ -220,6 +220,59 @@ describe("Country Service", () => {
       const result = await getDestinationDetails("AE", "en");
 
       expect(result).toBeNull();
+    });
+
+    it("should reject when the database throws", async () => {
+      mockDbConnection.getDb.mockImplementation(() => {
+        throw new Error("Database connection failed");
+      });
+
+      await expect(getDestinationDetails("AE", "en")).rejects.toThrow(
+        "Database connection failed"
+      );
+    });
+
+    it("should not cache a thrown database error as a miss", async () => {
+      mockDbConnection.getDb.mockImplementationOnce(() => {
+        throw new Error("Transient database failure");
+      });
+
+      await expect(getDestinationDetails("JP", "en")).rejects.toThrow(
+        "Transient database failure"
+      );
+
+      const mockDestination = {
+        id: 2,
+        code: "JP",
+        name: "JP",
+        localizedName: "Japan",
+        heroImage: null,
+        about: null,
+        continent: "Asia",
+        region: "East Asia",
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+      };
+      const mockDestinationQuery = createMockQuery([mockDestination]);
+      const mockEmptyQuery = createMockQuery([]);
+      const mockDb = {
+        select: jest
+          .fn()
+          .mockReturnValueOnce(mockDestinationQuery)
+          .mockReturnValue(mockEmptyQuery),
+      };
+      mockDbConnection.getDb.mockReturnValue(
+        mockDb as unknown as ReturnType<typeof mockDbConnection.getDb>
+      );
+
+      const result = await getDestinationDetails("JP", "en");
+
+      expect(result).toMatchObject({
+        code: "JP",
+        localizedName: "Japan",
+      });
     });
   });
 
