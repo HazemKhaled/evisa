@@ -89,8 +89,18 @@ jest.mock("@/components/destinations/visa-options-grid", () => ({
   VisaOptionsGrid: () => <div data-testid="visa-options-grid" />,
 }));
 
+const mockDestinationHero = jest.fn(
+  ({ showTravelGuides }: { showTravelGuides?: boolean }) => (
+    <div
+      data-testid="destination-hero"
+      data-show-travel-guides={String(Boolean(showTravelGuides))}
+    />
+  )
+);
+
 jest.mock("@/components/destinations/destination-hero", () => ({
-  DestinationHero: () => <div data-testid="destination-hero" />,
+  DestinationHero: (props: { showTravelGuides?: boolean }) =>
+    mockDestinationHero(props),
 }));
 
 jest.mock("@/components/destinations/destination-card", () => ({
@@ -149,6 +159,45 @@ describe("DestinationPage body", () => {
       25,
       "popular",
       "Asia"
+    );
+  });
+
+  it("hides travel guides when the destination has no posts", async () => {
+    mockGetDestinationsListWithMetadata.mockResolvedValue([]);
+    mockGetBlogPostsByDestination.mockResolvedValue([]);
+
+    const ui = await DestinationPage({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    render(ui);
+
+    expect(screen.getByTestId("destination-hero")).toHaveAttribute(
+      "data-show-travel-guides",
+      "false"
+    );
+  });
+
+  it("shows travel guides when the destination has posts", async () => {
+    mockGetDestinationsListWithMetadata.mockResolvedValue([]);
+    mockGetBlogPostsByDestination.mockResolvedValue([
+      {
+        slug: "si-guide",
+        title: "Guide",
+        description: "Desc",
+        destinations: ["SA"],
+      },
+    ]);
+
+    const ui = await DestinationPage({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    render(ui);
+
+    expect(screen.getByTestId("destination-hero")).toHaveAttribute(
+      "data-show-travel-guides",
+      "true"
     );
   });
 });
