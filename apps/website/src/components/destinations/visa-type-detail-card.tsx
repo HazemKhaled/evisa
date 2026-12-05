@@ -1,4 +1,4 @@
-import { Badge, Button } from "@repo/ui";
+import { Badge } from "@repo/ui";
 import { cn } from "@repo/utils";
 import { ArrowLeftRight, Calendar, Clock, DollarSign } from "lucide-react";
 
@@ -211,9 +211,7 @@ export async function VisaTypeDetailCard({
               size="sm"
               variant="default"
             />
-          ) : (
-            <Button type="button">{t("checkEligibility")}</Button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

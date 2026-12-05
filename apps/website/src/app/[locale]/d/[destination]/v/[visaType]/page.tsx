@@ -77,71 +77,81 @@ export async function generateMetadata({
     title: tDestination("visaDetailPage.meta.notFound"),
     robots: { index: false, follow: false },
     alternates: { canonical: null },
+    openGraph: { url: undefined },
   };
 
   if (!validateCountryCode(destination)) {
     return notFoundMetadata;
   }
 
-  const destinationData = await getDestinationDetails(destination, locale);
-  if (!destinationData) {
-    return notFoundMetadata;
-  }
+  try {
+    const destinationData = await getDestinationDetails(destination, locale);
+    if (!destinationData) {
+      return notFoundMetadata;
+    }
 
-  const visas = await getVisaTypesByDestination(destination, locale);
-  const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
+    const visas = await getVisaTypesByDestination(destination, locale);
+    const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
 
-  if (!visa) {
-    return notFoundMetadata;
-  }
+    if (!visa) {
+      return notFoundMetadata;
+    }
 
-  const canonicalVisaSlug = toVisaSlug(visa.type);
+    const canonicalVisaSlug = toVisaSlug(visa.type);
 
-  const alternates = generateAlternatesMetadata(
-    env.baseUrl,
-    `d/${destination}/v/${canonicalVisaSlug}`,
-    locale
-  );
+    const alternates = generateAlternatesMetadata(
+      env.baseUrl,
+      `d/${destination}/v/${canonicalVisaSlug}`,
+      locale
+    );
 
-  const title = tDestination("visaDetailPage.meta.title", {
-    visaName: visa.name,
-    destinationName: destinationData.localizedName,
-  });
-  const description = tDestination("visaDetailPage.meta.description", {
-    visaName: visa.name,
-    destinationName: destinationData.localizedName,
-    processingTime: visa.processingTime,
-    fee: visa.fee,
-    currency: visa.currency,
-  });
+    const title = tDestination("visaDetailPage.meta.title", {
+      visaName: visa.name,
+      destinationName: destinationData.localizedName,
+    });
+    const description = tDestination("visaDetailPage.meta.description", {
+      visaName: visa.name,
+      destinationName: destinationData.localizedName,
+      processingTime: visa.processingTime,
+      fee: visa.fee,
+      currency: visa.currency,
+    });
 
-  return {
-    title,
-    description,
-    alternates,
-    openGraph: {
+    return {
       title,
       description,
-      url: alternates.canonical,
-      type: "website",
-      images: [
-        {
-          url: destinationData.heroImage ?? `${env.baseUrl}/icon.svg`,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: destinationData.heroImage
-        ? [destinationData.heroImage]
-        : [`${env.baseUrl}/icon.svg`],
-    },
-  };
+      alternates,
+      openGraph: {
+        title,
+        description,
+        url: alternates.canonical,
+        type: "website",
+        images: [
+          {
+            url: destinationData.heroImage ?? `${env.baseUrl}/icon.svg`,
+            width: 1200,
+            height: 630,
+            alt: title,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: destinationData.heroImage
+          ? [destinationData.heroImage]
+          : [`${env.baseUrl}/icon.svg`],
+      },
+    };
+  } catch (error) {
+    // Keep miss metadata (no /en canonical) even if a DB throw races the lookup.
+    console.error(
+      `Visa metadata lookup failed for ${destination}/${visaTypeSlug}:`,
+      error
+    );
+    return notFoundMetadata;
+  }
 }
 
 export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
@@ -152,19 +162,41 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
     notFound();
   }
 
-  const [destinationData, { t: tCommon }, { t: tDestination }, { t: tJsonLd }] =
-    await Promise.all([
+  let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
+  let tCommon: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tDestination: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tJsonLd: Awaited<ReturnType<typeof getTranslation>>["t"];
+  try {
+    const [details, common, destinationPage, jsonld] = await Promise.all([
       getDestinationDetails(destination, locale),
       getTranslation(locale, "common"),
       getTranslation(locale, "destination-page"),
       getTranslation(locale, "jsonld"),
     ]);
+    destinationData = details;
+    tCommon = common.t;
+    tDestination = destinationPage.t;
+    tJsonLd = jsonld.t;
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      notFound();
+    }
+    throw error;
+  }
 
   if (!destinationData) {
     notFound();
   }
 
-  const visas = await getVisaTypesByDestination(destination, locale);
+  let visas: Awaited<ReturnType<typeof getVisaTypesByDestination>>;
+  try {
+    visas = await getVisaTypesByDestination(destination, locale);
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      notFound();
+    }
+    throw error;
+  }
   const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
 
   if (!visa) {
