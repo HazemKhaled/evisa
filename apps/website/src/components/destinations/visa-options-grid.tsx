@@ -37,11 +37,19 @@ async function getLocalizedCountryNames(
     return new Map();
   }
 
-  const countries = await getCountriesByCodes(codes, locale);
-
-  return new Map(
-    countries.map(country => [country.code, country.localizedName])
-  );
+  try {
+    const countries = await getCountriesByCodes(codes, locale);
+    return new Map(
+      countries.map(country => [country.code, country.localizedName])
+    );
+  } catch (error) {
+    // Secondary enrichment only — fall back to bare ISO codes in pills.
+    console.error(
+      `Failed to resolve country names for visa options (${locale}):`,
+      error
+    );
+    return new Map();
+  }
 }
 
 export async function VisaOptionsGrid({

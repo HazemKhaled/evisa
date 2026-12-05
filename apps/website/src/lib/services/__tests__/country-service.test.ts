@@ -2,6 +2,7 @@ import * as dbConnection from "@repo/database";
 
 import {
   type DestinationWithVisaTypes,
+  getCountriesByCodes,
   getDestinationDetails,
   getDestinationsListWithMetadata,
   getDestinationWithVisaTypes,
@@ -313,6 +314,18 @@ describe("Country Service", () => {
       });
       expect(result).toHaveProperty("totalVisaTypes");
       expect(typeof result?.totalVisaTypes).toBe("number");
+    });
+  });
+
+  describe("getCountriesByCodes", () => {
+    it("returns [] when the database throws (not cached; secondary UI)", async () => {
+      mockDbConnection.getDb.mockImplementation(() => {
+        throw new Error("Database connection failed");
+      });
+
+      await expect(getCountriesByCodes(["FR", "DE"], "en")).resolves.toEqual(
+        []
+      );
     });
   });
 
