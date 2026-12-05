@@ -72,6 +72,9 @@
   // "images": {
   //   "binding": "IMAGES",
   // },
+  "ai": {
+    "binding": "AI",
+  },
 
   /**
    * Workers Previews (`wrangler preview`) never inherit the top-level config, so
@@ -82,6 +85,9 @@
    * between the two Preview workers.
    */
   "previews": {
+    "ai": {
+      "binding": "AI",
+    },
     "d1_databases": [
       {
         "binding": "NEXT_TAG_CACHE_D1",

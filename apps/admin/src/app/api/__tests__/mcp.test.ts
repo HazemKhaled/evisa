@@ -1,0 +1,127 @@
+/**
+ * @jest-environment node
+ */
+import { NextRequest } from "next/server";
+
+import { MCP_TOOL_NAMES } from "../../../lib/mcp/tool-defs";
+import { GET, POST } from "../mcp/route";
+
+interface McpTestResponse {
+  status?: string;
+  error?: string | { code: number; message: string };
+  result?: {
+    tools?: { name: string }[];
+  };
+}
+
+const requireMachineAuth = jest.fn();
+const callMcpTool = jest.fn();
+
+jest.mock("@repo/auth/server", () => ({
+  requireMachineAuth: (...args: unknown[]) => requireMachineAuth(...args),
+}));
+
+jest.mock("../../../lib/mcp/tools", () => ({
+  callMcpTool: (...args: unknown[]) => callMcpTool(...args),
+}));
+
+describe("admin MCP API route", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe("GET", () => {
+    it("returns ok without auth", async () => {
+      const response = await GET();
+      const body = (await response.json()) as McpTestResponse;
+      expect(response.status).toBe(200);
+      expect(body.status).toBe("ok");
+    });
+  });
+
+  describe("auth", () => {
+    it("returns 401 without a valid M2M token", async () => {
+      requireMachineAuth.mockResolvedValue({
+        success: false,
+        error: "Unauthorized: Valid Clerk M2M token required",
+      });
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/list",
+          id: 1,
+        }),
+      });
+
+      const response = await POST(request);
+      expect(response.status).toBe(401);
+      const body = (await response.json()) as McpTestResponse;
+      expect(String(body.error)).toMatch(/M2M|Unauthorized/i);
+    });
+
+    it("lists exactly the allowed tools with a valid M2M token", async () => {
+      requireMachineAuth.mockResolvedValue({
+        success: true,
+        machineId: "mch_test",
+      });
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/list",
+          id: 2,
+        }),
+      });
+
+      const response = await POST(request);
+      const body = (await response.json()) as McpTestResponse;
+
+      expect(response.status).toBe(200);
+      const names = (body.result?.tools ?? []).map(
+        (t: { name: string }) => t.name
+      );
+      expect(names).toEqual([...MCP_TOOL_NAMES]);
+      expect(names).not.toContain("publish");
+      expect(names).not.toContain("delete");
+      expect(names).not.toContain("delete_blog_post");
+      expect(names).not.toContain("publish_blog_post");
+      expect(names).not.toContain("create_country");
+      expect(names).not.toContain("update_visa_type");
+    });
+  });
+
+  describe("tools/call", () => {
+    beforeEach(() => {
+      requireMachineAuth.mockResolvedValue({
+        success: true,
+        machineId: "mch_test",
+      });
+    });
+
+    it("rejects unknown tools including publish/delete", async () => {
+      callMcpTool.mockResolvedValue({
+        ok: false,
+        error: "Tool 'publish_blog_post' not found",
+      });
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/call",
+          id: 3,
+          params: { name: "publish_blog_post", arguments: {} },
+        }),
+      });
+
+      const response = await POST(request);
+      const body = (await response.json()) as McpTestResponse;
+      expect(typeof body.error === "object" ? body.error.code : undefined).toBe(
+        -32601
+      );
+    });
+  });
+});

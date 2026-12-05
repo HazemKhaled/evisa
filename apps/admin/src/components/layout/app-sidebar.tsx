@@ -15,6 +15,7 @@ import {
 } from "@repo/ui";
 import {
   CheckSquare,
+  ClipboardCheck,
   FileText,
   Globe,
   LayoutDashboard,
@@ -49,6 +50,11 @@ const navItems = [
     title: "Blog Posts",
     url: "/blog-posts",
     icon: Newspaper,
+  },
+  {
+    title: "Approvals",
+    url: "/approvals",
+    icon: ClipboardCheck,
   },
 ];
 

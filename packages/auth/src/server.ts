@@ -32,6 +32,7 @@ export {
 export async function requireAdminAuth(): Promise<{
   success: boolean;
   error?: string;
+  userId?: string;
 }> {
   const { userId } = await auth();
 
@@ -42,5 +43,47 @@ export async function requireAdminAuth(): Promise<{
     };
   }
 
-  return { success: true };
+  return { success: true, userId };
+}
+
+/**
+ * Requires a Clerk machine-to-machine (M2M) token.
+ * Human session tokens are rejected — MCP / machine clients only.
+ *
+ * Prefer opaque, revocable M2M tokens. Pass the token as
+ * `Authorization: Bearer <token>`. Verification uses
+ * `CLERK_MACHINE_SECRET_KEY` when set (receiver machine "GTV Admin API").
+ */
+export async function requireMachineAuth(): Promise<{
+  success: boolean;
+  error?: string;
+  machineId?: string;
+}> {
+  const result = await auth({
+    acceptsToken: "m2m_token",
+  });
+
+  if (!result.isAuthenticated) {
+    return {
+      success: false,
+      error: "Unauthorized: Valid Clerk M2M token required",
+    };
+  }
+
+  if (result.tokenType !== "m2m_token") {
+    return {
+      success: false,
+      error: "Unauthorized: Valid Clerk M2M token required",
+    };
+  }
+
+  const machineId = result.machineId;
+  if (!machineId) {
+    return {
+      success: false,
+      error: "Unauthorized: Machine identity missing from token",
+    };
+  }
+
+  return { success: true, machineId };
 }
