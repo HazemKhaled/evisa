@@ -56,7 +56,8 @@
     "interviewDescription": "Un colloquio di persona o virtuale potrebbe essere richiesto come parte del processo di richiesta.",
     "lastUpdated": "Ultimo aggiornamento",
     "checkEligibility": "Verifica idoneità",
-    "free": "Gratuito"
+    "free": "Gratuito",
+    "visaType": "Visto {{type}}"
   },
   "documents": {
     "title": "Documenti richiesti",
@@ -81,7 +82,15 @@
     "photolink": "Servizio Foto Passaporto",
     "financialprooflink": "Servizio Documentazione Finanziaria",
     "affiliatedisclosure": "Questo è un link di affiliazione. Potremmo guadagnare una commissione se utilizzi questi servizi.",
-    "affiliatedisclosureshort": "Divulgazione link di affiliazione"
+    "affiliatedisclosureshort": "Divulgazione link di affiliazione",
+    "passport_copy": "Copia del passaporto",
+    "photos": "Foto formato passaporto",
+    "flight_booking": "Prenotazione del volo",
+    "hotel_reservation": "Prenotazione dell'hotel",
+    "invitation_letter": "Lettera di invito",
+    "company_registration": "Registrazione aziendale",
+    "bank_statement": "Estratto conto bancario",
+    "insurance": "Assicurazione di viaggio"
   },
   "visaFree": {
     "title": "Senza visto e visto all'arrivo",
@@ -123,5 +132,15 @@
   },
   "aria": {
     "breadcrumb": "Navigazione breadcrumb pagina destinazione"
+  },
+  "visaTypes": {
+    "tourist": "turistico",
+    "business": "affari",
+    "student": "studio",
+    "work": "lavoro",
+    "transit": "transito",
+    "residence": "residenza",
+    "medical": "medico",
+    "other": "altro"
   }
 }

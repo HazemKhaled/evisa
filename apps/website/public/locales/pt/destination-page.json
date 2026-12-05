@@ -56,7 +56,8 @@
     "interviewDescription": "Uma entrevista presencial ou virtual pode ser necessária como parte do processo de aplicação.",
     "lastUpdated": "Última atualização",
     "checkEligibility": "Verificar Elegibilidade",
-    "free": "Grátis"
+    "free": "Grátis",
+    "visaType": "Visto {{type}}"
   },
   "documents": {
     "title": "Documentos Obrigatórios",
@@ -81,7 +82,15 @@
     "photolink": "Serviço de Foto de Passaporte",
     "financialprooflink": "Serviço de Documentação Financeira",
     "affiliatedisclosure": "Este é um link de afiliado. Podemos ganhar uma comissão se você usar estes serviços.",
-    "affiliatedisclosureshort": "Divulgação de link de afiliado"
+    "affiliatedisclosureshort": "Divulgação de link de afiliado",
+    "passport_copy": "Cópia do passaporte",
+    "photos": "Fotos de passaporte",
+    "flight_booking": "Reserva de voo",
+    "hotel_reservation": "Reserva de hotel",
+    "invitation_letter": "Carta de convite",
+    "company_registration": "Registro da empresa",
+    "bank_statement": "Extrato bancário",
+    "insurance": "Seguro de viagem"
   },
   "visaFree": {
     "title": "Sem Visto e Visto na Chegada",
@@ -123,5 +132,15 @@
   },
   "aria": {
     "breadcrumb": "Navegação breadcrumb da página de destino"
+  },
+  "visaTypes": {
+    "tourist": "turismo",
+    "business": "negócios",
+    "student": "estudo",
+    "work": "trabalho",
+    "transit": "trânsito",
+    "residence": "residência",
+    "medical": "médico",
+    "other": "outro"
   }
 }

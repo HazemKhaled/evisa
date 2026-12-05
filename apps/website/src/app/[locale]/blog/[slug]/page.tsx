@@ -44,14 +44,14 @@ export async function generateMetadata({
   params,
 }: BlogPostProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const { t } = await getTranslation(locale, "pages");
+  const { t } = await getTranslation(locale, "blog");
 
   const blogPost = await getBlogPost(slug, locale);
 
   if (!blogPost) {
     return {
-      title: t("blog.meta.post_not_found"),
-      description: t("blog.meta.post_not_found_description"),
+      title: t("meta.post_not_found"),
+      description: t("meta.post_not_found_description"),
       robots: { index: false, follow: false },
       alternates: { canonical: null },
     };
