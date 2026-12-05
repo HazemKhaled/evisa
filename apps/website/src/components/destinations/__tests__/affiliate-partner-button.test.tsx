@@ -16,6 +16,7 @@ describe("AffiliatePartnerButton", () => {
       <AffiliatePartnerButton
         partnerSlug="iVisa"
         partnerName="iVisa"
+        label="Apply Now"
         destinationCode="SA"
         visaType="tourist"
         locale="en"
@@ -31,6 +32,8 @@ describe("AffiliatePartnerButton", () => {
     expect(href).toContain("destination_code=SA");
     expect(href).toContain("visa_type=tourist");
     expect(link).toHaveAttribute("rel", "sponsored noopener noreferrer");
+    expect(link).toHaveTextContent("Apply Now");
+    expect(link).not.toHaveTextContent("iVisa");
   });
 
   it("pushes affiliate_click to dataLayer on click", () => {
@@ -38,6 +41,7 @@ describe("AffiliatePartnerButton", () => {
       <AffiliatePartnerButton
         partnerSlug="iVisa"
         partnerName="iVisa"
+        label="Apply Now"
         destinationCode="SA"
         visaType="tourist"
         locale="en"
