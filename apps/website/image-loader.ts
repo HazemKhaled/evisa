@@ -26,6 +26,23 @@ export default function imageLoader({
       if (!url.searchParams.has("fit")) {
         url.searchParams.set("fit", "crop");
       }
+
+      // When the source already pairs w+h (aspect crop), scale h with the
+      // requested width so fit=crop keeps the original ratio.
+      const originalW = Number(url.searchParams.get("w"));
+      const originalH = Number(url.searchParams.get("h"));
+      if (
+        Number.isFinite(originalW) &&
+        Number.isFinite(originalH) &&
+        originalW > 0 &&
+        originalH > 0
+      ) {
+        url.searchParams.set(
+          "h",
+          String(Math.round((originalH * width) / originalW))
+        );
+      }
+
       url.searchParams.set("w", String(width));
       url.searchParams.set("q", String(quality ?? 75));
       return url.href;
