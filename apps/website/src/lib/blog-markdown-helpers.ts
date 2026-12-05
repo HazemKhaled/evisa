@@ -216,3 +216,15 @@ export function getMarkdownLinkAttributes(
     rel: "nofollow noopener noreferrer",
   };
 }
+
+export type MarkdownHeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+
+/**
+ * Demote in-body `#` headings to h2 at render time so the post template keeps
+ * the single page H1. Stored markdown is left unchanged.
+ */
+export function demoteMarkdownHeadingTag(
+  level: MarkdownHeadingTag
+): MarkdownHeadingTag {
+  return level === "h1" ? "h2" : level;
+}

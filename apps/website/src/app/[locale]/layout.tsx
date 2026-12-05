@@ -56,10 +56,12 @@ export async function generateMetadata({
   const { t } = await getTranslation(locale, "common");
   const alternates = generateAlternatesMetadata(env.baseUrl, "", locale);
 
+  const brandName = t("site.name");
+
   return {
     title: {
-      template: `%s | ${t("site.title")}`,
-      default: t("site.title"),
+      template: `%s | ${brandName}`,
+      default: brandName,
     },
     description: t("site.description"),
     keywords: t("site.keywords").split(", "),
@@ -77,14 +79,14 @@ export async function generateMetadata({
       locale: getLocaleWithRegion(locale),
       title: t("site.ogTitle"),
       description: t("site.ogDescription"),
-      siteName: t("site.title"),
+      siteName: brandName,
       url: alternates.canonical,
       images: [
         {
           url: `${env.baseUrl}/icon.svg`,
           width: 1200,
           height: 630,
-          alt: t("site.title"),
+          alt: brandName,
         },
       ],
     },

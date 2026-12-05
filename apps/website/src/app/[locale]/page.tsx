@@ -50,7 +50,7 @@ export async function generateMetadata({
       title: tHero("headline"),
       description: tHero("subheadline"),
       url: alternates.canonical,
-      siteName: tCommon("site.title"),
+      siteName: tCommon("site.name"),
       images: [
         {
           url: `${env.baseUrl}/icon.svg`,

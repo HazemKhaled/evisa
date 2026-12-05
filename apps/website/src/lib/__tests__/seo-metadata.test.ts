@@ -1,0 +1,74 @@
+import {
+  buildDocumentTitle,
+  defaultOpenGraphImages,
+  DOCUMENT_TITLE_MAX_LENGTH,
+  fitPageTitleSegment,
+  MIN_INDEXABLE_TAG_POSTS,
+  resolveOpenGraphImages,
+  resolveTwitterImages,
+} from "../seo-metadata";
+
+jest.mock("@/lib/consts", () => ({
+  env: { baseUrl: "https://gettravelvisa.com" },
+}));
+
+describe("seo-metadata", () => {
+  it("exports the thin-tag indexing threshold", () => {
+    expect(MIN_INDEXABLE_TAG_POSTS).toBe(3);
+  });
+
+  it("keeps short page titles unchanged", () => {
+    expect(fitPageTitleSegment("Travel Blog", "Get Travel Visa")).toBe(
+      "Travel Blog"
+    );
+  });
+
+  it("truncates long page titles so the full document title fits", () => {
+    const brand = "Get Travel Visa";
+    const longTitle =
+      "UAE Food Dining Culture Guide for First-Time Visitors Planning a Long Trip";
+    const segment = fitPageTitleSegment(longTitle, brand);
+    const full = `${segment} | ${brand}`;
+    expect(full.length).toBeLessThanOrEqual(DOCUMENT_TITLE_MAX_LENGTH);
+    expect(segment.endsWith("...")).toBe(true);
+  });
+
+  it("builds an absolute document title with brand suffix", () => {
+    expect(buildDocumentTitle("Travel Blog", "Get Travel Visa")).toBe(
+      "Travel Blog | Get Travel Visa"
+    );
+  });
+
+  it("returns the default OG image", () => {
+    expect(defaultOpenGraphImages("Get Travel Visa")).toEqual([
+      {
+        url: "https://gettravelvisa.com/icon.svg",
+        width: 1200,
+        height: 630,
+        alt: "Get Travel Visa",
+      },
+    ]);
+  });
+
+  it("prefers a primary OG image and falls back to the default", () => {
+    expect(
+      resolveOpenGraphImages("https://cdn.example/hero.jpg", "Alt")
+    ).toEqual([
+      {
+        url: "https://cdn.example/hero.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Alt",
+      },
+    ]);
+    expect(resolveOpenGraphImages(null, "Alt")).toEqual(
+      defaultOpenGraphImages("Alt")
+    );
+    expect(resolveTwitterImages(undefined)).toEqual([
+      "https://gettravelvisa.com/icon.svg",
+    ]);
+    expect(resolveTwitterImages("https://cdn.example/hero.jpg")).toEqual([
+      "https://cdn.example/hero.jpg",
+    ]);
+  });
+});

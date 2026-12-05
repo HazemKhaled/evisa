@@ -8,6 +8,7 @@ import {
   getDestinationsTotalPages,
 } from "@/components/destinations/destinations-catalog-page";
 import { env } from "@/lib/consts";
+import { defaultOpenGraphImages } from "@/lib/seo-metadata";
 import { generateAlternatesMetadata } from "@/lib/utils";
 import {
   buildDestinationsPagePath,
@@ -75,11 +76,13 @@ export async function generateMetadata({
       description: t("ogDescription"),
       type: "website",
       url: alternates.canonical,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description: t("twitterDescription"),
+      images: [`${env.baseUrl}/icon.svg`],
     },
     alternates,
   };

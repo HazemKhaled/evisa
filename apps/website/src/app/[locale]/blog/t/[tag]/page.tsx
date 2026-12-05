@@ -9,8 +9,13 @@ import {
 } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
 import {
+  defaultOpenGraphImages,
+  MIN_INDEXABLE_TAG_POSTS,
+} from "@/lib/seo-metadata";
+import {
   getAllTagsForLocale,
   getAllUniqueTagsAcrossLocales,
+  getBlogPostsByTag,
 } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
@@ -56,11 +61,29 @@ async function resolveKnownTag(
   return tags.includes(decodedTag) ? decodedTag : null;
 }
 
+async function countPostsForTag(
+  locale: string,
+  tag: string
+): Promise<number | null> {
+  try {
+    const posts = await getBlogPostsByTag(tag, locale, MIN_INDEXABLE_TAG_POSTS);
+    return posts.length;
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: TagPageProps): Promise<Metadata> {
   const { locale, tag } = await params;
-  const { t } = await getTranslation(locale, "blog");
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "blog"),
+    getTranslation(locale, "common"),
+  ]);
 
   const notFoundMetadata: Metadata = {
     title: t("meta.post_not_found"),
@@ -73,6 +96,9 @@ export async function generateMetadata({
   if (!knownTag) {
     return notFoundMetadata;
   }
+
+  const postCount = await countPostsForTag(locale, knownTag);
+  const isThinTag = postCount !== null && postCount < MIN_INDEXABLE_TAG_POSTS;
 
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
@@ -87,9 +113,11 @@ export async function generateMetadata({
     }),
     description: t("metadata.tag_description_template", { tag: knownTag }),
     keywords: t("metadata.tag_keywords_template", { tag: knownTag }),
+    ...(isThinTag ? { robots: { index: false, follow: true } } : {}),
     alternates,
     openGraph: {
       url: alternates.canonical,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
   };
 }

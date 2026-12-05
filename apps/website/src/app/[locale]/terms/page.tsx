@@ -10,6 +10,7 @@ import {
   generateBreadcrumbListJsonLd,
   generateWebPageJsonLd,
 } from "@/lib/json-ld";
+import { defaultOpenGraphImages } from "@/lib/seo-metadata";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 interface TermsPageProps {
@@ -20,7 +21,10 @@ export async function generateMetadata({
   params,
 }: TermsPageProps): Promise<Metadata> {
   const { locale } = await params;
-  const { t } = await getTranslation(locale, "pages");
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "pages"),
+    getTranslation(locale, "common"),
+  ]);
   const alternates = generateAlternatesMetadata(env.baseUrl, "terms", locale);
 
   return {
@@ -29,6 +33,7 @@ export async function generateMetadata({
     alternates,
     openGraph: {
       url: alternates.canonical,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
   };
 }
