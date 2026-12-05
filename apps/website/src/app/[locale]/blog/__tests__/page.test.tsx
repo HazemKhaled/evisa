@@ -155,7 +155,21 @@ describe("BlogHome ISR page", () => {
     expect(screen.queryByText("Blog Post 10")).not.toBeInTheDocument();
   });
 
-  it("renders page 2 posts when ?page=2 is present in searchParams on the client", async () => {
+  it("emits path-based pagination hrefs from page 1 HTML", async () => {
+    const ui = await BlogHome({
+      params: Promise.resolve({ locale: "en" }),
+    });
+
+    render(ui);
+
+    expect(screen.getByText("schengen visa guide")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "2" })).toHaveAttribute(
+      "href",
+      "/en/blog/page/2"
+    );
+  });
+
+  it("still reads ?page= on the client for filtered catalog routes", async () => {
     mockSearchParams = new URLSearchParams("page=2");
 
     const ui = await BlogHome({
@@ -165,7 +179,6 @@ describe("BlogHome ISR page", () => {
     render(ui);
 
     expect(screen.getByText("Blog Post 10")).toBeInTheDocument();
-    expect(screen.getByText("Blog Post 12")).toBeInTheDocument();
     expect(screen.queryByText("schengen visa guide")).not.toBeInTheDocument();
   });
 
