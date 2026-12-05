@@ -2,6 +2,7 @@ import {
   buildBlogPostUrl,
   buildBlogUrl,
   buildDestinationFilterUrl,
+  buildDestinationsUrl,
   buildLocalePath,
   buildNavUrls,
   buildTagUrl,
@@ -36,9 +37,9 @@ describe("URL utilities", () => {
       expect(buildBlogUrl("ar")).toBe("/ar/blog");
     });
 
-    it("builds blog URL with page parameter", () => {
-      expect(buildBlogUrl("en", { page: 2 })).toBe("/en/blog?page=2");
-      expect(buildBlogUrl("en", { page: "3" })).toBe("/en/blog?page=3");
+    it("builds blog URL with path-based page parameter", () => {
+      expect(buildBlogUrl("en", { page: 2 })).toBe("/en/blog/page/2");
+      expect(buildBlogUrl("en", { page: "3" })).toBe("/en/blog/page/3");
     });
 
     it("ignores page 1 in URL", () => {
@@ -62,7 +63,18 @@ describe("URL utilities", () => {
         tag: "travel",
         destination: "usa",
       });
-      expect(result).toBe("/en/blog?page=2&tag=travel&destination=usa");
+      expect(result).toBe("/en/blog/page/2?tag=travel&destination=usa");
+    });
+
+    it("builds destinations URL with path-based pagination", () => {
+      expect(buildDestinationsUrl("en")).toBe("/en/d");
+      expect(buildDestinationsUrl("en", { page: 2 })).toBe("/en/d/page/2");
+      expect(buildDestinationsUrl("en", { page: 1, search: "japan" })).toBe(
+        "/en/d?search=japan"
+      );
+      expect(buildDestinationsUrl("en", { page: 3, continent: "Asia" })).toBe(
+        "/en/d/page/3?continent=Asia"
+      );
     });
 
     it("handles empty search params", () => {

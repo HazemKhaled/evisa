@@ -22,6 +22,11 @@ import {
   getBlogPostsByTag,
 } from "@/lib/services/blog-service";
 import type { BlogPostData } from "@/lib/types/blog";
+import {
+  BLOG_POSTS_PER_PAGE,
+  buildBlogPagePath,
+} from "@/lib/utils/catalog-pagination";
+import { paginateArray } from "@/lib/utils/pagination";
 
 export function decodedOrOriginalTag(tag: string): string {
   try {
@@ -96,6 +101,8 @@ export interface BlogCatalogServerProps {
   destination?: string;
   destinationLabel?: string;
   tag?: string;
+  /** 1-based page for path-based ISR (/blog/page/N). Defaults to 1. */
+  page?: number;
 }
 
 export async function BlogCatalogServer({
@@ -103,6 +110,7 @@ export async function BlogCatalogServer({
   destination: routeDestination,
   destinationLabel,
   tag: routeTag,
+  page = 1,
 }: BlogCatalogServerProps) {
   const decodedRouteTag = routeTag ? decodedOrOriginalTag(routeTag) : undefined;
   const displayDestination = destinationLabel ?? routeDestination;
@@ -118,12 +126,19 @@ export async function BlogCatalogServer({
     content: "",
   }));
 
-  const postsPerPage = 9;
+  const postsPerPage = BLOG_POSTS_PER_PAGE;
+  const currentPage = page < 1 ? 1 : page;
+  const pageParam = String(currentPage);
   const baseUrl = env.baseUrl;
-  const canonicalBlogUrl = getCanonicalBlogUrl(baseUrl, locale, {
+  const indexCanonical = getCanonicalBlogUrl(baseUrl, locale, {
     tag: decodedRouteTag,
     destination: routeDestination,
   });
+  // Path-based pages only apply to the unfiltered blog index.
+  const canonicalBlogUrl =
+    !decodedRouteTag && !routeDestination && currentPage > 1
+      ? `${baseUrl}${buildBlogPagePath(locale, currentPage)}`
+      : indexCanonical;
 
   let pageTitle = t("title");
   let pageSubtitle = t("subtitle");
@@ -137,7 +152,7 @@ export async function BlogCatalogServer({
     });
   }
 
-  const jsonLdPosts = catalogPosts.slice(0, postsPerPage);
+  const jsonLdPosts = paginateArray(catalogPosts, currentPage, postsPerPage);
 
   const collectionPageJsonLd = generateCollectionPageJsonLd({
     name: pageTitle,
@@ -212,6 +227,13 @@ export async function BlogCatalogServer({
     paginationNext: t("pagination.next"),
   };
 
+  // Only lock pageParam for path-based /blog/page/N. Filtered routes
+  // (tag / destination blog) still read ?page= on the client.
+  const pathPageParam =
+    !decodedRouteTag && !routeDestination && currentPage > 1
+      ? pageParam
+      : undefined;
+
   return (
     <>
       <MultipleJsonLd
@@ -228,6 +250,7 @@ export async function BlogCatalogServer({
               destinationLabel={destinationLabel}
               routeTag={decodedRouteTag}
               postsPerPage={postsPerPage}
+              pageParam={pathPageParam}
               translations={catalogTranslations}
             />
           }
@@ -240,6 +263,7 @@ export async function BlogCatalogServer({
             destinationLabel={destinationLabel}
             routeTag={decodedRouteTag}
             postsPerPage={postsPerPage}
+            pageParam={pathPageParam}
             translations={catalogTranslations}
           />
         </Suspense>

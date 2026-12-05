@@ -82,8 +82,46 @@ export function middleware(request: NextRequest) {
     return permanentRedirect(url);
   }
 
+  // Path-based catalog pagination: ?page=N → /page/N (and /page/1 → index).
+  const catalogIndexMatch = pathname.match(/^\/([a-z]{2})\/(blog|d)\/?$/);
+  if (catalogIndexMatch) {
+    const [, locale, section] = catalogIndexMatch;
+    if (languages.includes(locale)) {
+      const pageRaw = request.nextUrl.searchParams.get("page");
+      if (pageRaw !== null) {
+        const pageNum = Number.parseInt(pageRaw, 10);
+        if (!Number.isNaN(pageNum)) {
+          const url = request.nextUrl.clone();
+          url.searchParams.delete("page");
+          if (pageNum <= 1) {
+            url.pathname = `/${locale}/${section}`;
+          } else {
+            url.pathname = `/${locale}/${section}/page/${pageNum}`;
+          }
+          return permanentRedirect(url);
+        }
+      }
+    }
+  }
+
+  const catalogPageMatch = pathname.match(
+    /^\/([a-z]{2})\/(blog|d)\/page\/(\d+)\/?$/
+  );
+  if (catalogPageMatch) {
+    const [, locale, section, pageRaw] = catalogPageMatch;
+    if (languages.includes(locale)) {
+      const pageNum = Number.parseInt(pageRaw, 10);
+      if (pageNum <= 1) {
+        const url = request.nextUrl.clone();
+        url.pathname = `/${locale}/${section}`;
+        return permanentRedirect(url);
+      }
+    }
+  }
+
   // Destination codes must be ISO 3166-1 alpha-2. Reject early with a real
   // HTTP 404 so streamed loading shells cannot commit a soft-200.
+  // Skip /d/page/... path-based pagination segments.
   const destinationMatch = pathname.match(
     /^\/([a-z]{2})\/d\/([^/]+)(?:\/.*)?$/
   );
@@ -91,6 +129,7 @@ export function middleware(request: NextRequest) {
     const [, locale, destinationCode] = destinationMatch;
     if (
       languages.includes(locale) &&
+      destinationCode !== "page" &&
       (!/^[A-Z]{2}$/.test(destinationCode) || destinationCode === "ZZ")
     ) {
       // ZZ is ISO user-assigned / "Unknown Region" — never a real destination row.
