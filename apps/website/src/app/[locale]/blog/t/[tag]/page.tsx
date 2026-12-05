@@ -1,4 +1,5 @@
 import { type Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
@@ -7,7 +8,10 @@ import {
   decodedOrOriginalTag,
 } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
-import { getAllUniqueTagsAcrossLocales } from "@/lib/services/blog-service";
+import {
+  getAllTagsForLocale,
+  getAllUniqueTagsAcrossLocales,
+} from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 export const revalidate = 86400;
@@ -31,12 +35,45 @@ interface TagPageProps {
   params: Promise<{ locale: string; tag: string }>;
 }
 
+async function resolveKnownTag(
+  locale: string,
+  tag: string
+): Promise<string | null> {
+  const decodedTag = decodedOrOriginalTag(tag);
+
+  let tags: string[];
+  try {
+    tags = await getAllTagsForLocale(locale);
+  } catch (error) {
+    // Preview/CI omit DATABASE_URL; cannot confirm the tag, so treat as a miss.
+    // Production must surface transient DB failures as 5xx (lesson from #155).
+    if (!process.env.DATABASE_URL) {
+      return null;
+    }
+    throw error;
+  }
+
+  return tags.includes(decodedTag) ? decodedTag : null;
+}
+
 export async function generateMetadata({
   params,
 }: TagPageProps): Promise<Metadata> {
   const { locale, tag } = await params;
   const { t } = await getTranslation(locale, "blog");
-  const decodedTag = decodedOrOriginalTag(tag);
+
+  const notFoundMetadata: Metadata = {
+    title: t("meta.post_not_found"),
+    description: t("meta.post_not_found_description"),
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
+  };
+
+  const knownTag = await resolveKnownTag(locale, tag);
+  if (!knownTag) {
+    return notFoundMetadata;
+  }
+
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     `blog/t/${encodeURIComponent(tag)}`,
@@ -45,11 +82,11 @@ export async function generateMetadata({
 
   return {
     title: t("metadata.tag_title_template", {
-      tag: decodedTag,
+      tag: knownTag,
       title: t("title"),
     }),
-    description: t("metadata.tag_description_template", { tag: decodedTag }),
-    keywords: t("metadata.tag_keywords_template", { tag: decodedTag }),
+    description: t("metadata.tag_description_template", { tag: knownTag }),
+    keywords: t("metadata.tag_keywords_template", { tag: knownTag }),
     alternates,
     openGraph: {
       url: alternates.canonical,
@@ -59,6 +96,11 @@ export async function generateMetadata({
 
 export default async function TagPage({ params }: TagPageProps) {
   const { locale, tag } = await params;
+  const knownTag = await resolveKnownTag(locale, tag);
 
-  return BlogCatalogServer({ locale, tag: decodedOrOriginalTag(tag) });
+  if (!knownTag) {
+    notFound();
+  }
+
+  return BlogCatalogServer({ locale, tag: knownTag });
 }

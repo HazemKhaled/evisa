@@ -17,6 +17,9 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => "/en/blog",
   useSearchParams: () => mockSearchParams,
+  notFound: jest.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
 }));
 
 jest.mock("@/app/i18n", () => ({
@@ -96,12 +99,31 @@ jest.mock("@/lib/services/blog-service", () => ({
   getBlogPostsByTag: jest.fn(async (tag: string) =>
     mockPosts.filter(p => p.tags.includes(tag))
   ),
+  getAllTagsForLocale: jest.fn(async () => ["visa", "tips"]),
+  getAllUniqueTagsAcrossLocales: jest.fn(async () => ["visa", "tips"]),
+}));
+
+jest.mock("@/lib/services/country-service", () => ({
+  getDestinationsListWithMetadata: jest.fn(async () => []),
+  getDestinationDetails: jest.fn(async (code: string) => ({
+    code,
+    localizedName: code === "US" ? "United States" : code,
+  })),
+  validateCountryCode: (code: string) =>
+    /^[A-Z]{2}$/.test(code.trim()) ? code.trim() : null,
 }));
 
 describe("BlogHome ISR page", () => {
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+
   beforeEach(() => {
     mockSearchParams = new URLSearchParams();
     mockPush.mockClear();
+    process.env.DATABASE_URL = "postgres://test";
+  });
+
+  afterAll(() => {
+    process.env.DATABASE_URL = originalDatabaseUrl;
   });
 
   it("exports daily revalidate TTL and static locale params", () => {
@@ -194,7 +216,7 @@ describe("BlogHome ISR page", () => {
     expect(screen.queryByText("Blog Post 2")).not.toBeInTheDocument();
   });
 
-  it("DestinationBlog and TagPage delegate to BlogHome without awaiting searchParams", async () => {
+  it("DestinationBlog and TagPage render catalog routes with validation", async () => {
     expect(destinationBlogRevalidate).toBe(86400);
     expect(tagBlogRevalidate).toBe(86400);
 
@@ -202,7 +224,7 @@ describe("BlogHome ISR page", () => {
       params: Promise.resolve({ locale: "en", destination: "US" }),
     });
     const { unmount } = render(destUi);
-    expect(screen.getByText("Travel to US")).toBeInTheDocument();
+    expect(screen.getByText("Travel to United States")).toBeInTheDocument();
     expect(screen.getByText("schengen visa guide")).toBeInTheDocument();
     unmount();
 
