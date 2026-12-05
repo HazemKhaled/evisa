@@ -12,6 +12,7 @@ import {
   validateCountryCode,
 } from "@/lib/services/country-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
+import { resolveDestinationDisplayName } from "@/lib/utils/country-display-name";
 
 export const revalidate = 86400;
 
@@ -92,7 +93,11 @@ export async function generateMetadata({
     return notFoundMetadata;
   }
 
-  const destinationName = context.destinationData.localizedName;
+  const destinationName = resolveDestinationDisplayName(
+    destination,
+    context.destinationData.localizedName,
+    locale
+  );
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     `d/${destination}/blog`,
@@ -123,6 +128,10 @@ export default async function DestinationBlog({
   return BlogCatalogServer({
     locale,
     destination,
-    destinationLabel: context.destinationData.localizedName,
+    destinationLabel: resolveDestinationDisplayName(
+      destination,
+      context.destinationData.localizedName,
+      locale
+    ),
   });
 }

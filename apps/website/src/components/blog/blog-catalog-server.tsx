@@ -190,11 +190,14 @@ export async function BlogCatalogServer({
     emptySearchTemplate: t("emptySearch", { search: "__SEARCH__" }),
     tagTitleTemplate: t("tag.title", { tag: "__TAG__" }),
     tagSubtitleTemplate: t("tag.subtitle", { tag: "__TAG__" }),
+    // Keep placeholders so the client can swap in the effective destination
+    // (including ?destination= overrides). pageTitle/pageSubtitle above stay
+    // fully resolved for route JSON-LD.
     destinationTitleTemplate: t("destination.title", {
-      destination: displayDestination ?? "__DESTINATION__",
+      destination: "__DESTINATION__",
     }),
     destinationSubtitleTemplate: t("destination.subtitle", {
-      destination: displayDestination ?? "__DESTINATION__",
+      destination: "__DESTINATION__",
     }),
     breadcrumbHome: tNav("breadcrumb.home"),
     breadcrumbBlog: tNav("breadcrumb.blog"),
