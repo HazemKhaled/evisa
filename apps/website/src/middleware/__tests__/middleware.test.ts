@@ -59,9 +59,61 @@ describe("locale middleware redirects", () => {
   });
 });
 
+describe("legacy destination redirects", () => {
+  it.each([
+    ["/d/japan", "/en/d/JP"],
+    ["/en/d/japan", "/en/d/JP"],
+    ["/en/d/south-korea", "/en/d/KR"],
+    ["/en/d/saudi-arabia", "/en/d/SA"],
+    ["/en/d/united-arab-emirates", "/en/d/AE"],
+    ["/en/d/uae", "/en/d/AE"],
+    ["/en/d/united-states", "/en/d/US"],
+    ["/en/d/united-kingdom", "/en/d/GB"],
+    ["/en/d/egypt", "/en/d/EG"],
+    ["/en/d/pakistan", "/en/d/PK"],
+    ["/en/d/SAU", "/en/d/SA"],
+    ["/en/d/JPN", "/en/d/JP"],
+    [
+      "/d/japan/a/japan-visa-for-indians-guide",
+      "/en/blog/japan-visa-for-indians-guide",
+    ],
+    ["/d/schengen-area", "/en/blog/schengen-visa-requirements"],
+    ["/en/d/EU", "/en/blog/schengen-visa-requirements"],
+  ])("308-redirects %s → %s", (from, to) => {
+    const response = middleware(request(from));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      `https://gettravelvisa.com${to}`
+    );
+  });
+
+  it("uses Accept-Language for locale-less slug redirects", () => {
+    const response = middleware(
+      request("/d/japan", { acceptLanguage: "ar,en;q=0.8" })
+    );
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/ar/d/JP"
+    );
+  });
+
+  it("does not redirect already-correct ISO2 destinations", () => {
+    const response = middleware(request("/en/d/SA"));
+    expect(response.status).not.toBe(308);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("does not create redirect loops on canonical ISO2 paths", () => {
+    const first = middleware(request("/en/d/JP"));
+    expect(first.headers.get("location")).toBeNull();
+    const second = middleware(request("/en/d/SA/v/tourist"));
+    expect(second.headers.get("location")).toBeNull();
+  });
+});
+
 describe("destination code validation", () => {
-  it("rejects non-ISO2 destination segments with HTTP 404", () => {
-    const response = middleware(request("/en/d/japan"));
+  it("rejects unmapped non-ISO2 destination segments with HTTP 404", () => {
+    const response = middleware(request("/en/d/not-a-real-place"));
     expect(response.status).toBe(404);
     expect(response.headers.get("location")).toBeNull();
   });
