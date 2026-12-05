@@ -11,11 +11,15 @@ jest.mock("../../../../../components/static-page-layout", () => ({
 }));
 
 const mockGetBlogPost = jest.fn();
+const mockGetPublishedLocalesForBlogSlug = jest.fn();
 const mockGetTranslation = jest.fn();
+const mockGenerateAlternatesMetadata = jest.fn();
 
 jest.mock("../../../../../lib/services/blog-service", () => ({
   getAllBlogPostSlugsLimited: jest.fn(async () => []),
   getBlogPost: (...args: unknown[]) => mockGetBlogPost(...args),
+  getPublishedLocalesForBlogSlug: (...args: unknown[]) =>
+    mockGetPublishedLocalesForBlogSlug(...args),
   getRelatedBlogPostsOptimized: jest.fn(async () => []),
 }));
 
@@ -28,16 +32,23 @@ jest.mock("../../../../../lib/consts", () => ({
 }));
 
 jest.mock("../../../../../lib/utils", () => ({
-  generateAlternatesMetadata: () => ({
-    canonical: "https://example.com/en/blog/slug",
-  }),
+  generateAlternatesMetadata: (...args: unknown[]) =>
+    mockGenerateAlternatesMetadata(...args),
 }));
 
 describe("Blog slug generateMetadata", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.DATABASE_URL = "postgres://test";
     mockGetTranslation.mockResolvedValue({
       t: (key: string) => key,
+    });
+    mockGenerateAlternatesMetadata.mockReturnValue({
+      canonical: "https://example.com/es/blog/visa-usa-turista",
+      languages: {
+        es: "https://example.com/es/blog/visa-usa-turista",
+        "x-default": "https://example.com/es/blog/visa-usa-turista",
+      },
     });
   });
 
@@ -51,5 +62,121 @@ describe("Blog slug generateMetadata", () => {
       robots: { index: false, follow: false },
       alternates: { canonical: null },
     });
+    expect(mockGetPublishedLocalesForBlogSlug).not.toHaveBeenCalled();
+  });
+
+  it("passes only existing translation locales into alternates", async () => {
+    mockGetBlogPost.mockResolvedValue({
+      slug: "visa-usa-turista",
+      title: "Visa USA",
+      description: "Guía",
+      tags: ["visa"],
+      author: "Editor",
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: "2024-01-02",
+    });
+    mockGetPublishedLocalesForBlogSlug.mockResolvedValue(["es"]);
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "es", slug: "visa-usa-turista" }),
+    });
+
+    expect(mockGetPublishedLocalesForBlogSlug).toHaveBeenCalledWith(
+      "visa-usa-turista"
+    );
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      "https://example.com",
+      "blog/visa-usa-turista",
+      "es",
+      ["es"]
+    );
+  });
+
+  it("falls back to the current locale when locales lookup returns empty", async () => {
+    mockGetBlogPost.mockResolvedValue({
+      slug: "guide",
+      title: "Guide",
+      description: "Desc",
+      tags: [],
+      author: null,
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: undefined,
+    });
+    mockGetPublishedLocalesForBlogSlug.mockResolvedValue([]);
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", slug: "guide" }),
+    });
+
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      "https://example.com",
+      "blog/guide",
+      "en",
+      ["en"]
+    );
+  });
+
+  it("rethrows locales lookup failures when DATABASE_URL is set", async () => {
+    mockGetBlogPost.mockResolvedValue({
+      slug: "guide",
+      title: "Guide",
+      description: "Desc",
+      tags: [],
+      author: null,
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: undefined,
+    });
+    mockGetPublishedLocalesForBlogSlug.mockRejectedValue(
+      new Error("Database connection failed")
+    );
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", slug: "guide" }),
+      })
+    ).rejects.toThrow("Database connection failed");
+  });
+
+  it("falls back to the current locale when preview has no database", async () => {
+    const previousDatabaseUrl = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = "";
+    mockGetBlogPost.mockResolvedValue({
+      slug: "guide",
+      title: "Guide",
+      description: "Desc",
+      tags: [],
+      author: null,
+      image: null,
+      publishedAt: "2024-01-01",
+      lastUpdated: undefined,
+    });
+    mockGetPublishedLocalesForBlogSlug.mockRejectedValue(
+      new Error("DATABASE_URL is not set")
+    );
+    mockGenerateAlternatesMetadata.mockReturnValue({
+      canonical: "https://example.com/en/blog/guide",
+      languages: {
+        en: "https://example.com/en/blog/guide",
+        "x-default": "https://example.com/en/blog/guide",
+      },
+    });
+
+    try {
+      await generateMetadata({
+        params: Promise.resolve({ locale: "en", slug: "guide" }),
+      });
+
+      expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+        "https://example.com",
+        "blog/guide",
+        "en",
+        ["en"]
+      );
+    } finally {
+      process.env.DATABASE_URL = previousDatabaseUrl;
+    }
   });
 });

@@ -416,6 +416,7 @@ export default async function DestinationPage({
           locale={locale}
           passportCode={passportCode}
           eligibilityInfo={eligibilityInfo ?? null}
+          showTravelGuides={relatedBlogPosts.length > 0}
         />
 
         {/* Visa Options Section */}

@@ -12,6 +12,8 @@ interface DestinationHeroProps {
   className?: string;
   passportCode?: string;
   eligibilityInfo: VisaEligibilityInfo | null;
+  /** When false, hide the destination-blog link (no published posts in locale). */
+  showTravelGuides?: boolean;
 }
 
 const ELIGIBILITY_CONFIG: Record<
@@ -56,6 +58,7 @@ export async function DestinationHero({
   className,
   passportCode,
   eligibilityInfo,
+  showTravelGuides = false,
 }: DestinationHeroProps) {
   const { t } = await getTranslation(locale, "destination-page", {
     keyPrefix: "hero",
@@ -228,14 +231,16 @@ export async function DestinationHero({
               {destination.region && ` • ${destination.region}`}
             </div>
 
-            <div className="ms-auto flex items-center gap-4">
-              <a
-                href={`/${locale}/d/${destination.code}/blog`}
-                className="text-primary hover:text-primary/80 text-sm transition-colors"
-              >
-                {t("viewTravelGuides")}
-              </a>
-            </div>
+            {showTravelGuides && (
+              <div className="ms-auto flex items-center gap-4">
+                <a
+                  href={`/${locale}/d/${destination.code}/blog`}
+                  className="text-primary hover:text-primary/80 text-sm transition-colors"
+                >
+                  {t("viewTravelGuides")}
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>

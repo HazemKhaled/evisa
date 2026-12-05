@@ -5,7 +5,10 @@ import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
-import { getBlogPostsByDestination } from "@/lib/services/blog-service";
+import {
+  getBlogPostsByDestination,
+  getLocalesWithDestinationBlogPosts,
+} from "@/lib/services/blog-service";
 import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
@@ -98,10 +101,27 @@ export async function generateMetadata({
     context.destinationData.localizedName,
     locale
   );
+
+  let availableLocales: string[];
+  try {
+    availableLocales = await getLocalesWithDestinationBlogPosts(destination);
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      availableLocales = [locale];
+    } else {
+      throw error;
+    }
+  }
+
+  if (availableLocales.length === 0) {
+    availableLocales = [locale];
+  }
+
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     `d/${destination}/blog`,
-    locale
+    locale,
+    availableLocales
   );
 
   return {
