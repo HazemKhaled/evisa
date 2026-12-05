@@ -66,8 +66,14 @@ describe("destination code validation", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("allows ISO2 destination segments through", () => {
+  it("rejects user-assigned ZZ destination segments with HTTP 404", () => {
     const response = middleware(request("/en/d/ZZ"));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("allows real ISO2 destination segments through", () => {
+    const response = middleware(request("/en/d/SA"));
     expect(response.status).not.toBe(404);
     expect(response.headers.get("location")).toBeNull();
   });
