@@ -4,7 +4,7 @@ import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { DestinationsCatalogPage } from "@/components/destinations/destinations-catalog-page";
 import { env } from "@/lib/consts";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
+import { buildDocumentTitle, defaultOpenGraphImages } from "@/lib/seo-metadata";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 export const revalidate = 86400;
@@ -29,13 +29,15 @@ export async function generateMetadata({
   ]);
 
   const alternates = generateAlternatesMetadata(env.baseUrl, "d", locale);
-  const ogImages = defaultOpenGraphImages(tCommon("site.name"));
+  const brandName = tCommon("site.name");
+  const documentTitle = buildDocumentTitle(t("title"), brandName);
+  const ogImages = defaultOpenGraphImages(brandName);
 
   return {
-    title: t("title"),
+    title: { absolute: documentTitle },
     description: t("description"),
     openGraph: {
-      title: t("ogTitle"),
+      title: documentTitle,
       description: t("ogDescription"),
       type: "website",
       url: alternates.canonical,
@@ -43,7 +45,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: t("twitterTitle"),
+      title: documentTitle,
       description: t("twitterDescription"),
       images: [`${env.baseUrl}/icon.svg`],
     },

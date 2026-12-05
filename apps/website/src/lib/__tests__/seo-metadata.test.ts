@@ -33,6 +33,14 @@ describe("seo-metadata", () => {
     expect(segment.endsWith("...")).toBe(true);
   });
 
+  it("keeps truncated titles within maxLength even without word boundaries", () => {
+    const brand = "Get Travel Visa";
+    const segment = fitPageTitleSegment("A".repeat(80), brand);
+    expect(`${segment} | ${brand}`.length).toBeLessThanOrEqual(
+      DOCUMENT_TITLE_MAX_LENGTH
+    );
+  });
+
   it("builds an absolute document title with brand suffix", () => {
     expect(buildDocumentTitle("Travel Blog", "Get Travel Visa")).toBe(
       "Travel Blog | Get Travel Visa"

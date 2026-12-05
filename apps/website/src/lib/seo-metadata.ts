@@ -16,7 +16,13 @@ function truncateAtWordBoundary(text: string, maxLength: number): string {
   if (text.length <= maxLength) {
     return text;
   }
-  return text.substring(0, maxLength).replace(/\s+\S*$/, "") + "...";
+  const ellipsis = "...";
+  const budget = Math.max(1, maxLength - ellipsis.length);
+  const clipped = text
+    .substring(0, budget)
+    .replace(/\s+\S*$/, "")
+    .trimEnd();
+  return `${clipped || text.substring(0, budget)}${ellipsis}`;
 }
 
 /**

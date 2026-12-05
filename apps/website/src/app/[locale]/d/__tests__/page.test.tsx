@@ -109,7 +109,9 @@ describe("DestinationsPage ISR page", () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ locale: "en" }),
     });
-    expect(metadata.title).toBe("All Travel Destinations");
+    expect(metadata.title).toEqual({
+      absolute: "All Travel Destinations | site.name",
+    });
   });
 
   it("renders page 1 destinations without awaiting searchParams", async () => {
