@@ -35,8 +35,18 @@ export async function VisaTypeDetailCard({
   const flagEmoji = getCountryFlagEmoji(destination.code);
   const config = getVisaCategoryConfig(visaType.type);
 
-  // Get affiliate partners for this visa type
-  const affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+  // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
+  let affiliatePartners: Awaited<
+    ReturnType<typeof getAffiliatePartnersForVisaType>
+  > = { primaryPartner: null, fallbackPartners: [] };
+  try {
+    affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+  } catch (error) {
+    console.error(
+      `Failed to load affiliate partners for visa type ${visaType.id}:`,
+      error
+    );
+  }
 
   return (
     <div
