@@ -56,7 +56,8 @@
     "interviewDescription": "Un entretien en personne ou virtuel peut être requis dans le cadre du processus de demande.",
     "lastUpdated": "Dernière mise à jour",
     "checkEligibility": "Vérifier l'éligibilité",
-    "free": "Gratuit"
+    "free": "Gratuit",
+    "visaType": "Visa {{type}}"
   },
   "documents": {
     "title": "Documents requis",
@@ -81,7 +82,15 @@
     "photolink": "Service de Photo de Passeport",
     "financialprooflink": "Service de Documentation Financière",
     "affiliatedisclosure": "Ceci est un lien d'affiliation. Nous pouvons gagner une commission si vous utilisez ces services.",
-    "affiliatedisclosureshort": "Divulgation de lien d'affiliation"
+    "affiliatedisclosureshort": "Divulgation de lien d'affiliation",
+    "passport_copy": "Copie du passeport",
+    "photos": "Photos d'identité",
+    "flight_booking": "Réservation de vol",
+    "hotel_reservation": "Réservation d'hôtel",
+    "invitation_letter": "Lettre d'invitation",
+    "company_registration": "Enregistrement de l'entreprise",
+    "bank_statement": "Relevé bancaire",
+    "insurance": "Assurance voyage"
   },
   "visaFree": {
     "title": "Sans visa et visa à l'arrivée",
@@ -123,5 +132,15 @@
   },
   "aria": {
     "breadcrumb": "Navigation du fil d'Ariane de la page de destination"
+  },
+  "visaTypes": {
+    "tourist": "touristique",
+    "business": "affaires",
+    "student": "étudiant",
+    "work": "travail",
+    "transit": "transit",
+    "residence": "résidence",
+    "medical": "médical",
+    "other": "autre"
   }
 }

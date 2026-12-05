@@ -20,6 +20,7 @@ import {
 } from "@/lib/services/country-service";
 import { getVisaTypesByDestination } from "@/lib/services/visa-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
+import { translateWithFallback } from "@/lib/utils/humanize-key";
 import { getCountryFlagEmoji, toVisaSlug } from "@/lib/utils/visa-type-utils";
 
 export const revalidate = 86400; // Revalidate every 24 hours
@@ -164,17 +165,24 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
   let tCommon: Awaited<ReturnType<typeof getTranslation>>["t"];
   let tDestination: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tNav: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tDocs: Awaited<ReturnType<typeof getTranslation>>["t"];
   let tJsonLd: Awaited<ReturnType<typeof getTranslation>>["t"];
   try {
-    const [details, common, destinationPage, jsonld] = await Promise.all([
-      getDestinationDetails(destination, locale),
-      getTranslation(locale, "common"),
-      getTranslation(locale, "destination-page"),
-      getTranslation(locale, "jsonld"),
-    ]);
+    const [details, common, destinationPage, navigation, documents, jsonld] =
+      await Promise.all([
+        getDestinationDetails(destination, locale),
+        getTranslation(locale, "common"),
+        getTranslation(locale, "destination-page"),
+        getTranslation(locale, "navigation"),
+        getTranslation(locale, "destination-page", { keyPrefix: "documents" }),
+        getTranslation(locale, "jsonld"),
+      ]);
     destinationData = details;
     tCommon = common.t;
     tDestination = destinationPage.t;
+    tNav = navigation.t;
+    tDocs = documents.t;
     tJsonLd = jsonld.t;
   } catch (error) {
     if (!process.env.DATABASE_URL) {
@@ -205,8 +213,8 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   const canonicalVisaSlug = toVisaSlug(visa.type);
 
   const breadcrumbs = [
-    { label: tCommon("navigation.home"), href: `/${locale}` },
-    { label: tCommon("navigation.destinations"), href: `/${locale}/d` },
+    { label: tNav("header.home"), href: `/${locale}` },
+    { label: tNav("header.destinations"), href: `/${locale}/d` },
     {
       label: destinationData.localizedName,
       href: `/${locale}/d/${destination}`,
@@ -244,9 +252,9 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
 
   const breadcrumbJsonLd = generateBreadcrumbListJsonLd(
     generateBreadcrumbData([
-      { name: tCommon("navigation.home"), url: `${baseUrl}/${locale}` },
+      { name: tNav("header.home"), url: `${baseUrl}/${locale}` },
       {
-        name: tCommon("navigation.destinations"),
+        name: tNav("header.destinations"),
         url: `${baseUrl}/${locale}/d`,
       },
       {
@@ -408,7 +416,9 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                         📄
                       </span>
                     </span>
-                    <span className="text-gray-700">{doc}</span>
+                    <span className="text-gray-700">
+                      {translateWithFallback(tDocs, doc)}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -56,7 +56,8 @@
     "interviewDescription": "قد تكون هناك حاجة لمقابلة شخصية أو افتراضية كجزء من عملية التقديم.",
     "lastUpdated": "آخر تحديث",
     "checkEligibility": "تحقق من الأهلية",
-    "free": "مجاني"
+    "free": "مجاني",
+    "visaType": "تأشيرة {{type}}"
   },
   "documents": {
     "title": "الوثائق المطلوبة",
@@ -81,7 +82,15 @@
     "photolink": "خدمة صور جواز السفر",
     "financialprooflink": "خدمة الوثائق المالية",
     "affiliatedisclosure": "هذا رابط تابع. قد نكسب عمولة إذا استخدمت هذه الخدمات.",
-    "affiliatedisclosureshort": "إفادة الرابط التابع"
+    "affiliatedisclosureshort": "إفادة الرابط التابع",
+    "passport_copy": "نسخة جواز السفر",
+    "photos": "صور جواز السفر",
+    "flight_booking": "حجز الطيران",
+    "hotel_reservation": "حجز الفندق",
+    "invitation_letter": "خطاب الدعوة",
+    "company_registration": "سجل الشركة",
+    "bank_statement": "كشف حساب بنكي",
+    "insurance": "تأمين السفر"
   },
   "visaFree": {
     "title": "بدون تأشيرة وتأشيرة عند الوصول",
@@ -123,5 +132,15 @@
   },
   "aria": {
     "breadcrumb": "تنقل مسار التنقل لصفحة الوجهة"
+  },
+  "visaTypes": {
+    "tourist": "سياحية",
+    "business": "عمل",
+    "student": "دراسية",
+    "work": "عمل",
+    "transit": "عبور",
+    "residence": "إقامة",
+    "medical": "طبية",
+    "other": "أخرى"
   }
 }
