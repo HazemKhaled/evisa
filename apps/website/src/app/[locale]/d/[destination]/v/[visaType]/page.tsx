@@ -16,6 +16,7 @@ import {
 import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
+  validateCountryCode,
 } from "@/lib/services/country-service";
 import { getVisaTypesByDestination } from "@/lib/services/visa-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
@@ -35,28 +36,34 @@ interface VisaDetailParams {
 
 // Pre-build popular destination visas at build time
 export async function generateStaticParams(): Promise<VisaDetailParams[]> {
-  const popularDestinations = await getDestinationsListWithMetadata(
-    "en",
-    20,
-    "popular"
-  );
+  try {
+    const popularDestinations = await getDestinationsListWithMetadata(
+      "en",
+      20,
+      "popular"
+    );
 
-  const destinationVisaPairs = await Promise.all(
-    popularDestinations.map(async destination => ({
-      destinationCode: destination.code,
-      visas: await getVisaTypesByDestination(destination.code, "en"),
-    }))
-  );
-
-  return destinationVisaPairs.flatMap(({ destinationCode, visas }) =>
-    visas.flatMap(visa =>
-      languages.map(locale => ({
-        locale,
-        destination: destinationCode,
-        visaType: toVisaSlug(visa.type),
+    const destinationVisaPairs = await Promise.all(
+      popularDestinations.map(async destination => ({
+        destinationCode: destination.code,
+        visas: await getVisaTypesByDestination(destination.code, "en"),
       }))
-    )
-  );
+    );
+
+    return destinationVisaPairs.flatMap(({ destinationCode, visas }) =>
+      visas.flatMap(visa =>
+        languages.map(locale => ({
+          locale,
+          destination: destinationCode,
+          visaType: toVisaSlug(visa.type),
+        }))
+      )
+    );
+  } catch (error) {
+    // Build/CI may run without DATABASE_URL; skip SSG params and ISR on demand.
+    console.error("Error generating static params for visa pages:", error);
+    return [];
+  }
 }
 
 export async function generateMetadata({
@@ -65,19 +72,27 @@ export async function generateMetadata({
   const { locale, destination, visaType } = await params;
   const visaTypeSlug = toVisaSlug(visaType);
 
-  const [destinationData, { t: tDestination }] = await Promise.all([
-    getDestinationDetails(destination, locale),
-    getTranslation(locale, "destination-page"),
-  ]);
+  const { t: tDestination } = await getTranslation(locale, "destination-page");
+  const notFoundMetadata: Metadata = {
+    title: tDestination("visaDetailPage.meta.notFound"),
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
+  };
+
+  if (!validateCountryCode(destination)) {
+    return notFoundMetadata;
+  }
+
+  const destinationData = await getDestinationDetails(destination, locale);
   if (!destinationData) {
-    return { title: tDestination("visaDetailPage.meta.notFound") };
+    return notFoundMetadata;
   }
 
   const visas = await getVisaTypesByDestination(destination, locale);
   const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
 
   if (!visa) {
-    return { title: tDestination("visaDetailPage.meta.notFound") };
+    return notFoundMetadata;
   }
 
   const canonicalVisaSlug = toVisaSlug(visa.type);
@@ -132,6 +147,10 @@ export async function generateMetadata({
 export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   const { locale, destination, visaType } = await params;
   const visaTypeSlug = toVisaSlug(visaType);
+
+  if (!validateCountryCode(destination)) {
+    notFound();
+  }
 
   const [destinationData, { t: tCommon }, { t: tDestination }, { t: tJsonLd }] =
     await Promise.all([

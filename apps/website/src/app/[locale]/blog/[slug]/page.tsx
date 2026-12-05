@@ -46,52 +46,46 @@ export async function generateMetadata({
   const { locale, slug } = await params;
   const { t } = await getTranslation(locale, "pages");
 
-  try {
-    const blogPost = await getBlogPost(slug, locale);
+  const blogPost = await getBlogPost(slug, locale);
 
-    if (!blogPost) {
-      return {
-        title: t("blog.meta.post_not_found"),
-        description: t("blog.meta.post_not_found_description"),
-      };
-    }
-
-    const alternates = generateAlternatesMetadata(
-      env.baseUrl,
-      `blog/${slug}`,
-      locale
-    );
-
-    return {
-      title: blogPost.title,
-      description: blogPost.description,
-      keywords: blogPost.tags?.join(", "),
-      authors: blogPost.author ? [{ name: blogPost.author }] : undefined,
-      alternates,
-      openGraph: {
-        title: blogPost.title,
-        description: blogPost.description,
-        images: blogPost.image ? [blogPost.image] : undefined,
-        type: "article",
-        publishedTime: blogPost.publishedAt,
-        modifiedTime: blogPost.lastUpdated,
-        tags: blogPost.tags,
-        url: alternates.canonical,
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: blogPost.title,
-        description: blogPost.description,
-        images: blogPost.image ? [blogPost.image] : undefined,
-      },
-    };
-  } catch {
-    const { t } = await getTranslation(locale, "pages");
+  if (!blogPost) {
     return {
       title: t("blog.meta.post_not_found"),
       description: t("blog.meta.post_not_found_description"),
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
     };
   }
+
+  const alternates = generateAlternatesMetadata(
+    env.baseUrl,
+    `blog/${slug}`,
+    locale
+  );
+
+  return {
+    title: blogPost.title,
+    description: blogPost.description,
+    keywords: blogPost.tags?.join(", "),
+    authors: blogPost.author ? [{ name: blogPost.author }] : undefined,
+    alternates,
+    openGraph: {
+      title: blogPost.title,
+      description: blogPost.description,
+      images: blogPost.image ? [blogPost.image] : undefined,
+      type: "article",
+      publishedTime: blogPost.publishedAt,
+      modifiedTime: blogPost.lastUpdated,
+      tags: blogPost.tags,
+      url: alternates.canonical,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: blogPost.title,
+      description: blogPost.description,
+      images: blogPost.image ? [blogPost.image] : undefined,
+    },
+  };
 }
 
 export default async function BlogPost({ params }: BlogPostProps) {
