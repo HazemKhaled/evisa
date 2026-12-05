@@ -19,6 +19,8 @@ import { unstable_cache } from "next/cache";
 
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
 
+export { generateAffiliateUrl } from "./affiliate-url";
+
 /**
  * Service for visa-related database operations
  * Provides testable, reusable database query abstractions
@@ -843,59 +845,6 @@ export interface AffiliatePartnerInfo {
 export interface AffiliateRoutingResult {
   primaryPartner: AffiliatePartnerInfo | null;
   fallbackPartners: AffiliatePartnerInfo[];
-}
-
-/**
- * Generate an affiliate routing URL for a specific visa type with UTM tracking
- *
- * @param partnerSlug - Affiliate partner slug (e.g., "iVisa", "veezaportal", "airalo")
- * @param destinationCode - ISO destination country code
- * @param passportCode - Optional passport country code
- * @param visaType - Visa type name
- * @param locale - Current locale for UTM parameters
- * @returns The affiliate URL with UTM parameters
- */
-export function generateAffiliateUrl({
-  partnerSlug,
-  destinationCode,
-  passportCode,
-  visaType,
-  locale,
-}: {
-  partnerSlug: string;
-  destinationCode: string;
-  passportCode?: string;
-  visaType?: string;
-  locale: string;
-}): string {
-  const utmParams = new URLSearchParams({
-    utm_source: "gettravelvisa.com",
-    utm_medium: "referral",
-    utm_campaign: "affiliate_cta",
-    utm_term: locale,
-    destination_code: destinationCode,
-  });
-
-  if (passportCode) {
-    utmParams.set("passport_code", passportCode);
-  }
-
-  if (visaType) {
-    utmParams.set("visa_type", visaType);
-  }
-
-  const utmString = utmParams.toString();
-
-  const partnerBaseUrls: Record<string, string> = {
-    iVisa: "https://www.ivisa.com",
-    veezaportal: "https://veezaportal.com",
-    airalo: "https://airalo.com",
-  };
-
-  const baseUrl = partnerBaseUrls[partnerSlug] || `https://${partnerSlug}.com`;
-
-  // Route to visa application page with destination/path
-  return `${baseUrl}/apply?${utmString}`;
 }
 
 /**

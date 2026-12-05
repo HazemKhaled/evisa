@@ -5,10 +5,14 @@ import { cn } from "@repo/utils";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
+import { pushAffiliateClick } from "@/lib/analytics/affiliate-click";
+import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
+
 interface AffiliatePartnerButtonProps {
   partnerSlug: string;
   partnerName: string;
   destinationCode: string;
+  locale: string;
   passportCode?: string;
   visaType?: string;
   size?: "default" | "sm" | "lg";
@@ -27,27 +31,36 @@ export function AffiliatePartnerButton({
   partnerSlug,
   partnerName,
   destinationCode,
+  locale,
   passportCode,
   visaType,
   size = "default",
   variant = "default",
   className,
 }: AffiliatePartnerButtonProps) {
-  const url =
-    typeof window === "undefined"
-      ? ""
-      : `https://www.${partnerSlug.toLowerCase()}.com/apply?utm_source=gettravelvisa.com&utm_medium=referral&utm_campaign=affiliate_cta&utm_term=${encodeURIComponent(
-          destinationCode
-        )}&passport_code=${encodeURIComponent(passportCode ?? "")}&visa_type=${encodeURIComponent(
-          visaType ?? ""
-        )}`;
+  const url = generateAffiliateUrl({
+    partnerSlug,
+    destinationCode,
+    passportCode,
+    visaType,
+    locale,
+  });
 
   return (
     <Link
       href={url}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="sponsored noopener noreferrer"
       className={cn("w-full", className)}
+      onClick={() =>
+        pushAffiliateClick({
+          partner: partnerSlug,
+          destination: destinationCode,
+          visa_type: visaType,
+          locale,
+          cta_location: "destination_card",
+        })
+      }
     >
       <Button size={size} variant={variant} className="w-full">
         {partnerName} <ExternalLink className="ml-2 h-4 w-4" />

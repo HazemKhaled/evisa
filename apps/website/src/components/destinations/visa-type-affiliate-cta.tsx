@@ -4,6 +4,9 @@ import { Button } from "@repo/ui";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
+import { pushAffiliateClick } from "@/lib/analytics/affiliate-click";
+import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
+
 interface VisaTypeAffiliateCtaProps {
   visaType: string;
   destinationCode: string;
@@ -20,21 +23,28 @@ export function VisaTypeAffiliateCta({
   destinationCode,
   locale,
 }: VisaTypeAffiliateCtaProps) {
-  // Build the affiliate URL client-side so the component stays lightweight
-  // and the page stays server-renderable.
-  const utmParams = new URLSearchParams({
-    utm_source: "gettravelvisa.com",
-    utm_medium: "referral",
-    utm_campaign: "affiliate_cta",
-    utm_term: locale,
-    destination_code: destinationCode,
-    visa_type: visaType,
+  const affiliateUrl = generateAffiliateUrl({
+    partnerSlug: "iVisa",
+    destinationCode,
+    visaType,
+    locale,
   });
 
-  const affiliateUrl = `https://www.ivisa.com/apply?${utmParams.toString()}`;
-
   return (
-    <Link href={affiliateUrl} target="_blank" rel="noopener noreferrer">
+    <Link
+      href={affiliateUrl}
+      target="_blank"
+      rel="sponsored noopener noreferrer"
+      onClick={() =>
+        pushAffiliateClick({
+          partner: "iVisa",
+          destination: destinationCode,
+          visa_type: visaType,
+          locale,
+          cta_location: "visa_detail",
+        })
+      }
+    >
       <Button size="lg" className="w-full sm:w-auto">
         Apply Now <ExternalLink className="ml-2 h-4 w-4" />
       </Button>
