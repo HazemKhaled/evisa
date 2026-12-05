@@ -11,6 +11,7 @@ import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
 interface AffiliatePartnerButtonProps {
   partnerSlug: string;
   partnerName: string;
+  label: string;
   destinationCode: string;
   locale: string;
   passportCode?: string;
@@ -30,6 +31,7 @@ interface AffiliatePartnerButtonProps {
 export function AffiliatePartnerButton({
   partnerSlug,
   partnerName,
+  label,
   destinationCode,
   locale,
   passportCode,
@@ -52,6 +54,8 @@ export function AffiliatePartnerButton({
       target="_blank"
       rel="sponsored noopener noreferrer"
       className={cn("w-full", className)}
+      title={partnerName}
+      aria-label={label}
       onClick={() =>
         pushAffiliateClick({
           partner: partnerSlug,
@@ -63,7 +67,7 @@ export function AffiliatePartnerButton({
       }
     >
       <Button size={size} variant={variant} className="w-full">
-        {partnerName} <ExternalLink className="ml-2 h-4 w-4" />
+        {label} <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
       </Button>
     </Link>
   );

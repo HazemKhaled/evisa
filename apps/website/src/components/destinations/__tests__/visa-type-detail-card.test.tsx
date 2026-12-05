@@ -107,7 +107,8 @@ describe("VisaTypeDetailCard", () => {
 
     expect(href).toContain("https://www.ivisa.com/apply?");
     expect(href).not.toContain("affiliate_id=");
-    expect(link).toHaveTextContent("iVisa");
+    expect(link).toHaveTextContent("applyNow");
+    expect(link).not.toHaveTextContent("iVisa");
   });
 
   it("uses the DB primary partner when one is available", async () => {
@@ -132,7 +133,31 @@ describe("VisaTypeDetailCard", () => {
 
     expect(href).toContain("https://veezaportal.com/apply?");
     expect(href).not.toContain("affiliate_id=");
-    expect(link).toHaveTextContent("Veeza Portal");
+    expect(link).toHaveTextContent("applyNow");
+    expect(link).not.toHaveTextContent("Veeza Portal");
+  });
+
+  it("does not render a redundant visa-type label beside the footer CTA", async () => {
+    mockGetAffiliatePartnersForVisaType.mockResolvedValue({
+      primaryPartner: null,
+      fallbackPartners: [],
+    });
+
+    const ui = await VisaTypeDetailCard({
+      visaType,
+      destination,
+      locale: "en",
+    });
+
+    render(ui);
+
+    const detailLinks = screen
+      .getAllByRole("link")
+      .filter(link => link.getAttribute("href") === "/en/d/JP/v/tourist");
+
+    // Header title remains the crawlable detail link; footer must not duplicate Tourist Visa.
+    expect(detailLinks).toHaveLength(1);
+    expect(detailLinks[0]).toHaveTextContent("Tourist Visa");
   });
 
   it("renders a crawlable visa-detail link for the card", async () => {
