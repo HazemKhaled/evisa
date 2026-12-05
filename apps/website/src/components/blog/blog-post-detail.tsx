@@ -127,7 +127,11 @@ export async function BlogPostDetail({
       </header>
 
       {/* Article content */}
-      <BlogMarkdownContent content={post.content} className="mb-12" />
+      <BlogMarkdownContent
+        content={post.content}
+        locale={locale}
+        className="mb-12"
+      />
 
       {/* Article footer */}
       <footer className="border-t border-gray-200 pt-8">

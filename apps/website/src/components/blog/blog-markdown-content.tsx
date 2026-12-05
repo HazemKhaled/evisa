@@ -18,6 +18,7 @@ import {
  */
 interface BlogMarkdownContentProps {
   content: string;
+  locale: string;
   className?: string;
 }
 
@@ -50,6 +51,7 @@ function createHeadingRenderer(
  */
 export function BlogMarkdownContent({
   content,
+  locale,
   className,
 }: BlogMarkdownContentProps) {
   const headingCounts = new Map<string, number>();
@@ -73,7 +75,7 @@ export function BlogMarkdownContent({
               return <span>{children}</span>;
             }
 
-            const linkAttributes = getMarkdownLinkAttributes(href);
+            const linkAttributes = getMarkdownLinkAttributes(href, locale);
 
             if (linkAttributes.isInternal) {
               return (
