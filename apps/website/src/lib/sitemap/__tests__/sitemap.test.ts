@@ -134,13 +134,16 @@ describe("sitemap builders", () => {
         { destinationCode: "SA", type: "tourist" },
         { destinationCode: "bad", type: "tourist" },
       ]);
-      mockGetBlogPostsForSitemap.mockResolvedValue([
-        post({
-          slug: "saudi-tips",
-          destinations: ["SA"],
-          publishedAt: "2024-04-01T00:00:00.000Z",
-        }),
-      ]);
+      mockGetBlogPostsForSitemap.mockImplementation(async (locale: string) => {
+        if (locale !== "en") return [];
+        return [
+          post({
+            slug: "saudi-tips",
+            destinations: ["SA"],
+            publishedAt: "2024-04-01T00:00:00.000Z",
+          }),
+        ];
+      });
 
       const entries = await buildDestinationSitemapEntries("en");
       const xml = sitemapEntriesToXml(entries);
@@ -152,6 +155,10 @@ describe("sitemap builders", () => {
       expect(locs).toContain(`${mockBaseUrl}/en/d/SA`);
       expect(locs).toContain(`${mockBaseUrl}/en/d/SA/blog`);
       expect(locs).toContain(`${mockBaseUrl}/en/d/SA/v/tourist`);
+      const blogEntry = entries.find(e => e.loc.endsWith("/d/SA/blog"));
+      expect(blogEntry?.alternates).toEqual({
+        en: `${mockBaseUrl}/en/d/SA/blog`,
+      });
       // ZZ is format-valid but has zero posts → detail yes, blog no
       expect(locs).toContain(`${mockBaseUrl}/en/d/ZZ`);
       expect(locs).not.toContain(`${mockBaseUrl}/en/d/ZZ/blog`);
