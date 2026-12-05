@@ -101,7 +101,16 @@ export async function requireMachineAuth(): Promise<{
       .map(id => id.trim())
       .filter(Boolean);
 
-    if (allowlist.length > 0 && !allowlist.includes(machineId)) {
+    // Fail closed: any valid Clerk M2M in the instance must not gain MCP access
+    // unless explicitly allowlisted (typically the GTV Publisher machine id).
+    if (allowlist.length === 0) {
+      return {
+        success: false,
+        error: "Unauthorized: MCP_ALLOWED_MACHINE_IDS is not configured",
+      };
+    }
+
+    if (!allowlist.includes(machineId)) {
       return {
         success: false,
         error: "Unauthorized: Machine is not allowlisted for MCP access",

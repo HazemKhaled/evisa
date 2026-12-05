@@ -19,23 +19,40 @@ describe("shouldSkipSessionProtect", () => {
 });
 
 describe("middleware MCP vs session protect wiring", () => {
-  it("excludes /api/mcp from the Clerk matcher and skip helper", async () => {
-    const clerkMiddleware = jest.fn(() => {
-      return function mockedClerk() {
-        return undefined;
-      };
-    });
+  it("excludes /api/mcp from the Clerk matcher and skips protect on MCP", async () => {
+    const protect = jest.fn(async () => undefined);
+    const clerkMiddleware = jest.fn(
+      (
+        _handler?: (
+          auth: { protect: typeof protect },
+          req: { nextUrl: { pathname: string } }
+        ) => Promise<void> | void
+      ) => {
+        return function mockedClerk() {
+          return undefined;
+        };
+      }
+    );
 
     jest.resetModules();
     jest.doMock("@repo/auth/server", () => ({
       clerkMiddleware,
+      createRouteMatcher: () => () => false,
     }));
 
     const mod = await import("../../../middleware");
 
     expect(clerkMiddleware).toHaveBeenCalledTimes(1);
-    // No session protect callback — matches main; MCP is matcher-excluded.
-    expect(clerkMiddleware.mock.calls[0].length).toBe(0);
+    const handler = clerkMiddleware.mock.calls[0][0] as (
+      auth: { protect: typeof protect },
+      req: { nextUrl: { pathname: string } }
+    ) => Promise<void>;
+
+    await handler({ protect }, { nextUrl: { pathname: "/api/mcp" } });
+    expect(protect).not.toHaveBeenCalled();
+
+    await handler({ protect }, { nextUrl: { pathname: "/approvals" } });
+    expect(protect).toHaveBeenCalledTimes(1);
 
     expect(mod.shouldSkipSessionProtect("/api/mcp")).toBe(true);
     expect(mod.shouldSkipSessionProtect("/approvals")).toBe(false);

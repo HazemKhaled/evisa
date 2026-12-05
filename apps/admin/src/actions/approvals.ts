@@ -152,10 +152,24 @@ export async function rejectDraft(postId: number): Promise<ActionResult> {
 
   try {
     const db = getDb();
-    await db
+    const updated = await db
       .update(blogPosts)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(eq(blogPosts.id, postId));
+      .where(
+        and(
+          eq(blogPosts.id, postId),
+          eq(blogPosts.isPublished, false),
+          isNull(blogPosts.deletedAt)
+        )
+      )
+      .returning({ id: blogPosts.id });
+
+    if (updated.length === 0) {
+      return {
+        success: false,
+        error: "Draft not found or already published/deleted",
+      };
+    }
 
     revalidatePath("/approvals");
     revalidatePath("/blog-posts");
@@ -207,6 +221,32 @@ export async function approveRevision(
       }
     }
 
+    if (Object.keys(i18nFields).length > 0 && !revision.locale) {
+      return {
+        success: false,
+        error:
+          "Revision has translation fields but no locale; cannot apply safely",
+      };
+    }
+
+    // Validate i18n required fields before any write (neon-http has no transactions).
+    if (Object.keys(i18nFields).length > 0) {
+      const title = i18nFields.title;
+      const description = i18nFields.description;
+      const content = i18nFields.content;
+      if (
+        (title !== undefined && (title == null || String(title) === "")) ||
+        (description !== undefined && description == null) ||
+        (content !== undefined && content == null)
+      ) {
+        return {
+          success: false,
+          error:
+            "Revision translation fields contain null/empty required values",
+        };
+      }
+    }
+
     if (Object.keys(postFields).length > 0) {
       await db
         .update(blogPosts)
@@ -246,14 +286,27 @@ export async function approveRevision(
       }
     }
 
-    await db
+    const marked = await db
       .update(blogPostPendingRevisions)
       .set({
         status: "approved",
         reviewedAt: new Date(),
         reviewedByUserId: authCheck.userId,
       })
-      .where(eq(blogPostPendingRevisions.id, revisionId));
+      .where(
+        and(
+          eq(blogPostPendingRevisions.id, revisionId),
+          eq(blogPostPendingRevisions.status, "pending")
+        )
+      )
+      .returning({ id: blogPostPendingRevisions.id });
+
+    if (marked.length === 0) {
+      return {
+        success: false,
+        error: "Revision is no longer pending (concurrent decision)",
+      };
+    }
 
     revalidatePath("/approvals");
     revalidatePath("/blog-posts");
@@ -276,14 +329,27 @@ export async function rejectRevision(
 
   try {
     const db = getDb();
-    await db
+    const marked = await db
       .update(blogPostPendingRevisions)
       .set({
         status: "rejected",
         reviewedAt: new Date(),
         reviewedByUserId: authCheck.userId,
       })
-      .where(eq(blogPostPendingRevisions.id, revisionId));
+      .where(
+        and(
+          eq(blogPostPendingRevisions.id, revisionId),
+          eq(blogPostPendingRevisions.status, "pending")
+        )
+      )
+      .returning({ id: blogPostPendingRevisions.id });
+
+    if (marked.length === 0) {
+      return {
+        success: false,
+        error: "Revision is no longer pending (concurrent decision)",
+      };
+    }
 
     revalidatePath("/approvals");
     return { success: true };

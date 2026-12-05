@@ -35,6 +35,7 @@ const chain: Record<string, unknown> = {
     return chain;
   },
   values: () => chain,
+  returning: () => Promise.resolve([{ id: 1 }]),
 };
 
 (chain as { then: unknown }).then = (

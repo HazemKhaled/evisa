@@ -48,6 +48,44 @@ interface I18nInput {
   metaKeywords?: string;
 }
 
+function parseI18nInput(
+  value: unknown
+): { ok: true; items: I18nInput[] } | { ok: false; error: string } {
+  if (!Array.isArray(value) || value.length === 0) {
+    return { ok: false, error: "i18n[] is required" };
+  }
+  const items: I18nInput[] = [];
+  const locales = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") {
+      return { ok: false, error: "i18n entries must be objects" };
+    }
+    const item = raw as Record<string, unknown>;
+    const locale = asString(item.locale);
+    const title = asString(item.title);
+    const description = asString(item.description);
+    const content = asString(item.content);
+    if (!locale || !title || !description || !content) {
+      return {
+        ok: false,
+        error: "each i18n entry requires locale, title, description, content",
+      };
+    }
+    if (locales.has(locale)) {
+      return { ok: false, error: `duplicate i18n locale: ${locale}` };
+    }
+    locales.add(locale);
+    items.push({
+      locale,
+      title,
+      description,
+      content,
+      metaKeywords: asString(item.metaKeywords),
+    });
+  }
+  return { ok: true, items };
+}
+
 const PUBLIC_SITE_BASE =
   process.env.NEXT_PUBLIC_WEBSITE_URL ?? "https://www.gettravelvisa.com";
 const ADMIN_SITE_BASE =
@@ -668,7 +706,7 @@ async function createBlogDraft(
   const author = asString(args.author);
   const i18n = args.i18n;
 
-  if (!slug || !author || !Array.isArray(i18n) || i18n.length === 0) {
+  if (!slug || !author) {
     return audit(
       ctx,
       "create_blog_draft",
@@ -679,6 +717,26 @@ async function createBlogDraft(
       }
     );
   }
+
+  const parsedI18n = parseI18nInput(i18n);
+  if (!parsedI18n.ok) {
+    return audit(
+      ctx,
+      "create_blog_draft",
+      {},
+      { ok: false, error: parsedI18n.error }
+    );
+  }
+
+  const tagIds = Array.isArray(args.tagIds)
+    ? [
+        ...new Set(
+          (args.tagIds as unknown[])
+            .map(asNumber)
+            .filter((n): n is number => !!n)
+        ),
+      ]
+    : [];
 
   const db = getDb();
   const publishedAtRaw = asString(args.publishedAt);
@@ -695,6 +753,7 @@ async function createBlogDraft(
     isPublished: false,
   };
 
+  // neon-http has no interactive transactions; validate fully before first write.
   const [created] = await db
     .insert(blogPosts)
     .values(newPost)
@@ -712,7 +771,7 @@ async function createBlogDraft(
     );
   }
 
-  const i18nRecords: NewBlogPostI18n[] = (i18n as I18nInput[]).map(item => ({
+  const i18nRecords: NewBlogPostI18n[] = parsedI18n.items.map(item => ({
     postId: created.id,
     locale: item.locale,
     title: item.title,
@@ -722,9 +781,6 @@ async function createBlogDraft(
   }));
   await db.insert(blogPostsI18n).values(i18nRecords);
 
-  const tagIds = Array.isArray(args.tagIds)
-    ? (args.tagIds as unknown[]).map(asNumber).filter((n): n is number => !!n)
-    : [];
   if (tagIds.length > 0) {
     await db
       .insert(blogPostTags)
@@ -791,56 +847,88 @@ async function updateBlogDraft(
     );
   }
 
-  const publishedAtRaw = asString(args.publishedAt);
+  let parsedI18n: { ok: true; items: I18nInput[] } | null = null;
+  if (args.i18n !== undefined) {
+    const parsed = parseI18nInput(args.i18n);
+    if (!parsed.ok) {
+      return audit(
+        ctx,
+        "update_blog_draft",
+        { id },
+        { ok: false, error: parsed.error }
+      );
+    }
+    parsedI18n = parsed;
+  }
 
-  await db
+  const patch: Record<string, unknown> = {
+    isPublished: false,
+    updatedAt: new Date(),
+  };
+  if (args.slug !== undefined)
+    patch.slug = asString(args.slug) ?? existing.slug;
+  if (args.author !== undefined)
+    patch.author = asString(args.author) ?? existing.author;
+  if (args.destinations !== undefined)
+    patch.destinations = asString(args.destinations) ?? null;
+  if (args.passports !== undefined)
+    patch.passports = asString(args.passports) ?? null;
+  if (args.image !== undefined) patch.image = asString(args.image) ?? null;
+  if (args.publishedAt !== undefined) {
+    const publishedAtRaw = asString(args.publishedAt);
+    patch.publishedAt = publishedAtRaw
+      ? new Date(publishedAtRaw)
+      : existing.publishedAt;
+  }
+
+  const updated = await db
     .update(blogPosts)
-    .set({
-      slug: asString(args.slug) ?? existing.slug,
-      author: asString(args.author) ?? existing.author,
-      destinations:
-        args.destinations !== undefined
-          ? (asString(args.destinations) ?? null)
-          : existing.destinations,
-      passports:
-        args.passports !== undefined
-          ? (asString(args.passports) ?? null)
-          : existing.passports,
-      image:
-        args.image !== undefined
-          ? (asString(args.image) ?? null)
-          : existing.image,
-      publishedAt: publishedAtRaw
-        ? new Date(publishedAtRaw)
-        : existing.publishedAt,
-      // Always keep unpublished
-      isPublished: false,
-      updatedAt: new Date(),
-    })
-    .where(eq(blogPosts.id, id));
+    .set(patch)
+    .where(
+      and(
+        eq(blogPosts.id, id),
+        eq(blogPosts.isPublished, false),
+        isNull(blogPosts.deletedAt)
+      )
+    )
+    .returning({ id: blogPosts.id });
 
-  if (Array.isArray(args.i18n)) {
-    await db.delete(blogPostsI18n).where(eq(blogPostsI18n.postId, id));
-    const i18nRecords: NewBlogPostI18n[] = (args.i18n as I18nInput[]).map(
-      item => ({
-        postId: id,
-        locale: item.locale,
-        title: item.title,
-        description: item.description,
-        content: item.content,
-        metaKeywords: item.metaKeywords ?? null,
-      })
+  if (updated.length === 0) {
+    return audit(
+      ctx,
+      "update_blog_draft",
+      { id },
+      {
+        ok: false,
+        error:
+          "Draft not found or was published concurrently; use propose_change_to_published_post",
+      }
     );
+  }
+
+  if (parsedI18n) {
+    // Validate first; neon-http cannot roll back a committed delete.
+    await db.delete(blogPostsI18n).where(eq(blogPostsI18n.postId, id));
+    const i18nRecords: NewBlogPostI18n[] = parsedI18n.items.map(item => ({
+      postId: id,
+      locale: item.locale,
+      title: item.title,
+      description: item.description,
+      content: item.content,
+      metaKeywords: item.metaKeywords ?? null,
+    }));
     if (i18nRecords.length > 0) {
       await db.insert(blogPostsI18n).values(i18nRecords);
     }
   }
 
   if (Array.isArray(args.tagIds)) {
+    const tagIds = [
+      ...new Set(
+        (args.tagIds as unknown[]).map(asNumber).filter((n): n is number => !!n)
+      ),
+    ];
     await db.delete(blogPostTags).where(eq(blogPostTags.postId, id));
-    const tagIds = (args.tagIds as unknown[])
-      .map(asNumber)
-      .filter((n): n is number => !!n);
     if (tagIds.length > 0) {
       await db
         .insert(blogPostTags)
@@ -978,6 +1066,19 @@ async function proposeChangeToPublishedPost(
       {
         ok: false,
         error: "No valid changes provided",
+      }
+    );
+  }
+
+  const hasI18nChange = Object.keys(fieldDiffs).some(f => I18N_FIELDS.has(f));
+  if (hasI18nChange && !locale) {
+    return audit(
+      ctx,
+      "propose_change_to_published_post",
+      { postId },
+      {
+        ok: false,
+        error: "locale is required when proposing translation field changes",
       }
     );
   }

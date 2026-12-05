@@ -142,6 +142,6 @@ npx wrangler preview base-config secret put DATABASE_URL
 ## Audit & AI
 
 - Each tool call logs `actor` (machine id), tool name, target ids, and result. Tokens are never logged.
-- Optional allowlist: set `MCP_ALLOWED_MACHINE_IDS` (comma-separated Clerk machine ids) on the admin Worker. When set, other machines are rejected for all MCP tools.
+- **Required** allowlist: set `MCP_ALLOWED_MACHINE_IDS` (comma-separated Clerk machine ids) on the admin Worker. MCP POST fails closed when unset.
 - Publish tools: set `MCP_PUBLISHER_MACHINE_IDS` to the GTV Publisher machine id (falls back to `MCP_ALLOWED_MACHINE_IDS`). Audit logs include `approvedBy`, `actor` (machine id), and timestamp.
 - Workers AI is not bound yet (keeps Cloudflare Preview URLs stable). If a future MCP tool needs LLM/embeddings, add the `AI` binding and use Workers AI only — no external LLM API keys.

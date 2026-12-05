@@ -17,6 +17,7 @@ describe("requireMachineAuth", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.CLERK_SECRET_KEY = "sk_test_for_unit_tests";
+    process.env.MCP_ALLOWED_MACHINE_IDS = "mch_abc,mch_publisher";
   });
 
   afterEach(() => {
@@ -29,6 +30,19 @@ describe("requireMachineAuth", () => {
       success: false,
     });
     expect(auth).not.toHaveBeenCalled();
+  });
+
+  it("rejects when MCP_ALLOWED_MACHINE_IDS is unset", async () => {
+    process.env.MCP_ALLOWED_MACHINE_IDS = "";
+    auth.mockResolvedValue({
+      isAuthenticated: true,
+      tokenType: "m2m_token",
+      machineId: "mch_abc",
+      subject: "mch_abc",
+    });
+    await expect(requireMachineAuth()).resolves.toMatchObject({
+      success: false,
+    });
   });
 
   it("rejects when unauthenticated", async () => {
