@@ -59,43 +59,61 @@ export async function requireMachineAuth(): Promise<{
   error?: string;
   machineId?: string;
 }> {
-  const result = await auth({
-    acceptsToken: "m2m_token",
-  });
+  if (!process.env.CLERK_SECRET_KEY?.trim()) {
+    return {
+      success: false,
+      error: "Unauthorized: Clerk secret key is not configured",
+    };
+  }
 
-  if (!result.isAuthenticated) {
+  try {
+    const result = await auth({
+      acceptsToken: "m2m_token",
+    });
+
+    if (!result.isAuthenticated) {
+      return {
+        success: false,
+        error: "Unauthorized: Valid Clerk M2M token required",
+      };
+    }
+
+    if (result.tokenType !== "m2m_token") {
+      return {
+        success: false,
+        error: "Unauthorized: Valid Clerk M2M token required",
+      };
+    }
+
+    const machineId =
+      "machineId" in result
+        ? (result.machineId as string | undefined)
+        : undefined;
+    if (!machineId) {
+      return {
+        success: false,
+        error: "Unauthorized: Machine identity missing from token",
+      };
+    }
+
+    const allowlist = (process.env.MCP_ALLOWED_MACHINE_IDS ?? "")
+      .split(",")
+      .map(id => id.trim())
+      .filter(Boolean);
+
+    if (allowlist.length > 0 && !allowlist.includes(machineId)) {
+      return {
+        success: false,
+        error: "Unauthorized: Machine is not allowlisted for MCP access",
+      };
+    }
+
+    return { success: true, machineId };
+  } catch (error) {
+    console.error("requireMachineAuth failed", error);
     return {
       success: false,
       error: "Unauthorized: Valid Clerk M2M token required",
     };
   }
-
-  if (result.tokenType !== "m2m_token") {
-    return {
-      success: false,
-      error: "Unauthorized: Valid Clerk M2M token required",
-    };
-  }
-
-  const machineId = result.machineId;
-  if (!machineId) {
-    return {
-      success: false,
-      error: "Unauthorized: Machine identity missing from token",
-    };
-  }
-
-  const allowlist = (process.env.MCP_ALLOWED_MACHINE_IDS ?? "")
-    .split(",")
-    .map(id => id.trim())
-    .filter(Boolean);
-
-  if (allowlist.length > 0 && !allowlist.includes(machineId)) {
-    return {
-      success: false,
-      error: "Unauthorized: Machine is not allowlisted for MCP access",
-    };
-  }
-
-  return { success: true, machineId };
 }

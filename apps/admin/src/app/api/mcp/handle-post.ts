@@ -17,7 +17,23 @@ interface JsonRpcRequest {
 async function requireMcpAuth(): Promise<
   { ok: true; machineId: string } | { ok: false; response: NextResponse }
 > {
-  const authCheck = await requireMachineAuth();
+  let authCheck: Awaited<ReturnType<typeof requireMachineAuth>>;
+  try {
+    authCheck = await requireMachineAuth();
+  } catch (error) {
+    console.error("MCP machine auth failed", error);
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Unauthorized: Valid Clerk M2M token required (auth unavailable)",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
   if (!authCheck.success || !authCheck.machineId) {
     return {
       ok: false,

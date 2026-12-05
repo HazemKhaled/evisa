@@ -12,8 +12,23 @@ jest.mock("@clerk/nextjs/server", () => ({
 }));
 
 describe("requireMachineAuth", () => {
+  const originalSecret = process.env.CLERK_SECRET_KEY;
+
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.CLERK_SECRET_KEY = "sk_test_for_unit_tests";
+  });
+
+  afterEach(() => {
+    process.env.CLERK_SECRET_KEY = originalSecret;
+  });
+
+  it("rejects when Clerk secret is missing", async () => {
+    process.env.CLERK_SECRET_KEY = "";
+    await expect(requireMachineAuth()).resolves.toMatchObject({
+      success: false,
+    });
+    expect(auth).not.toHaveBeenCalled();
   });
 
   it("rejects when unauthenticated", async () => {
