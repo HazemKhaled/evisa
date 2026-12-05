@@ -211,24 +211,16 @@ export async function VisaTypeDetailCard({
 
       {/* Card Footer */}
       <div className="bg-muted/20 border-t p-6">
-        <div className="flex items-center justify-between">
-          <Link
-            href={visaDetailUrl}
-            className="text-muted-foreground text-xs hover:underline"
-          >
-            {visaType.name}
-          </Link>
-
-          <AffiliatePartnerButton
-            partnerSlug={affiliatePartners.primaryPartner?.slug ?? "iVisa"}
-            partnerName={affiliatePartners.primaryPartner?.name ?? "iVisa"}
-            destinationCode={destination.code}
-            locale={locale}
-            visaType={visaType.name}
-            size="sm"
-            variant="default"
-          />
-        </div>
+        <AffiliatePartnerButton
+          partnerSlug={affiliatePartners.primaryPartner?.slug ?? "iVisa"}
+          partnerName={affiliatePartners.primaryPartner?.name ?? "iVisa"}
+          label={t("applyNow")}
+          destinationCode={destination.code}
+          locale={locale}
+          visaType={visaType.name}
+          size="sm"
+          variant="default"
+        />
       </div>
     </div>
   );
