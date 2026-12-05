@@ -26,6 +26,7 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/services/blog-service", () => ({
   getBlogPostsByDestination: (...args: unknown[]) =>
     mockGetBlogPostsByDestination(...args),
+  getLocalesWithDestinationBlogPosts: jest.fn(async () => ["en"]),
   getAllBlogPosts: jest.fn(async () => []),
   getBlogPostsByTag: jest.fn(async () => []),
 }));

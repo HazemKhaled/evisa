@@ -150,6 +150,14 @@ export const getBlogPost = jest.fn(async (slug: string, _locale: string) => {
   return getBlogPostBySlug(slug, _locale);
 });
 
+export const getPublishedLocalesForBlogSlug = jest.fn(async (_slug: string) => [
+  "en",
+]);
+
+export const getLocalesWithDestinationBlogPosts = jest.fn(
+  async (_destination: string) => ["en"]
+);
+
 export const getBlogPostsForLocale = jest.fn(async (_locale: string) => {
   return mockBlogPosts;
 });

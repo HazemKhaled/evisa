@@ -96,6 +96,7 @@ jest.mock("@/lib/services/blog-service", () => ({
   getBlogPostsByDestination: jest.fn(async (destination: string) =>
     mockPosts.filter(p => p.destinations.includes(destination))
   ),
+  getLocalesWithDestinationBlogPosts: jest.fn(async () => ["en"]),
   getBlogPostsByTag: jest.fn(async (tag: string) =>
     mockPosts.filter(p => p.tags.includes(tag))
   ),

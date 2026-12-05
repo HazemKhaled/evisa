@@ -965,6 +965,81 @@ export async function getBlogPost(
 }
 
 /**
+ * Locales that have a published translation for the given blog slug.
+ * Used for page hreflang so alternates match sitemap availability.
+ */
+export async function getPublishedLocalesForBlogSlug(
+  slug: string
+): Promise<string[]> {
+  const cachedFn = unstable_cache(
+    async (): Promise<string[]> => {
+      try {
+        const db = getDb();
+        const results = await db
+          .select({ locale: blogPostsI18n.locale })
+          .from(blogPosts)
+          .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
+          .where(
+            and(
+              eq(blogPosts.slug, slug),
+              eq(blogPosts.isPublished, true),
+              isNull(blogPosts.deletedAt)
+            )
+          );
+
+        return results.map(row => row.locale);
+      } catch (error) {
+        console.error("Error fetching locales for blog slug:", error);
+        throw error;
+      }
+    },
+    ["blog-post-locales-by-slug", slug],
+    { tags: ["blog", `blog-${slug}`], revalidate: 2592000 }
+  );
+
+  return cachedFn();
+}
+
+/**
+ * Locales that have ≥1 published post tagged with the destination code.
+ * Used for destination-blog page hreflang (aligned with sitemap).
+ */
+export async function getLocalesWithDestinationBlogPosts(
+  destination: string
+): Promise<string[]> {
+  const cachedFn = unstable_cache(
+    async (): Promise<string[]> => {
+      try {
+        const db = getDb();
+        const results = await db
+          .selectDistinct({ locale: blogPostsI18n.locale })
+          .from(blogPosts)
+          .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
+          .where(
+            and(
+              eq(blogPosts.isPublished, true),
+              isNull(blogPosts.deletedAt),
+              like(blogPosts.destinations, `%${destination}%`)
+            )
+          );
+
+        return results.map(row => row.locale);
+      } catch (error) {
+        console.error(
+          "Error fetching locales for destination blog posts:",
+          error
+        );
+        throw error;
+      }
+    },
+    ["destination-blog-locales", destination],
+    { tags: ["blog", "blog-by-destination"], revalidate: 86400 }
+  );
+
+  return cachedFn();
+}
+
+/**
  * Get all blog posts for a specific locale (alias for getAllBlogPosts)
  */
 export async function getBlogPostsForLocale(

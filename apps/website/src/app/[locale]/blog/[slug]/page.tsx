@@ -15,6 +15,7 @@ import {
 import {
   getAllBlogPostSlugsLimited,
   getBlogPost,
+  getPublishedLocalesForBlogSlug,
   getRelatedBlogPostsOptimized,
 } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
@@ -57,10 +58,28 @@ export async function generateMetadata({
     };
   }
 
+  let availableLocales: string[];
+  try {
+    availableLocales = await getPublishedLocalesForBlogSlug(slug);
+  } catch (error) {
+    // Preview/CI omit DATABASE_URL; emit only the current locale rather than
+    // inventing alternates that 404. Production surfaces DB failures as 5xx.
+    if (!process.env.DATABASE_URL) {
+      availableLocales = [locale];
+    } else {
+      throw error;
+    }
+  }
+
+  if (availableLocales.length === 0) {
+    availableLocales = [locale];
+  }
+
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     `blog/${slug}`,
-    locale
+    locale,
+    availableLocales
   );
 
   return {
