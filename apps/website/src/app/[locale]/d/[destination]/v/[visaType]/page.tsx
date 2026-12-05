@@ -77,7 +77,6 @@ export async function generateMetadata({
     title: tDestination("visaDetailPage.meta.notFound"),
     robots: { index: false, follow: false },
     alternates: { canonical: null },
-    openGraph: { url: undefined },
   };
 
   if (!validateCountryCode(destination)) {
