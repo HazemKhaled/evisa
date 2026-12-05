@@ -79,4 +79,21 @@ describe("Visa detail page", () => {
       alternates: { canonical: null },
     });
   });
+
+  it("generateMetadata returns noindex when destination lookup throws", async () => {
+    mockGetDestinationDetails.mockRejectedValue(new Error("db down"));
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+
+    expect(metadata).toMatchObject({
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
+  });
 });
