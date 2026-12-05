@@ -1,4 +1,11 @@
-import { generateVisaServiceJsonLd } from "../json-ld";
+import {
+  generateDestinationJsonLd,
+  generateVisaServiceJsonLd,
+} from "../json-ld";
+
+jest.mock("../consts", () => ({
+  env: { baseUrl: "https://gettravelvisa.com" },
+}));
 
 describe("generateVisaServiceJsonLd", () => {
   const service = {
@@ -84,5 +91,98 @@ describe("generateVisaServiceJsonLd", () => {
         priceCurrency: "JPY",
       })
     );
+  });
+});
+
+describe("generateDestinationJsonLd verified offers", () => {
+  const destination = {
+    code: "JP",
+    name: "Japan",
+    localizedName: "Japan",
+    heroImage: null,
+    about: null,
+    continent: "Asia",
+    region: null,
+    totalVisaTypes: 2,
+    hasVisaFreeEntry: false,
+    hasVisaOnArrival: false,
+    visaTypes: [
+      {
+        id: 1,
+        type: "tourist",
+        name: "Tourist Visa",
+        duration: 90,
+        fee: 15000,
+        currency: "JPY",
+        processingTime: 5,
+        isFree: false,
+        sourceUrl: "https://www.mofa.go.jp/visa",
+        lastVerifiedAt: "2026-12-01T00:00:00.000Z",
+        requiresInterview: false,
+        isMultiEntry: false,
+        documents: null,
+        requirements: ["Valid passport"],
+      },
+      {
+        id: 2,
+        type: "business",
+        name: "Business Visa",
+        duration: 30,
+        fee: 0,
+        currency: "JPY",
+        processingTime: 14,
+        isFree: false,
+        sourceUrl: null,
+        lastVerifiedAt: null,
+        requiresInterview: false,
+        isMultiEntry: false,
+        documents: null,
+        requirements: null,
+      },
+    ],
+  };
+
+  it("emits Offer catalog only for verified visa types", () => {
+    const result = generateDestinationJsonLd(destination as never, "en");
+    const services = (result["@graph"] as Record<string, unknown>[]).filter(
+      node => node["@type"] === "Service"
+    );
+
+    expect(services).toHaveLength(2);
+    expect(services[0]).toHaveProperty("hasOfferCatalog");
+    expect(services[1]).not.toHaveProperty("hasOfferCatalog");
+    expect(services[0].additionalProperty).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Processing Time",
+          value: "P5D",
+        }),
+      ])
+    );
+    expect(services[1]).not.toHaveProperty("additionalProperty");
+  });
+
+  it("emits free Offer for verified isFree visas", () => {
+    const freeDestination = {
+      ...destination,
+      visaTypes: [
+        {
+          ...destination.visaTypes[0],
+          fee: 0,
+          isFree: true,
+        },
+      ],
+    };
+
+    const result = generateDestinationJsonLd(freeDestination as never, "en");
+    const service = (result["@graph"] as Record<string, unknown>[]).find(
+      node => node["@type"] === "Service"
+    ) as {
+      hasOfferCatalog: {
+        itemListElement: { price: string }[];
+      };
+    };
+
+    expect(service.hasOfferCatalog.itemListElement[0].price).toBe("0");
   });
 });
