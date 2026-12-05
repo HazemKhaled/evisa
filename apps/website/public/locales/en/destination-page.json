@@ -52,6 +52,8 @@
     "lastUpdated": "Last updated",
     "checkEligibility": "Check Eligibility",
     "applyNow": "Apply Now",
+    "notYetVerified": "Not yet verified",
+    "checkOfficialSource": "Check the official source",
     "free": "Free",
     "visaType": "{{type}} visa"
   },

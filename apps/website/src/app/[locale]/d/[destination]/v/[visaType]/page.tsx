@@ -21,6 +21,11 @@ import {
 import { getVisaTypesByDestination } from "@/lib/services/visa-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 import { translateWithFallback } from "@/lib/utils/humanize-key";
+import {
+  formatVisaDaysLabel,
+  formatVisaFeeLabel,
+  visaVerifiedFromRecord,
+} from "@/lib/utils/visa-display";
 import { getCountryFlagEmoji, toVisaSlug } from "@/lib/utils/visa-type-utils";
 
 export const revalidate = 86400; // Revalidate every 24 hours
@@ -105,6 +110,7 @@ export async function generateMetadata({
       locale
     );
 
+    const verified = visaVerifiedFromRecord(visa);
     const title = tDestination("visaDetailPage.meta.title", {
       visaName: visa.name,
       destinationName: destinationData.localizedName,
@@ -112,8 +118,8 @@ export async function generateMetadata({
     const description = tDestination("visaDetailPage.meta.description", {
       visaName: visa.name,
       destinationName: destinationData.localizedName,
-      processingTime: visa.processingTime,
-      fee: visa.fee,
+      processingTime: verified ? (visa.processingTime ?? "") : "",
+      fee: verified ? (visa.fee ?? "") : "",
       currency: visa.currency,
     });
 
@@ -121,6 +127,9 @@ export async function generateMetadata({
       title,
       description,
       alternates,
+      robots: verified
+        ? { index: true, follow: true }
+        : { index: false, follow: true },
       openGraph: {
         title,
         description,
@@ -227,6 +236,14 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
 
   const baseUrl = env.baseUrl;
   const visaUrl = `${baseUrl}/${locale}/d/${destination}/v/${canonicalVisaSlug}`;
+  const verified = visaVerifiedFromRecord(visa);
+  const feeLabel = formatVisaFeeLabel(visa, tCommon);
+  const processingLabel = formatVisaDaysLabel(
+    visa.processingTime,
+    verified,
+    tCommon
+  );
+  const durationLabel = formatVisaDaysLabel(visa.duration, verified, tCommon);
   const visaServiceJsonLd = generateVisaServiceJsonLd({
     name: visa.name,
     description:
@@ -246,6 +263,8 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
     currency: visa.currency,
     processingDays: visa.processingTime,
     durationDays: visa.duration,
+    verified,
+    isFree: visa.isFree,
     image: destinationData.heroImage ?? undefined,
     localizedProcessingLabel: tJsonLd("destination.processingTime"),
   });
@@ -312,7 +331,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                 {tCommon("labels.fee")}
               </p>
               <p className="mt-2 text-2xl font-bold text-gray-900">
-                {visa.fee} {visa.currency}
+                {feeLabel}
               </p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-white p-6">
@@ -320,10 +339,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                 {tCommon("labels.processingTime")}
               </p>
               <p className="mt-2 text-2xl font-bold text-gray-900">
-                {visa.processingTime}{" "}
-                {visa.processingTime === 1
-                  ? tCommon("labels.day")
-                  : tCommon("labels.days")}
+                {processingLabel}
               </p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-white p-6">
@@ -331,10 +347,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                 {tCommon("labels.duration")}
               </p>
               <p className="mt-2 text-2xl font-bold text-gray-900">
-                {visa.duration}{" "}
-                {visa.duration === 1
-                  ? tCommon("labels.day")
-                  : tCommon("labels.days")}
+                {durationLabel}
               </p>
             </div>
             {visa.maxStay && (

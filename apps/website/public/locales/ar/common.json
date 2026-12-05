@@ -55,6 +55,8 @@
     "documentsRequired": "الوثائق المطلوبة",
     "day": "يوم",
     "days": "أيام",
+    "notYetVerified": "لم يتم التحقق بعد",
+    "checkOfficialSource": "تحقق من المصدر الرسمي",
     "free": "مجاني",
     "entryType": "نوع الدخول",
     "multiple": "متعدد",

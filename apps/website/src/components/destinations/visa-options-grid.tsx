@@ -108,31 +108,31 @@ export async function VisaOptionsGrid({
           </div>
         </div>
 
-        {visaRequirements && (
-          <>
-            <div className="bg-card rounded-lg border p-4 text-center">
-              <div className="text-2xl font-bold text-green-600">
-                {visaRequirements.processingTimeRange.min}-
-                {visaRequirements.processingTimeRange.max}
-              </div>
-              <div className="text-muted-foreground text-sm">
-                {t("processingDays")}
-              </div>
+        {visaRequirements?.processingTimeRange && (
+          <div className="bg-card rounded-lg border p-4 text-center">
+            <div className="text-2xl font-bold text-green-600">
+              {visaRequirements.processingTimeRange.min}-
+              {visaRequirements.processingTimeRange.max}
             </div>
+            <div className="text-muted-foreground text-sm">
+              {t("processingDays")}
+            </div>
+          </div>
+        )}
 
-            <div className="bg-card rounded-lg border p-4 text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {visaRequirements.feeRange.min === visaRequirements.feeRange.max
-                  ? `${visaRequirements.feeRange.min}`
-                  : `${visaRequirements.feeRange.min}-${visaRequirements.feeRange.max}`}
-              </div>
-              <div className="text-muted-foreground text-sm">
-                {t("feeRange", {
-                  currency: visaRequirements.feeRange.currency,
-                })}
-              </div>
+        {visaRequirements?.feeRange && (
+          <div className="bg-card rounded-lg border p-4 text-center">
+            <div className="text-2xl font-bold text-blue-600">
+              {visaRequirements.feeRange.min === visaRequirements.feeRange.max
+                ? `${visaRequirements.feeRange.min}`
+                : `${visaRequirements.feeRange.min}-${visaRequirements.feeRange.max}`}
             </div>
-          </>
+            <div className="text-muted-foreground text-sm">
+              {t("feeRange", {
+                currency: visaRequirements.feeRange.currency,
+              })}
+            </div>
+          </div>
         )}
 
         <div className="bg-card rounded-lg border p-4 text-center">
