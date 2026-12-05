@@ -1,6 +1,10 @@
 import * as dbConnection from "@repo/database";
 
-import { getBlogPostBySlug } from "../blog-service";
+import {
+  getBlogPostBySlug,
+  getLocalesWithDestinationBlogPosts,
+  getPublishedLocalesForBlogSlug,
+} from "../blog-service";
 
 jest.mock("@repo/database");
 
@@ -115,6 +119,59 @@ describe("Blog Service DB error contract", () => {
         title: "Japan vs South Korea",
       });
       expect(result).not.toBeNull();
+    });
+  });
+
+  describe("getPublishedLocalesForBlogSlug", () => {
+    it("returns locales for a published slug", async () => {
+      const mockQuery = createMockQuery([{ locale: "es" }, { locale: "en" }]);
+      const mockDb = {
+        select: jest.fn().mockReturnValue(mockQuery),
+      };
+      mockDbConnection.getDb.mockReturnValue(
+        mockDb as unknown as ReturnType<typeof mockDbConnection.getDb>
+      );
+
+      await expect(
+        getPublishedLocalesForBlogSlug("visa-usa-turista")
+      ).resolves.toEqual(["es", "en"]);
+    });
+
+    it("rejects when the database throws", async () => {
+      mockDbConnection.getDb.mockImplementation(() => {
+        throw new Error("Database connection failed");
+      });
+
+      await expect(
+        getPublishedLocalesForBlogSlug("visa-usa-turista")
+      ).rejects.toThrow("Database connection failed");
+    });
+  });
+
+  describe("getLocalesWithDestinationBlogPosts", () => {
+    it("returns locales with posts for a destination", async () => {
+      const mockQuery = createMockQuery([{ locale: "fr" }, { locale: "de" }]);
+      const mockDb = {
+        selectDistinct: jest.fn().mockReturnValue(mockQuery),
+      };
+      mockDbConnection.getDb.mockReturnValue(
+        mockDb as unknown as ReturnType<typeof mockDbConnection.getDb>
+      );
+
+      await expect(getLocalesWithDestinationBlogPosts("FR")).resolves.toEqual([
+        "fr",
+        "de",
+      ]);
+    });
+
+    it("rejects when the database throws", async () => {
+      mockDbConnection.getDb.mockImplementation(() => {
+        throw new Error("Database connection failed");
+      });
+
+      await expect(getLocalesWithDestinationBlogPosts("FR")).rejects.toThrow(
+        "Database connection failed"
+      );
     });
   });
 });
