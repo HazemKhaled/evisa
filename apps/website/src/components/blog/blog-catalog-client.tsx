@@ -65,6 +65,7 @@ export interface BlogCatalogProps {
   posts: BlogPostData[];
   baseUrl: string;
   routeDestination?: string;
+  destinationLabel?: string;
   routeTag?: string;
   postsPerPage?: number;
   translations: BlogCatalogTranslations;
@@ -120,6 +121,7 @@ function generatePageNumbers(
 function buildBlogBreadcrumbs(
   search: string | undefined,
   destination: string | undefined,
+  destinationLabel: string | undefined,
   tag: string | undefined,
   locale: string,
   baseUrl: string,
@@ -151,7 +153,7 @@ function buildBlogBreadcrumbs(
         url: `${baseUrl}/${locale}/d`,
       },
       {
-        decodedLabel: destination,
+        decodedLabel: destinationLabel ?? destination,
         url: `${baseUrl}/${locale}/d/${encodeURIComponent(destination)}`,
       },
       { decodedLabel: translations.breadcrumbBlog, url: canonicalBlogUrl },
@@ -183,6 +185,7 @@ export function BlogCatalogView({
   posts,
   baseUrl,
   routeDestination,
+  destinationLabel,
   routeTag,
   postsPerPage = 9,
   translations,
@@ -194,6 +197,7 @@ export function BlogCatalogView({
   const search = searchParam?.trim() ? searchParam.trim() : undefined;
   const tag = tagParam || routeTag;
   const destination = destinationParam || routeDestination;
+  const displayDestination = destinationLabel || destination;
 
   const parsedPage = parseInt(pageParam, 10);
   const requestedPage =
@@ -237,11 +241,11 @@ export function BlogCatalogView({
   } else if (destination) {
     pageTitle = translations.destinationTitleTemplate.replace(
       "__DESTINATION__",
-      destination
+      displayDestination ?? destination
     );
     pageSubtitle = translations.destinationSubtitleTemplate.replace(
       "__DESTINATION__",
-      destination
+      displayDestination ?? destination
     );
   }
 
@@ -258,6 +262,7 @@ export function BlogCatalogView({
   const breadcrumbModel = buildBlogBreadcrumbs(
     search,
     destination,
+    displayDestination,
     tag,
     locale,
     baseUrl,

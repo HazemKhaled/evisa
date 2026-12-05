@@ -52,6 +52,7 @@ async function fetchRoutePosts(
 
 function buildRouteBreadcrumbs(
   destination: string | undefined,
+  destinationLabel: string | undefined,
   tag: string | undefined,
   locale: string,
   baseUrl: string,
@@ -66,7 +67,7 @@ function buildRouteBreadcrumbs(
         url: `${baseUrl}/${locale}/d`,
       },
       {
-        decodedLabel: destination,
+        decodedLabel: destinationLabel ?? destination,
         url: `${baseUrl}/${locale}/d/${encodeURIComponent(destination)}`,
       },
       { decodedLabel: tNav("breadcrumb.blog"), url: canonicalBlogUrl },
@@ -93,15 +94,18 @@ function buildRouteBreadcrumbs(
 export interface BlogCatalogServerProps {
   locale: string;
   destination?: string;
+  destinationLabel?: string;
   tag?: string;
 }
 
 export async function BlogCatalogServer({
   locale,
   destination: routeDestination,
+  destinationLabel,
   tag: routeTag,
 }: BlogCatalogServerProps) {
   const decodedRouteTag = routeTag ? decodedOrOriginalTag(routeTag) : undefined;
+  const displayDestination = destinationLabel ?? routeDestination;
 
   const [{ t }, { t: tNav }, posts] = await Promise.all([
     getTranslation(locale, "blog"),
@@ -126,9 +130,11 @@ export async function BlogCatalogServer({
   if (decodedRouteTag) {
     pageTitle = t("tag.title", { tag: decodedRouteTag });
     pageSubtitle = t("tag.subtitle", { tag: decodedRouteTag });
-  } else if (routeDestination) {
-    pageTitle = t("destination.title", { destination: routeDestination });
-    pageSubtitle = t("destination.subtitle", { destination: routeDestination });
+  } else if (displayDestination) {
+    pageTitle = t("destination.title", { destination: displayDestination });
+    pageSubtitle = t("destination.subtitle", {
+      destination: displayDestination,
+    });
   }
 
   const jsonLdPosts = catalogPosts.slice(0, postsPerPage);
@@ -159,6 +165,7 @@ export async function BlogCatalogServer({
 
   const breadcrumbModel = buildRouteBreadcrumbs(
     routeDestination,
+    displayDestination,
     decodedRouteTag,
     locale,
     baseUrl,
@@ -184,10 +191,10 @@ export async function BlogCatalogServer({
     tagTitleTemplate: t("tag.title", { tag: "__TAG__" }),
     tagSubtitleTemplate: t("tag.subtitle", { tag: "__TAG__" }),
     destinationTitleTemplate: t("destination.title", {
-      destination: "__DESTINATION__",
+      destination: displayDestination ?? "__DESTINATION__",
     }),
     destinationSubtitleTemplate: t("destination.subtitle", {
-      destination: "__DESTINATION__",
+      destination: displayDestination ?? "__DESTINATION__",
     }),
     breadcrumbHome: tNav("breadcrumb.home"),
     breadcrumbBlog: tNav("breadcrumb.blog"),
@@ -215,6 +222,7 @@ export async function BlogCatalogServer({
               posts={catalogPosts}
               baseUrl={baseUrl}
               routeDestination={routeDestination}
+              destinationLabel={destinationLabel}
               routeTag={decodedRouteTag}
               postsPerPage={postsPerPage}
               translations={catalogTranslations}
@@ -226,6 +234,7 @@ export async function BlogCatalogServer({
             posts={catalogPosts}
             baseUrl={baseUrl}
             routeDestination={routeDestination}
+            destinationLabel={destinationLabel}
             routeTag={decodedRouteTag}
             postsPerPage={postsPerPage}
             translations={catalogTranslations}
