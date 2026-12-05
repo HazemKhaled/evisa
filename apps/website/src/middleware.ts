@@ -44,13 +44,21 @@ export function middleware(request: NextRequest) {
   // Check if there is any supported locale in the pathname
   const pathname = request.nextUrl.pathname;
 
-  // Skip if it's a static file, API route, or well-known metadata
+  // Skip if it's a static file, API route, or well-known metadata.
+  // Keep every real App Router / public root asset here so the root-dot
+  // 404 below never shadows sitemap-index.xml, icons, etc.
   const knownRootStaticFiles = new Set([
     "/openapi.json",
     "/llms.txt",
     "/llms-full.txt",
     "/auth.md",
     "/ads.txt",
+    "/sitemap-index.xml",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/favicon.ico",
+    "/icon.svg",
+    "/apple-icon.png",
   ]);
   if (
     pathname.startsWith("/_next") ||
@@ -200,6 +208,6 @@ export function middleware(request: NextRequest) {
 export const config = {
   // Matcher ignoring `/_next/`, `/api/`, and static files
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|ads.txt).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|sitemap-index.xml|ads.txt).*)",
   ],
 };
