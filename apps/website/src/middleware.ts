@@ -51,14 +51,20 @@ export function middleware(request: NextRequest) {
       for (const lang of languages) {
         if (acceptLanguage.toLowerCase().includes(lang.toLowerCase())) {
           return NextResponse.redirect(
-            new URL(`/${lang}${pathname === "/" ? "" : pathname}`, request.url)
+            new URL(`/${lang}${pathname === "/" ? "" : pathname}`, request.url),
+            307
           );
         }
       }
     }
 
+    // Permanent only for bare `/` with no cookie / Accept-Language signal
+    const status =
+      pathname === "/" && !localeCookie && locale === fallbackLng ? 308 : 307;
+
     return NextResponse.redirect(
-      new URL(`/${locale}${pathname === "/" ? "" : pathname}`, request.url)
+      new URL(`/${locale}${pathname === "/" ? "" : pathname}`, request.url),
+      status
     );
   }
 

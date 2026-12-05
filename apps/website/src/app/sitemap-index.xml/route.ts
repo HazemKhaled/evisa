@@ -1,5 +1,6 @@
 import { languages } from "@/app/i18n/settings";
 import { env } from "@/lib/consts";
+import { SITEMAP_CONTENT_TYPE } from "@/lib/sitemap/xml";
 
 export const revalidate = 86400; // Revalidate every day
 
@@ -21,6 +22,6 @@ ${sitemaps.map(url => `  <sitemap>\n    <loc>${url}</loc>\n  </sitemap>`).join("
 </sitemapindex>`;
 
   return new Response(xml, {
-    headers: { "Content-Type": "application/xml" },
+    headers: { "Content-Type": SITEMAP_CONTENT_TYPE },
   });
 }
