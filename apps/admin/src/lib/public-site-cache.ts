@@ -28,7 +28,7 @@ const PUBLIC_SITE_DESTINATION_TAGS = [
 ];
 
 /** Present on every entry `apps/website/src/lib/services/visa-service.ts` caches. */
-const PUBLIC_SITE_VISA_TAGS = ["visas"];
+const PUBLIC_SITE_VISA_TAGS = ["visas", "sitemap-visas"];
 
 const PUBLIC_SITE_BLOG_ROUTES = [
   "/[locale]",
@@ -49,6 +49,7 @@ const PUBLIC_SITE_VISA_ROUTES = [
   "/[locale]",
   "/[locale]/d/[destination]",
   "/[locale]/d/[destination]/v/[visaType]",
+  "/[locale]/d/sitemap.xml",
 ];
 
 /**

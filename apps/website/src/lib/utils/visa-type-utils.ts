@@ -214,8 +214,11 @@ const FAST_PROCESSING_THRESHOLD_DAYS = 7;
  * @param processingTimeDays - Processing time in days
  * @returns true if processing time is less than 7 days
  */
-export function isFastProcessing(processingTimeDays: number): boolean {
+export function isFastProcessing(
+  processingTimeDays: number | null | undefined
+): boolean {
   return (
+    typeof processingTimeDays === "number" &&
     processingTimeDays > 0 &&
     processingTimeDays < FAST_PROCESSING_THRESHOLD_DAYS
   );

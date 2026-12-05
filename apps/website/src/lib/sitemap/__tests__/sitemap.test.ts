@@ -151,6 +151,7 @@ describe("sitemap builders", () => {
         "AGO",
         "xx",
       ]);
+      // Loader already filters to verified visas; builder only emits what it receives.
       mockGetActiveVisaTypesForSitemap.mockResolvedValue([
         { destinationCode: "SA", type: "tourist" },
         { destinationCode: "bad", type: "tourist" },
@@ -187,6 +188,18 @@ describe("sitemap builders", () => {
       expect(locs.filter(loc => loc.includes("/d/AGO"))).toEqual([]);
       expect(locs.filter(loc => loc.includes("/d/xx"))).toEqual([]);
       expect(locs.filter(loc => loc.includes("/d/bad"))).toEqual([]);
+    });
+
+    it("omits visa URLs when the verified-visa loader returns none", async () => {
+      mockGetDestinationsForSitemap.mockResolvedValue(["US"]);
+      mockGetActiveVisaTypesForSitemap.mockResolvedValue([]);
+      mockGetBlogPostsForSitemap.mockResolvedValue([]);
+
+      const entries = await buildDestinationSitemapEntries("en");
+      const locs = entries.map(entry => entry.loc);
+
+      expect(locs).toContain(`${mockBaseUrl}/en/d/US`);
+      expect(locs.filter(loc => loc.includes("/v/"))).toEqual([]);
     });
 
     it("propagates DB errors instead of returning an empty sitemap", async () => {

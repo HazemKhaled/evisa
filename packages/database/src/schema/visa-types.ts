@@ -21,11 +21,14 @@ export const visaTypes = pgTable(
       .references(() => countries.code)
       .notNull(),
     type: text("type").notNull(), // e.g., "tourist", "business", "transit", "student"
-    duration: integer("duration").notNull(), // Duration in days
+    duration: integer("duration"), // Duration in days; null = unknown
     maxStay: integer("max_stay"), // Maximum stay duration in days
-    processingTime: integer("processing_time").notNull(), // Processing time in days
-    fee: real("fee").notNull(), // Fee in USD
+    processingTime: integer("processing_time"), // Processing time in days; null = unknown
+    fee: real("fee"), // Fee amount; null = unknown (never treat 0 as free without isFree)
     currency: text("currency").default("USD").notNull(),
+    isFree: boolean("is_free").default(false).notNull(), // Explicit free flag; requires sourceUrl to display as Free
+    sourceUrl: text("source_url"), // Official source for fee/requirements verification
+    lastVerifiedAt: timestamp("last_verified_at"),
     requiresInterview: boolean("requires_interview").default(false).notNull(),
     isMultiEntry: boolean("is_multi_entry").default(false).notNull(),
     requirements: json("requirements").$type<string[]>(), // JSON array of requirement strings

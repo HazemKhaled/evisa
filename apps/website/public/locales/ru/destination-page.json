@@ -57,6 +57,8 @@
     "lastUpdated": "Обновлено",
     "checkEligibility": "Проверить право",
     "applyNow": "Подать заявку",
+    "notYetVerified": "Ещё не проверено",
+    "checkOfficialSource": "Проверьте официальный источник",
     "free": "Бесплатно",
     "visaType": "{{type}} виза"
   },
