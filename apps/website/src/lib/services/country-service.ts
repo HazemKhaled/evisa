@@ -19,6 +19,8 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
+
 /**
  * Input validation and sanitization utilities
  */
@@ -952,7 +954,7 @@ export async function getDestinationDetails(
           vt => ({
             id: vt.id,
             type: vt.type,
-            name: vt.name || vt.type,
+            name: vt.name || formatVisaTypeLabel(vt.type),
             duration: vt.duration,
             fee: vt.fee,
             currency: vt.currency,

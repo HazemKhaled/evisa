@@ -17,6 +17,8 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
+
 /**
  * Service for visa-related database operations
  * Provides testable, reusable database query abstractions
@@ -525,7 +527,7 @@ export async function getRandomVisaTypes(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
@@ -615,7 +617,7 @@ export async function getVisaTypesByDestination(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
@@ -706,7 +708,7 @@ export async function getAllVisaTypes(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
@@ -801,7 +803,7 @@ export async function getVisaTypeById(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,

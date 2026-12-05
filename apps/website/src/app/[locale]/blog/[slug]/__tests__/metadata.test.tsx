@@ -47,7 +47,7 @@ describe("Blog slug generateMetadata", () => {
       params: Promise.resolve({ locale: "en", slug: "missing" }),
     });
     expect(metadata).toMatchObject({
-      title: "blog.meta.post_not_found",
+      title: "meta.post_not_found",
       robots: { index: false, follow: false },
       alternates: { canonical: null },
     });

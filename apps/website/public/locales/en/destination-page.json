@@ -51,7 +51,8 @@
     "interviewDescription": "An in-person or virtual interview may be required as part of the application process.",
     "lastUpdated": "Last updated",
     "checkEligibility": "Check Eligibility",
-    "free": "Free"
+    "free": "Free",
+    "visaType": "{{type}} visa"
   },
   "documents": {
     "title": "Required Documents",
@@ -76,7 +77,15 @@
     "photolink": "Passport Photo Service",
     "financialprooflink": "Financial Documentation Service",
     "affiliatedisclosure": "This is an affiliate link. We may earn a commission if you use these services.",
-    "affiliatedisclosureshort": "Affiliate link disclosure"
+    "affiliatedisclosureshort": "Affiliate link disclosure",
+    "passport_copy": "Passport Copy",
+    "photos": "Passport Photos",
+    "flight_booking": "Flight Booking",
+    "hotel_reservation": "Hotel Reservation",
+    "invitation_letter": "Invitation Letter",
+    "company_registration": "Company Registration",
+    "bank_statement": "Bank Statement",
+    "insurance": "Travel Insurance"
   },
   "visaFree": {
     "title": "Visa-Free & Visa on Arrival",
@@ -118,5 +127,15 @@
   },
   "aria": {
     "breadcrumb": "Destination page breadcrumb navigation"
+  },
+  "visaTypes": {
+    "tourist": "Tourist",
+    "business": "Business",
+    "student": "Student",
+    "work": "Work",
+    "transit": "Transit",
+    "residence": "Residence",
+    "medical": "Medical",
+    "other": "Other"
   }
 }

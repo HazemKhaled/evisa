@@ -8,6 +8,7 @@ import type {
   VisaTypeInfo,
 } from "@/lib/services/country-service";
 import { getAffiliatePartnersForVisaType } from "@/lib/services/visa-service";
+import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
 import {
   getCountryFlagEmoji,
   getVisaCategoryConfig,
@@ -29,11 +30,19 @@ export async function VisaTypeDetailCard({
   locale,
   className,
 }: VisaTypeDetailCardProps) {
-  const { t } = await getTranslation(locale, "destination-page", {
-    keyPrefix: "visaCard",
-  });
+  const [{ t }, { t: tPage }] = await Promise.all([
+    getTranslation(locale, "destination-page", {
+      keyPrefix: "visaCard",
+    }),
+    getTranslation(locale, "destination-page"),
+  ]);
   const flagEmoji = getCountryFlagEmoji(destination.code);
   const config = getVisaCategoryConfig(visaType.type);
+  const typeLabel = translateWithFallback(
+    tPage,
+    `visaTypes.${visaType.type}`,
+    humanizeKey(visaType.type)
+  );
 
   // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
   let affiliatePartners: Awaited<
@@ -72,13 +81,13 @@ export async function VisaTypeDetailCard({
             variant="secondary"
             className={cn("bg-primary/10 text-primary", config.badgeBgClass)}
           >
-            {t("visaType", { type: visaType.type })}
+            {t("visaType", { type: typeLabel })}
           </Badge>
         </div>
 
         {/* Visa Type Badge */}
         <div className="inline-flex items-center gap-2">
-          <Badge variant="secondary">{visaType.type}</Badge>
+          <Badge variant="secondary">{typeLabel}</Badge>
           {visaType.requiresInterview && (
             <Badge
               variant="destructive"
