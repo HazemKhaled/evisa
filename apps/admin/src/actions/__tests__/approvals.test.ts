@@ -185,7 +185,22 @@ describe("approvals actions require human session", () => {
     );
   });
 
+  it("getPendingApprovals returns empty without auth", async () => {
+    requireAdminAuth.mockResolvedValue({
+      success: false,
+      error: "Unauthorized",
+    });
+    await expect(getPendingApprovals()).resolves.toEqual({
+      drafts: [],
+      revisions: [],
+    });
+  });
+
   it("getPendingApprovals returns drafts and revisions", async () => {
+    requireAdminAuth.mockResolvedValue({
+      success: true,
+      userId: "user_1",
+    });
     let n = 0;
     (chain as { then: unknown }).then = (
       onfulfilled?: ((v: unknown) => unknown) | null

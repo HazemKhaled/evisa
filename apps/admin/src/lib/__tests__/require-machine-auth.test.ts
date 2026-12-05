@@ -49,6 +49,34 @@ describe("requireMachineAuth", () => {
     const result = await requireMachineAuth();
     expect(result).toEqual({ success: true, machineId: "mch_abc" });
   });
+
+  it("rejects machines outside MCP_ALLOWED_MACHINE_IDS when set", async () => {
+    const prev = process.env.MCP_ALLOWED_MACHINE_IDS;
+    process.env.MCP_ALLOWED_MACHINE_IDS = "mch_publisher";
+    auth.mockResolvedValue({
+      isAuthenticated: true,
+      tokenType: "m2m_token",
+      machineId: "mch_other",
+      subject: "mch_other",
+    });
+
+    await expect(requireMachineAuth()).resolves.toMatchObject({
+      success: false,
+    });
+
+    auth.mockResolvedValue({
+      isAuthenticated: true,
+      tokenType: "m2m_token",
+      machineId: "mch_publisher",
+      subject: "mch_publisher",
+    });
+    await expect(requireMachineAuth()).resolves.toEqual({
+      success: true,
+      machineId: "mch_publisher",
+    });
+
+    process.env.MCP_ALLOWED_MACHINE_IDS = prev;
+  });
 });
 
 describe("requireAdminAuth", () => {

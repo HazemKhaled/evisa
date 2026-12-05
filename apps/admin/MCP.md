@@ -110,4 +110,5 @@ curl -sS -X POST https://admin.gettravelvisa.com/api/mcp \
 ## Audit & AI
 
 - Each tool call logs `actor` (machine id), tool name, target ids, and result. Tokens are never logged.
-- Workers AI is bound as `AI` on the admin Worker for optional in-Worker LLM work (no external LLM API keys).
+- Optional allowlist: set `MCP_ALLOWED_MACHINE_IDS` (comma-separated Clerk machine ids, e.g. the GTV Publisher) on the admin Worker. When set, other machines are rejected.
+- Workers AI is not bound yet (keeps Cloudflare Preview URLs stable). If a future MCP tool needs LLM/embeddings, add the `AI` binding and use Workers AI only — no external LLM API keys.

@@ -40,6 +40,11 @@ export async function getPendingApprovals(): Promise<{
   drafts: PendingDraftItem[];
   revisions: PendingRevisionItem[];
 }> {
+  const authCheck = await requireAdminAuth();
+  if (!authCheck.success) {
+    return { drafts: [], revisions: [] };
+  }
+
   const db = getDb();
 
   const draftPosts = await db

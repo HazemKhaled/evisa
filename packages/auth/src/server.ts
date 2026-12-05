@@ -85,5 +85,17 @@ export async function requireMachineAuth(): Promise<{
     };
   }
 
+  const allowlist = (process.env.MCP_ALLOWED_MACHINE_IDS ?? "")
+    .split(",")
+    .map(id => id.trim())
+    .filter(Boolean);
+
+  if (allowlist.length > 0 && !allowlist.includes(machineId)) {
+    return {
+      success: false,
+      error: "Unauthorized: Machine is not allowlisted for MCP access",
+    };
+  }
+
   return { success: true, machineId };
 }
