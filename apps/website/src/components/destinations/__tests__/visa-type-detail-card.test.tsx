@@ -37,6 +37,16 @@ const destination = {
   localizedName: "Japan",
 } as never;
 
+function getApplyLink() {
+  const link = screen
+    .getAllByRole("link")
+    .find(candidate => candidate.getAttribute("href")?.includes("/apply?"));
+  if (!link) {
+    throw new Error("expected affiliate Apply link");
+  }
+  return link;
+}
+
 describe("VisaTypeDetailCard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -64,7 +74,7 @@ describe("VisaTypeDetailCard", () => {
 
     render(ui);
 
-    const link = screen.getByRole("link");
+    const link = getApplyLink();
     const href = link.getAttribute("href");
 
     expect(href).toBeTruthy();
@@ -92,7 +102,7 @@ describe("VisaTypeDetailCard", () => {
 
     render(ui);
 
-    const link = screen.getByRole("link");
+    const link = getApplyLink();
     const href = link.getAttribute("href");
 
     expect(href).toContain("https://www.ivisa.com/apply?");
@@ -117,12 +127,33 @@ describe("VisaTypeDetailCard", () => {
 
     render(ui);
 
-    const link = screen.getByRole("link");
+    const link = getApplyLink();
     const href = link.getAttribute("href");
 
     expect(href).toContain("https://veezaportal.com/apply?");
     expect(href).not.toContain("affiliate_id=");
     expect(link).toHaveTextContent("Veeza Portal");
+  });
+
+  it("renders a crawlable visa-detail link for the card", async () => {
+    mockGetAffiliatePartnersForVisaType.mockResolvedValue({
+      primaryPartner: null,
+      fallbackPartners: [],
+    });
+
+    const ui = await VisaTypeDetailCard({
+      visaType,
+      destination,
+      locale: "en",
+    });
+
+    render(ui);
+
+    const detailLinks = screen
+      .getAllByRole("link")
+      .filter(link => link.getAttribute("href") === "/en/d/JP/v/tourist");
+
+    expect(detailLinks.length).toBeGreaterThanOrEqual(1);
   });
 
   it("pushes affiliate_click with destination_card location on click", async () => {
@@ -138,7 +169,7 @@ describe("VisaTypeDetailCard", () => {
     });
 
     render(ui);
-    fireEvent.click(screen.getByRole("link"));
+    fireEvent.click(getApplyLink());
 
     expect(window.dataLayer).toEqual([
       {

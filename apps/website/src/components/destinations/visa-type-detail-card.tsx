@@ -1,6 +1,7 @@
 import { Badge } from "@repo/ui";
 import { cn } from "@repo/utils";
 import { ArrowLeftRight, Calendar, Clock, DollarSign } from "lucide-react";
+import Link from "next/link";
 
 import { getTranslation } from "@/app/i18n";
 import type {
@@ -12,6 +13,7 @@ import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
 import {
   getCountryFlagEmoji,
   getVisaCategoryConfig,
+  toVisaSlug,
 } from "@/lib/utils/visa-type-utils";
 
 import { AffiliatePartnerButton } from "./affiliate-partner-button";
@@ -43,6 +45,7 @@ export async function VisaTypeDetailCard({
     `visaTypes.${visaType.type}`,
     humanizeKey(visaType.type)
   );
+  const visaDetailUrl = `/${locale}/d/${destination.code}/v/${toVisaSlug(visaType.type)}`;
 
   // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
   let affiliatePartners: Awaited<
@@ -72,7 +75,9 @@ export async function VisaTypeDetailCard({
               {flagEmoji}
             </span>
             <h3 className={cn("text-xl font-semibold", config.textClass)}>
-              {visaType.name}
+              <Link href={visaDetailUrl} className="hover:underline">
+                {visaType.name}
+              </Link>
             </h3>
           </div>
 
@@ -207,9 +212,12 @@ export async function VisaTypeDetailCard({
       {/* Card Footer */}
       <div className="bg-muted/20 border-t p-6">
         <div className="flex items-center justify-between">
-          <div className="text-muted-foreground text-xs">
-            {/* Removed synthetic lastUpdated timestamp */}
-          </div>
+          <Link
+            href={visaDetailUrl}
+            className="text-muted-foreground text-xs hover:underline"
+          >
+            {visaType.name}
+          </Link>
 
           <AffiliatePartnerButton
             partnerSlug={affiliatePartners.primaryPartner?.slug ?? "iVisa"}
