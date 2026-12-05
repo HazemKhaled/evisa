@@ -70,11 +70,19 @@ export default async function DestinationsPage({
   const ITEMS_PER_PAGE = 20;
   const ALL_DESTINATIONS_LIMIT = 300;
 
-  const [{ t }, { t: tNav }, { t: tCommon }, paginatedResponse, continents] =
-    await Promise.all([
-      getTranslation(locale, "destinations-list"),
-      getTranslation(locale, "navigation"),
-      getTranslation(locale, "common"),
+  const [{ t }, { t: tNav }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "destinations-list"),
+    getTranslation(locale, "navigation"),
+    getTranslation(locale, "common"),
+  ]);
+
+  let paginatedResponse: Awaited<
+    ReturnType<typeof getDestinationsListWithMetadataPaginated>
+  >;
+  let continents: string[];
+
+  try {
+    [paginatedResponse, continents] = await Promise.all([
       getDestinationsListWithMetadataPaginated(
         locale,
         ALL_DESTINATIONS_LIMIT,
@@ -83,6 +91,25 @@ export default async function DestinationsPage({
       ),
       getDestinationContinents(locale),
     ]);
+  } catch (error) {
+    // CI/OpenNext builds may run without DATABASE_URL. Runtime with a DB
+    // configured must still surface failures as 5xx via error.tsx.
+    if (process.env.DATABASE_URL) {
+      throw error;
+    }
+    console.error(
+      `Destinations list unavailable during build for locale ${locale}:`,
+      error
+    );
+    paginatedResponse = {
+      destinations: [],
+      total: 0,
+      hasMore: false,
+      currentPage: 1,
+      totalPages: 0,
+    };
+    continents = [];
+  }
 
   const { destinations } = paginatedResponse;
   const firstPageDestinations = destinations.slice(0, ITEMS_PER_PAGE);
