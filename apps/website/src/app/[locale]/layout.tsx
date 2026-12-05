@@ -6,6 +6,7 @@ import { cn } from "@repo/utils";
 import type { Metadata, Viewport } from "next";
 import Link from "next/dist/client/link";
 import { Cairo, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 
 import { JsonLd } from "@/components/json-ld";
 import { Footer, Header } from "@/components/layout";
@@ -137,6 +138,12 @@ export default async function LocaleLayout({
             <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
           </>
         )}
+        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
+          <link
+            rel="dns-prefetch"
+            href="https://pagead2.googlesyndication.com"
+          />
+        )}
       </head>
       <body
         className={cn(
@@ -163,6 +170,15 @@ export default async function LocaleLayout({
 
         {process.env.NEXT_PUBLIC_GTM_ID && (
           <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
+        )}
+        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
+          <Script
+            id="adsense-auto-ads"
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT}`}
+            crossOrigin="anonymous"
+            strategy="lazyOnload"
+          />
         )}
       </body>
     </html>

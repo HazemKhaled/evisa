@@ -137,6 +137,31 @@ describe("destination code validation", () => {
   });
 });
 
+describe("root static files vs locale catch-all", () => {
+  it.each([
+    "/sitemap-index.xml",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/llms.txt",
+    "/openapi.json",
+    "/ads.txt",
+  ])("passes %s through without locale redirect or 404", path => {
+    const response = middleware(request(path));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it.each(["/foo.txt", "/app-ads.txt", "/unknown.txt"])(
+    "returns HTTP 404 for unknown root file %s",
+    path => {
+      const response = middleware(request(path));
+      expect(response.status).toBe(404);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("content-type")).toMatch(/text\/plain/);
+    }
+  );
+});
+
 describe("catalog pagination redirects", () => {
   it("308-redirects /en/blog?page=2 to /en/blog/page/2", () => {
     const response = middleware(request("/en/blog?page=2"));
