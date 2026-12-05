@@ -1,9 +1,17 @@
 import { clerkMiddleware, createRouteMatcher } from "@repo/auth/server";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { shouldSkipSessionProtect } from "@/lib/mcp/middleware-paths";
+import {
+  isPreviewClerkBypassEnabled,
+  missingClerkSecretMode,
+  shouldSkipSessionProtect,
+} from "@/lib/mcp/middleware-paths";
 
-export { shouldSkipSessionProtect };
+export {
+  isPreviewClerkBypassEnabled,
+  missingClerkSecretMode,
+  shouldSkipSessionProtect,
+};
 
 const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
@@ -22,9 +30,9 @@ const clerkHandler = clerkMiddleware(async (auth, request) => {
 });
 
 /**
- * Cloudflare Previews do not inherit production secrets. When Clerk is not
- * configured, fall through so the Worker does not 500 before a page can render
- * (MCP/health are already excluded from the matcher).
+ * Missing CLERK_SECRET_KEY fails closed (503) unless
+ * ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW is explicitly set (Workers Preview only).
+ * MCP/health stay matcher-excluded either way.
  */
 export default function middleware(
   request: NextRequest,
@@ -34,8 +42,15 @@ export default function middleware(
     return NextResponse.next();
   }
 
-  if (!process.env.CLERK_SECRET_KEY) {
-    return NextResponse.next();
+  if (!process.env.CLERK_SECRET_KEY?.trim()) {
+    if (missingClerkSecretMode() === "bypass") {
+      return NextResponse.next();
+    }
+
+    return new NextResponse("Service Unavailable: Clerk is not configured", {
+      status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   }
 
   return (clerkHandler as (req: NextRequest, evt: unknown) => unknown)(

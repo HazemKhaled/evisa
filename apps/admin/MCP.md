@@ -137,7 +137,9 @@ npx wrangler preview base-config secret put DATABASE_URL
 # plus NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY as a Preview Base var if not already inlined at build
 ```
 
-`GET /api/mcp` is excluded from Clerk middleware so the health check works even when Preview secrets are missing.
+Missing `CLERK_SECRET_KEY` **fails closed (503)** unless `ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW=true` (set only under `wrangler.jsonc` → `previews.vars`). Production must never set that flag.
+
+`GET /api/mcp` and `GET /api/health` are excluded from Clerk middleware. `/api/health` returns `{ status: "ok" }` only (no secret presence flags).
 
 ## Audit & AI
 
