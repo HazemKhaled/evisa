@@ -9,24 +9,12 @@ interface RouteParams {
 }
 
 export async function GET(_request: Request, { params }: RouteParams) {
-  try {
-    const { locale } = await params;
+  const { locale } = await params;
 
-    if (!languages.includes(locale)) {
-      return new Response("Not Found", { status: 404 });
-    }
-
-    const entries = await buildBlogSitemapEntries(locale);
-    return xmlResponse(sitemapEntriesToXml(entries));
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? `${error.name}: ${error.message}\n${error.stack ?? ""}`
-        : String(error);
-    console.error("[sitemap blog]", error);
-    return new Response(message, {
-      status: 500,
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
+  if (!languages.includes(locale)) {
+    return new Response("Not Found", { status: 404 });
   }
+
+  const entries = await buildBlogSitemapEntries(locale);
+  return xmlResponse(sitemapEntriesToXml(entries));
 }
