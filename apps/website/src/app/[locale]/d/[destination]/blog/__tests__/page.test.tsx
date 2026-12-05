@@ -213,6 +213,21 @@ describe("DestinationBlog page", () => {
     expect(saMetadata.robots).toBeUndefined();
   });
 
+  it("falls back to Intl country name when localizedName is the ISO code", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "SA",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    expect(metadata.title).toBe("destination.title:Saudi Arabia");
+    expect(metadata.description).toBe("destination.subtitle:Saudi Arabia");
+  });
+
   it("returns noindex metadata without /en canonical for invalid destinations", async () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ locale: "en", destination: "japan" }),

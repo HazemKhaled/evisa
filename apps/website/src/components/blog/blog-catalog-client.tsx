@@ -197,7 +197,12 @@ export function BlogCatalogView({
   const search = searchParam?.trim() ? searchParam.trim() : undefined;
   const tag = tagParam || routeTag;
   const destination = destinationParam || routeDestination;
-  const displayDestination = destinationLabel || destination;
+  // Only use the route's localized label when the effective destination is
+  // still the route destination (ignore mismatched ?destination= overrides).
+  const displayDestination =
+    destinationLabel && destination === routeDestination
+      ? destinationLabel
+      : destination;
 
   const parsedPage = parseInt(pageParam, 10);
   const requestedPage =
