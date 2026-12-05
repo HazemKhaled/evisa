@@ -112,14 +112,15 @@ describe("admin MCP API route", () => {
         (t: { name: string }) => t.name
       );
       expect(names).toEqual([...MCP_TOOL_NAMES]);
-      expect(names).toContain("publish_post");
-      expect(names).toContain("unpublish_post");
-      expect(names).toContain("propose_change_to_country");
-      expect(names).toContain("publish_visa_revision");
-      expect(names).not.toContain("delete");
+      expect(names).toContain("create_country");
+      expect(names).toContain("update_visa_type");
+      expect(names).toContain("create_eligibility");
+      expect(names).toContain("publish_blog_post");
+      expect(names).toContain("unpublish_blog_post");
+      expect(names).toContain("create_tag");
       expect(names).not.toContain("delete_blog_post");
-      expect(names).not.toContain("create_country");
-      expect(names).not.toContain("delete_visa_type");
+      expect(names).not.toContain("propose_change_to_country");
+      expect(names).not.toContain("approve");
     });
   });
 
@@ -131,10 +132,10 @@ describe("admin MCP API route", () => {
       });
     });
 
-    it("rejects unknown tools including publish/delete", async () => {
+    it("rejects unknown tools including delete", async () => {
       callMcpTool.mockResolvedValue({
         ok: false,
-        error: "Tool 'publish_blog_post' not found",
+        error: "Tool 'delete_blog_post' not found",
       });
 
       const request = new NextRequest("http://localhost/api/mcp", {
@@ -143,7 +144,7 @@ describe("admin MCP API route", () => {
           jsonrpc: "2.0",
           method: "tools/call",
           id: 3,
-          params: { name: "publish_blog_post", arguments: {} },
+          params: { name: "delete_blog_post", arguments: {} },
         }),
       });
 
@@ -255,7 +256,7 @@ describe("JSON-RPC methods", () => {
         method: "tools/call",
         id: 12,
         params: {
-          name: "create_blog_draft",
+          name: "create_blog_post",
           arguments: { slug: "x" },
         },
       }),

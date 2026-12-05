@@ -29,20 +29,6 @@
       "when": 1758320800000,
       "tag": "0003_countries_pk_migration",
       "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1764940000000,
-      "tag": "0004_blog_post_pending_revisions",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1764941000000,
-      "tag": "0005_country_visa_pending_revisions",
-      "breakpoints": true
     }
   ]
 }
