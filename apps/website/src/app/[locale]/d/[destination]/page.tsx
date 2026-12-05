@@ -130,12 +130,19 @@ export async function generateMetadata({
   // Read passport code from URL param or sticky cookie
   const passportCode = await resolvePassportCode();
 
-  // Fetch destination data (passportCode accepted as optional arg)
-  const destinationData = await getDestinationDetails(
-    destination,
-    locale,
-    passportCode
-  );
+  let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
+  try {
+    destinationData = await getDestinationDetails(
+      destination,
+      locale,
+      passportCode
+    );
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      return notFoundMetadata;
+    }
+    throw error;
+  }
 
   if (!destinationData) {
     return notFoundMetadata;
@@ -266,26 +273,37 @@ export default async function DestinationPage({
     notFound();
   }
 
-  // Parallel fetch: destination data, visa requirements, and translations
+  let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
+  try {
+    destinationData = await getDestinationDetails(destination, locale);
+  } catch (error) {
+    // Previews/CI omit DATABASE_URL; cannot confirm existence, so return a real
+    // miss (404) rather than a soft error shell. Production has DATABASE_URL and
+    // must surface transient DB failures as 5xx.
+    if (!process.env.DATABASE_URL) {
+      notFound();
+    }
+    throw error;
+  }
+
+  if (!destinationData) {
+    notFound();
+  }
+
+  // Parallel fetch: visa requirements, translations, related posts
   const [
-    destinationData,
     visaRequirements,
     { t },
     { t: tNav },
     { t: tJsonLd },
     relatedBlogPosts,
   ] = await Promise.all([
-    getDestinationDetails(destination, locale),
-    getVisaRequirements(destination, locale),
+    getVisaRequirements(destination, locale).catch(() => null),
     getTranslation(locale, "destination-page"),
     getTranslation(locale, "navigation"),
     getTranslation(locale, "jsonld"),
     getBlogPostsByDestination(destination, locale, 3).catch(() => []),
   ]);
-
-  if (!destinationData) {
-    notFound();
-  }
 
   // Resolve passport code for hero badge (separate from cookie logic above since metadata runs first)
   const passportCode = await resolvePassportCode();

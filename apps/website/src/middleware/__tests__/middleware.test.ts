@@ -58,3 +58,23 @@ describe("locale middleware redirects", () => {
     );
   });
 });
+
+describe("destination code validation", () => {
+  it("rejects non-ISO2 destination segments with HTTP 404", () => {
+    const response = middleware(request("/en/d/japan"));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("allows ISO2 destination segments through", () => {
+    const response = middleware(request("/en/d/ZZ"));
+    expect(response.status).not.toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("allows ISO2 destination visa paths through", () => {
+    const response = middleware(request("/en/d/SA/v/tourist"));
+    expect(response.status).not.toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+});
