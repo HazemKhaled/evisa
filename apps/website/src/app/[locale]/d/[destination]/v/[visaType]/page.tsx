@@ -16,9 +16,11 @@ import {
 import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
+  validateCountryCode,
 } from "@/lib/services/country-service";
 import { getVisaTypesByDestination } from "@/lib/services/visa-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
+import { translateWithFallback } from "@/lib/utils/humanize-key";
 import { getCountryFlagEmoji, toVisaSlug } from "@/lib/utils/visa-type-utils";
 
 export const revalidate = 86400; // Revalidate every 24 hours
@@ -35,28 +37,34 @@ interface VisaDetailParams {
 
 // Pre-build popular destination visas at build time
 export async function generateStaticParams(): Promise<VisaDetailParams[]> {
-  const popularDestinations = await getDestinationsListWithMetadata(
-    "en",
-    20,
-    "popular"
-  );
+  try {
+    const popularDestinations = await getDestinationsListWithMetadata(
+      "en",
+      20,
+      "popular"
+    );
 
-  const destinationVisaPairs = await Promise.all(
-    popularDestinations.map(async destination => ({
-      destinationCode: destination.code,
-      visas: await getVisaTypesByDestination(destination.code, "en"),
-    }))
-  );
-
-  return destinationVisaPairs.flatMap(({ destinationCode, visas }) =>
-    visas.flatMap(visa =>
-      languages.map(locale => ({
-        locale,
-        destination: destinationCode,
-        visaType: toVisaSlug(visa.type),
+    const destinationVisaPairs = await Promise.all(
+      popularDestinations.map(async destination => ({
+        destinationCode: destination.code,
+        visas: await getVisaTypesByDestination(destination.code, "en"),
       }))
-    )
-  );
+    );
+
+    return destinationVisaPairs.flatMap(({ destinationCode, visas }) =>
+      visas.flatMap(visa =>
+        languages.map(locale => ({
+          locale,
+          destination: destinationCode,
+          visaType: toVisaSlug(visa.type),
+        }))
+      )
+    );
+  } catch (error) {
+    // Build/CI may run without DATABASE_URL; skip SSG params and ISR on demand.
+    console.error("Error generating static params for visa pages:", error);
+    return [];
+  }
 }
 
 export async function generateMetadata({
@@ -65,87 +73,137 @@ export async function generateMetadata({
   const { locale, destination, visaType } = await params;
   const visaTypeSlug = toVisaSlug(visaType);
 
-  const [destinationData, { t: tDestination }] = await Promise.all([
-    getDestinationDetails(destination, locale),
-    getTranslation(locale, "destination-page"),
-  ]);
-  if (!destinationData) {
-    return { title: tDestination("visaDetailPage.meta.notFound") };
-  }
-
-  const visas = await getVisaTypesByDestination(destination, locale);
-  const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
-
-  if (!visa) {
-    return { title: tDestination("visaDetailPage.meta.notFound") };
-  }
-
-  const canonicalVisaSlug = toVisaSlug(visa.type);
-
-  const alternates = generateAlternatesMetadata(
-    env.baseUrl,
-    `d/${destination}/v/${canonicalVisaSlug}`,
-    locale
-  );
-
-  const title = tDestination("visaDetailPage.meta.title", {
-    visaName: visa.name,
-    destinationName: destinationData.localizedName,
-  });
-  const description = tDestination("visaDetailPage.meta.description", {
-    visaName: visa.name,
-    destinationName: destinationData.localizedName,
-    processingTime: visa.processingTime,
-    fee: visa.fee,
-    currency: visa.currency,
-  });
-
-  return {
-    title,
-    description,
-    alternates,
-    openGraph: {
-      title,
-      description,
-      url: alternates.canonical,
-      type: "website",
-      images: [
-        {
-          url: destinationData.heroImage ?? `${env.baseUrl}/icon.svg`,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: destinationData.heroImage
-        ? [destinationData.heroImage]
-        : [`${env.baseUrl}/icon.svg`],
-    },
+  const { t: tDestination } = await getTranslation(locale, "destination-page");
+  const notFoundMetadata: Metadata = {
+    title: tDestination("visaDetailPage.meta.notFound"),
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
   };
+
+  if (!validateCountryCode(destination)) {
+    return notFoundMetadata;
+  }
+
+  try {
+    const destinationData = await getDestinationDetails(destination, locale);
+    if (!destinationData) {
+      return notFoundMetadata;
+    }
+
+    const visas = await getVisaTypesByDestination(destination, locale);
+    const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
+
+    if (!visa) {
+      return notFoundMetadata;
+    }
+
+    const canonicalVisaSlug = toVisaSlug(visa.type);
+
+    const alternates = generateAlternatesMetadata(
+      env.baseUrl,
+      `d/${destination}/v/${canonicalVisaSlug}`,
+      locale
+    );
+
+    const title = tDestination("visaDetailPage.meta.title", {
+      visaName: visa.name,
+      destinationName: destinationData.localizedName,
+    });
+    const description = tDestination("visaDetailPage.meta.description", {
+      visaName: visa.name,
+      destinationName: destinationData.localizedName,
+      processingTime: visa.processingTime,
+      fee: visa.fee,
+      currency: visa.currency,
+    });
+
+    return {
+      title,
+      description,
+      alternates,
+      openGraph: {
+        title,
+        description,
+        url: alternates.canonical,
+        type: "website",
+        images: [
+          {
+            url: destinationData.heroImage ?? `${env.baseUrl}/icon.svg`,
+            width: 1200,
+            height: 630,
+            alt: title,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: destinationData.heroImage
+          ? [destinationData.heroImage]
+          : [`${env.baseUrl}/icon.svg`],
+      },
+    };
+  } catch (error) {
+    // Keep miss metadata (no /en canonical) even if a DB throw races the lookup.
+    console.error(
+      `Visa metadata lookup failed for ${destination}/${visaTypeSlug}:`,
+      error
+    );
+    return notFoundMetadata;
+  }
 }
 
 export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   const { locale, destination, visaType } = await params;
   const visaTypeSlug = toVisaSlug(visaType);
 
-  const [destinationData, { t: tCommon }, { t: tDestination }, { t: tJsonLd }] =
-    await Promise.all([
-      getDestinationDetails(destination, locale),
-      getTranslation(locale, "common"),
-      getTranslation(locale, "destination-page"),
-      getTranslation(locale, "jsonld"),
-    ]);
+  if (!validateCountryCode(destination)) {
+    notFound();
+  }
+
+  let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
+  let tCommon: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tDestination: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tNav: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tDocs: Awaited<ReturnType<typeof getTranslation>>["t"];
+  let tJsonLd: Awaited<ReturnType<typeof getTranslation>>["t"];
+  try {
+    const [details, common, destinationPage, navigation, documents, jsonld] =
+      await Promise.all([
+        getDestinationDetails(destination, locale),
+        getTranslation(locale, "common"),
+        getTranslation(locale, "destination-page"),
+        getTranslation(locale, "navigation"),
+        getTranslation(locale, "destination-page", { keyPrefix: "documents" }),
+        getTranslation(locale, "jsonld"),
+      ]);
+    destinationData = details;
+    tCommon = common.t;
+    tDestination = destinationPage.t;
+    tNav = navigation.t;
+    tDocs = documents.t;
+    tJsonLd = jsonld.t;
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      notFound();
+    }
+    throw error;
+  }
 
   if (!destinationData) {
     notFound();
   }
 
-  const visas = await getVisaTypesByDestination(destination, locale);
+  let visas: Awaited<ReturnType<typeof getVisaTypesByDestination>>;
+  try {
+    visas = await getVisaTypesByDestination(destination, locale);
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      notFound();
+    }
+    throw error;
+  }
   const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
 
   if (!visa) {
@@ -155,8 +213,8 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   const canonicalVisaSlug = toVisaSlug(visa.type);
 
   const breadcrumbs = [
-    { label: tCommon("navigation.home"), href: `/${locale}` },
-    { label: tCommon("navigation.destinations"), href: `/${locale}/d` },
+    { label: tNav("header.home"), href: `/${locale}` },
+    { label: tNav("header.destinations"), href: `/${locale}/d` },
     {
       label: destinationData.localizedName,
       href: `/${locale}/d/${destination}`,
@@ -194,9 +252,9 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
 
   const breadcrumbJsonLd = generateBreadcrumbListJsonLd(
     generateBreadcrumbData([
-      { name: tCommon("navigation.home"), url: `${baseUrl}/${locale}` },
+      { name: tNav("header.home"), url: `${baseUrl}/${locale}` },
       {
-        name: tCommon("navigation.destinations"),
+        name: tNav("header.destinations"),
         url: `${baseUrl}/${locale}/d`,
       },
       {
@@ -358,7 +416,9 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                         📄
                       </span>
                     </span>
-                    <span className="text-gray-700">{doc}</span>
+                    <span className="text-gray-700">
+                      {translateWithFallback(tDocs, doc)}
+                    </span>
                   </li>
                 ))}
               </ul>

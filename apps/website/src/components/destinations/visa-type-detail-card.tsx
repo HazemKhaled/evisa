@@ -1,6 +1,7 @@
-import { Badge, Button } from "@repo/ui";
+import { Badge } from "@repo/ui";
 import { cn } from "@repo/utils";
 import { ArrowLeftRight, Calendar, Clock, DollarSign } from "lucide-react";
+import Link from "next/link";
 
 import { getTranslation } from "@/app/i18n";
 import type {
@@ -8,9 +9,11 @@ import type {
   VisaTypeInfo,
 } from "@/lib/services/country-service";
 import { getAffiliatePartnersForVisaType } from "@/lib/services/visa-service";
+import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
 import {
   getCountryFlagEmoji,
   getVisaCategoryConfig,
+  toVisaSlug,
 } from "@/lib/utils/visa-type-utils";
 
 import { AffiliatePartnerButton } from "./affiliate-partner-button";
@@ -29,14 +32,33 @@ export async function VisaTypeDetailCard({
   locale,
   className,
 }: VisaTypeDetailCardProps) {
-  const { t } = await getTranslation(locale, "destination-page", {
-    keyPrefix: "visaCard",
-  });
+  const [{ t }, { t: tPage }] = await Promise.all([
+    getTranslation(locale, "destination-page", {
+      keyPrefix: "visaCard",
+    }),
+    getTranslation(locale, "destination-page"),
+  ]);
   const flagEmoji = getCountryFlagEmoji(destination.code);
   const config = getVisaCategoryConfig(visaType.type);
+  const typeLabel = translateWithFallback(
+    tPage,
+    `visaTypes.${visaType.type}`,
+    humanizeKey(visaType.type)
+  );
+  const visaDetailUrl = `/${locale}/d/${destination.code}/v/${toVisaSlug(visaType.type)}`;
 
-  // Get affiliate partners for this visa type
-  const affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+  // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
+  let affiliatePartners: Awaited<
+    ReturnType<typeof getAffiliatePartnersForVisaType>
+  > = { primaryPartner: null, fallbackPartners: [] };
+  try {
+    affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+  } catch (error) {
+    console.error(
+      `Failed to load affiliate partners for visa type ${visaType.id}:`,
+      error
+    );
+  }
 
   return (
     <div
@@ -53,7 +75,9 @@ export async function VisaTypeDetailCard({
               {flagEmoji}
             </span>
             <h3 className={cn("text-xl font-semibold", config.textClass)}>
-              {visaType.name}
+              <Link href={visaDetailUrl} className="hover:underline">
+                {visaType.name}
+              </Link>
             </h3>
           </div>
 
@@ -62,13 +86,13 @@ export async function VisaTypeDetailCard({
             variant="secondary"
             className={cn("bg-primary/10 text-primary", config.badgeBgClass)}
           >
-            {t("visaType", { type: visaType.type })}
+            {t("visaType", { type: typeLabel })}
           </Badge>
         </div>
 
         {/* Visa Type Badge */}
         <div className="inline-flex items-center gap-2">
-          <Badge variant="secondary">{visaType.type}</Badge>
+          <Badge variant="secondary">{typeLabel}</Badge>
           {visaType.requiresInterview && (
             <Badge
               variant="destructive"
@@ -188,22 +212,22 @@ export async function VisaTypeDetailCard({
       {/* Card Footer */}
       <div className="bg-muted/20 border-t p-6">
         <div className="flex items-center justify-between">
-          <div className="text-muted-foreground text-xs">
-            {/* Removed synthetic lastUpdated timestamp */}
-          </div>
+          <Link
+            href={visaDetailUrl}
+            className="text-muted-foreground text-xs hover:underline"
+          >
+            {visaType.name}
+          </Link>
 
-          {affiliatePartners.primaryPartner ? (
-            <AffiliatePartnerButton
-              partnerSlug={affiliatePartners.primaryPartner.slug}
-              partnerName={affiliatePartners.primaryPartner.name}
-              destinationCode={destination.code}
-              visaType={visaType.name}
-              size="sm"
-              variant="default"
-            />
-          ) : (
-            <Button type="button">{t("checkEligibility")}</Button>
-          )}
+          <AffiliatePartnerButton
+            partnerSlug={affiliatePartners.primaryPartner?.slug ?? "iVisa"}
+            partnerName={affiliatePartners.primaryPartner?.name ?? "iVisa"}
+            destinationCode={destination.code}
+            locale={locale}
+            visaType={visaType.name}
+            size="sm"
+            variant="default"
+          />
         </div>
       </div>
     </div>

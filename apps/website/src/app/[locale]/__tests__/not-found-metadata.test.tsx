@@ -1,0 +1,26 @@
+import { render, screen } from "@testing-library/react";
+
+import LocaleNotFound, { metadata } from "../not-found";
+
+jest.mock("@/components/errors/error-page", () => ({
+  __esModule: true,
+  default: () => <div data-testid="error-page">not-found</div>,
+}));
+
+describe("locale not-found metadata", () => {
+  it("sets noindex and clears canonical so layout /en is not emitted", () => {
+    expect(metadata).toMatchObject({
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
+  });
+
+  it("does not set openGraph.url (undefined crashes OpenNext metadata merge)", () => {
+    expect(metadata).not.toHaveProperty("openGraph");
+  });
+
+  it("renders the shared error page", () => {
+    render(<LocaleNotFound />);
+    expect(screen.getByTestId("error-page")).toBeInTheDocument();
+  });
+});

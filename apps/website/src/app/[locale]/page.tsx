@@ -77,12 +77,12 @@ export default async function LocalePage({
   const { locale } = await params;
 
   // Parallel fetch: all translations for homepage sections
-  const [{ t: tCommon }, { t: tHero }, { t: tFeatures }, { t }] =
+  const [{ t: tHero }, { t: tFeatures }, { t }, { t: tNav }] =
     await Promise.all([
-      getTranslation(locale, "common"),
       getTranslation(locale, "hero"),
       getTranslation(locale, "features"),
       getTranslation(locale, "pages"),
+      getTranslation(locale, "navigation"),
     ]);
 
   const baseUrl = env.baseUrl;
@@ -103,7 +103,7 @@ export default async function LocalePage({
   const serviceData = generateServiceData(t, organizationData);
   const serviceJsonLd = generateServiceJsonLd(serviceData);
   const breadcrumbJsonLd = generateBreadcrumbListJsonLd(
-    generateBreadcrumbData([{ name: tCommon("navigation.home"), url: pageUrl }])
+    generateBreadcrumbData([{ name: tNav("header.home"), url: pageUrl }])
   );
 
   return (

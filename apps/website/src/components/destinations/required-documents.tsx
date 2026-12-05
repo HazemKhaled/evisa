@@ -2,6 +2,7 @@ import { cn } from "@repo/utils";
 
 import { getTranslation } from "@/app/i18n";
 import type { VisaTypeInfo } from "@/lib/services/country-service";
+import { translateWithFallback } from "@/lib/utils/humanize-key";
 
 interface RequiredDocumentsProps {
   visaType: VisaTypeInfo;
@@ -42,7 +43,7 @@ export async function RequiredDocuments({
         <div className="text-muted-foreground">
           {t("commonRequirements")}:{" "}
           {documents
-            .map(key => t(key))
+            .map(key => translateWithFallback(t, key))
             .slice(0, 3)
             .join(", ")}
           {documents.length > 3 && (
@@ -72,7 +73,7 @@ export async function RequiredDocuments({
             linkKeyMap[documentKey] || "generalDescription";
 
           // Get translated display name for the document
-          const documentDisplay = t(documentKey as keyof typeof t);
+          const documentDisplay = translateWithFallback(t, documentKey);
 
           // Get description for the document
           const documentDescription = getDocumentDescription(documentKey, t);

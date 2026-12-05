@@ -125,7 +125,7 @@ describe("DestinationsPage ISR page", () => {
     expect(screen.queryByText("Country 21")).not.toBeInTheDocument();
   });
 
-  it("renders page 2 destinations when ?page=2 is in searchParams", async () => {
+  it("keeps index HTML on page 1 even if ?page= is present (path pages own pagination)", async () => {
     mockSearchParams = new URLSearchParams("page=2");
 
     const ui = await DestinationsPage({
@@ -134,9 +134,13 @@ describe("DestinationsPage ISR page", () => {
 
     render(ui);
 
-    expect(screen.getByText("Country 21")).toBeInTheDocument();
-    expect(screen.getByText("Country 25")).toBeInTheDocument();
-    expect(screen.queryByText("Japan")).not.toBeInTheDocument();
+    expect(screen.getByText("Japan")).toBeInTheDocument();
+    expect(screen.getByText("Country 20")).toBeInTheDocument();
+    expect(screen.queryByText("Country 21")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "2" })).toHaveAttribute(
+      "href",
+      "/en/d/page/2"
+    );
   });
 
   it("filters destinations client-side when ?search= or ?continent= are present", async () => {

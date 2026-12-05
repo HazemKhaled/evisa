@@ -76,7 +76,7 @@ export async function EnhancedPagination({
   const buildUrl =
     buildPaginationUrl ||
     ((page: number) =>
-      page > 1 ? `/${locale}/d?page=${page}` : `/${locale}/d`);
+      page > 1 ? `/${locale}/d/page/${page}` : `/${locale}/d`);
 
   if (totalPages <= 1) return null;
 

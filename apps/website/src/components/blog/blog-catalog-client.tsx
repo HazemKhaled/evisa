@@ -25,6 +25,7 @@ import {
   filterBlogPostsByTagClient,
   searchBlogPostsClient,
 } from "@/lib/services/blog-service-client";
+import { buildBlogPagePath } from "@/lib/utils/catalog-pagination";
 import { paginateArray } from "@/lib/utils/pagination";
 
 import {
@@ -65,8 +66,11 @@ export interface BlogCatalogProps {
   posts: BlogPostData[];
   baseUrl: string;
   routeDestination?: string;
+  destinationLabel?: string;
   routeTag?: string;
   postsPerPage?: number;
+  /** Server-provided page for path-based ISR routes (/blog/page/N). */
+  pageParam?: string;
   translations: BlogCatalogTranslations;
 }
 
@@ -120,6 +124,7 @@ function generatePageNumbers(
 function buildBlogBreadcrumbs(
   search: string | undefined,
   destination: string | undefined,
+  destinationLabel: string | undefined,
   tag: string | undefined,
   locale: string,
   baseUrl: string,
@@ -151,7 +156,7 @@ function buildBlogBreadcrumbs(
         url: `${baseUrl}/${locale}/d`,
       },
       {
-        decodedLabel: destination,
+        decodedLabel: destinationLabel ?? destination,
         url: `${baseUrl}/${locale}/d/${encodeURIComponent(destination)}`,
       },
       { decodedLabel: translations.breadcrumbBlog, url: canonicalBlogUrl },
@@ -183,6 +188,7 @@ export function BlogCatalogView({
   posts,
   baseUrl,
   routeDestination,
+  destinationLabel,
   routeTag,
   postsPerPage = 9,
   translations,
@@ -194,6 +200,12 @@ export function BlogCatalogView({
   const search = searchParam?.trim() ? searchParam.trim() : undefined;
   const tag = tagParam || routeTag;
   const destination = destinationParam || routeDestination;
+  // Only use the route's localized label when the effective destination is
+  // still the route destination (ignore mismatched ?destination= overrides).
+  const displayDestination =
+    destinationLabel && destination === routeDestination
+      ? destinationLabel
+      : destination;
 
   const parsedPage = parseInt(pageParam, 10);
   const requestedPage =
@@ -237,11 +249,11 @@ export function BlogCatalogView({
   } else if (destination) {
     pageTitle = translations.destinationTitleTemplate.replace(
       "__DESTINATION__",
-      destination
+      displayDestination ?? destination
     );
     pageSubtitle = translations.destinationSubtitleTemplate.replace(
       "__DESTINATION__",
-      destination
+      displayDestination ?? destination
     );
   }
 
@@ -258,6 +270,7 @@ export function BlogCatalogView({
   const breadcrumbModel = buildBlogBreadcrumbs(
     search,
     destination,
+    displayDestination,
     tag,
     locale,
     baseUrl,
@@ -273,7 +286,6 @@ export function BlogCatalogView({
 
   const buildPaginationUrl = (targetPage: number): string => {
     const queryParams = new URLSearchParams();
-    queryParams.set("page", targetPage.toString());
 
     if (tag && !routeTag) {
       queryParams.set("tag", tag);
@@ -285,16 +297,22 @@ export function BlogCatalogView({
       queryParams.set("search", search);
     }
 
-    const queryString = queryParams.toString();
-    const query = queryString ? `?${queryString}` : "";
+    // Tag / destination filtered routes keep ?page= (not path-based in this change).
+    if (tag || destination) {
+      if (targetPage > 1) {
+        queryParams.set("page", targetPage.toString());
+      }
+      const queryString = queryParams.toString();
+      const query = queryString ? `?${queryString}` : "";
+      if (tag) {
+        return `/${locale}/blog/t/${encodeURIComponent(tag)}${query}`;
+      }
+      return `/${locale}/d/${encodeURIComponent(destination ?? "")}/blog${query}`;
+    }
 
-    if (tag) {
-      return `/${locale}/blog/t/${encodeURIComponent(tag)}${query}`;
-    }
-    if (destination) {
-      return `/${locale}/d/${encodeURIComponent(destination)}/blog${query}`;
-    }
-    return `/${locale}/blog${query}`;
+    const path = buildBlogPagePath(locale, targetPage);
+    const queryString = queryParams.toString();
+    return queryString ? `${path}?${queryString}` : path;
   };
 
   const pages = generatePageNumbers(currentPage, totalPages);
@@ -453,7 +471,7 @@ export function BlogCatalogView({
 
 export function BlogCatalogClient(props: BlogCatalogProps) {
   const searchParams = useSearchParams();
-  const pageParam = searchParams.get("page") || "1";
+  const pageParam = props.pageParam ?? searchParams.get("page") ?? "1";
   const tagParam = searchParams.get("tag") || undefined;
   const destinationParam = searchParams.get("destination") || undefined;
   const searchParam = searchParams.get("search") || undefined;
