@@ -138,8 +138,15 @@ describe("destination code validation", () => {
 });
 
 describe("root static files vs locale catch-all", () => {
-  it("passes /ads.txt through without locale redirect", () => {
-    const response = middleware(request("/ads.txt"));
+  it.each([
+    "/sitemap-index.xml",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/llms.txt",
+    "/openapi.json",
+    "/ads.txt",
+  ])("passes %s through without locale redirect or 404", path => {
+    const response = middleware(request(path));
     expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
   });
