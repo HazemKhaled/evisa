@@ -47,7 +47,11 @@ export function middleware(request: NextRequest) {
   );
   if (destinationMatch) {
     const [, locale, destinationCode] = destinationMatch;
-    if (languages.includes(locale) && !/^[A-Z]{2}$/.test(destinationCode)) {
+    if (
+      languages.includes(locale) &&
+      (!/^[A-Z]{2}$/.test(destinationCode) || destinationCode === "ZZ")
+    ) {
+      // ZZ is ISO user-assigned / "Unknown Region" — never a real destination row.
       return new NextResponse("Not Found", {
         status: 404,
         headers: { "content-type": "text/plain; charset=utf-8" },
