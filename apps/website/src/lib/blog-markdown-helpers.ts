@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { normalizeInternalMarkdownHref } from "@/lib/legacy-destination";
+
 /**
  * Link metadata for markdown-rendered anchors.
  */
@@ -162,7 +164,8 @@ export function getHeadingData(
  * @returns Link attributes with internal/external classification and security metadata.
  */
 export function getMarkdownLinkAttributes(
-  href: string
+  href: string,
+  locale?: string
 ): BlogMarkdownLinkAttributes {
   const normalizedHref = href.trim();
 
@@ -182,8 +185,26 @@ export function getMarkdownLinkAttributes(
     isHash || isRootRelative || isDotRelative || isPlainRelative;
 
   if (isInternal) {
+    const hrefForRender =
+      locale && isRootRelative
+        ? normalizeInternalMarkdownHref(normalizedHref, locale)
+        : normalizedHref;
+
+    if (
+      process.env.NODE_ENV === "development" &&
+      locale &&
+      isRootRelative &&
+      hrefForRender === normalizedHref &&
+      (normalizedHref.startsWith("/d/") ||
+        /^\/[a-z]{2}\/d\/[a-z]/.test(normalizedHref))
+    ) {
+      console.warn(
+        `[blog-markdown] unresolved internal destination href: ${normalizedHref}`
+      );
+    }
+
     return {
-      href: normalizedHref,
+      href: hrefForRender,
       isInternal,
     };
   }

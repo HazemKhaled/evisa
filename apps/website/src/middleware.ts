@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { cookieName, fallbackLng, languages } from "@/app/i18n/settings";
+import { resolveLegacyDestinationPath } from "@/lib/legacy-destination";
 
 function localeRedirect(url: URL, status: 307 | 308): NextResponse {
   const response = NextResponse.redirect(url, status);
@@ -9,6 +10,34 @@ function localeRedirect(url: URL, status: 307 | 308): NextResponse {
   response.headers.set("Vary", "Cookie, Accept-Language");
   response.headers.set("Cache-Control", "private, no-cache");
   return response;
+}
+
+function permanentRedirect(url: URL): NextResponse {
+  const response = NextResponse.redirect(url, 308);
+  response.headers.set("Cache-Control", "public, max-age=86400");
+  return response;
+}
+
+function resolveRequestLocale(request: NextRequest): string {
+  const localeCookie = request.cookies.get(cookieName)?.value;
+  if (localeCookie && languages.includes(localeCookie)) {
+    return localeCookie;
+  }
+
+  const acceptLanguage = request.headers.get("accept-language") || "";
+  const candidates = acceptLanguage
+    .split(",")
+    .map(part => part.trim().split(";")[0]?.toLowerCase())
+    .filter((part): part is string => Boolean(part));
+
+  for (const candidate of candidates) {
+    const primary = candidate.split("-")[0] ?? "";
+    if (languages.includes(primary)) {
+      return primary;
+    }
+  }
+
+  return fallbackLng;
 }
 
 export function middleware(request: NextRequest) {
@@ -38,6 +67,19 @@ export function middleware(request: NextRequest) {
     url.pathname = "/api/markdown-negotiation";
     url.searchParams.set("url", pathname + request.nextUrl.search);
     return NextResponse.rewrite(url);
+  }
+
+  // Legacy destination / article paths → permanent redirect to ISO2 or blog.
+  // Runs before the ISO2 404 gate and locale prefixing so one hop is enough.
+  const requestLocale = resolveRequestLocale(request);
+  const legacy = resolveLegacyDestinationPath(pathname, {
+    fallbackLocale: requestLocale,
+    locales: languages,
+  });
+  if (legacy && legacy.pathname !== pathname) {
+    const url = request.nextUrl.clone();
+    url.pathname = legacy.pathname;
+    return permanentRedirect(url);
   }
 
   // Destination codes must be ISO 3166-1 alpha-2. Reject early with a real
