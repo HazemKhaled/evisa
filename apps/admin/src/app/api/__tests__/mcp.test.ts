@@ -1,0 +1,271 @@
+/**
+ * @jest-environment node
+ */
+import { NextRequest } from "next/server";
+
+import { MCP_TOOL_NAMES } from "../../../lib/mcp/tool-defs";
+import { GET, POST } from "../mcp/route";
+
+interface McpTestResponse {
+  status?: string;
+  error?: string | { code: number; message: string };
+  result?: {
+    tools?: { name: string }[];
+  };
+}
+
+const requireMachineAuth = jest.fn();
+const callMcpTool = jest.fn();
+
+jest.mock("@repo/auth/server", () => ({
+  requireMachineAuth: (...args: unknown[]) => requireMachineAuth(...args),
+}));
+
+jest.mock("../../../lib/mcp/tools", () => ({
+  callMcpTool: (...args: unknown[]) => callMcpTool(...args),
+}));
+
+describe("admin MCP API route", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe("GET", () => {
+    it("returns ok without auth", async () => {
+      const response = await GET(new NextRequest("http://localhost/api/mcp"));
+      const body = (await response.json()) as McpTestResponse;
+      expect(response.status).toBe(200);
+      expect(body.status).toBe("ok");
+    });
+
+    it("returns 405 for SSE Accept negotiation", async () => {
+      const response = await GET(
+        new NextRequest("http://localhost/api/mcp", {
+          headers: { Accept: "text/event-stream" },
+        })
+      );
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("POST");
+    });
+  });
+
+  describe("auth", () => {
+    it("returns 401 when M2M token is missing/invalid", async () => {
+      requireMachineAuth.mockResolvedValue({
+        success: false,
+        error: "Unauthorized: Valid Clerk M2M token required",
+      });
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/list",
+          id: 1,
+        }),
+      });
+
+      const response = await POST(request);
+      expect(response.status).toBe(401);
+      const body = (await response.json()) as McpTestResponse;
+      expect(String(body.error)).toMatch(/M2M|Unauthorized/i);
+    });
+
+    it("returns 401 when requireMachineAuth throws (Clerk unavailable)", async () => {
+      requireMachineAuth.mockRejectedValue(
+        new Error("auth() without middleware")
+      );
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/list",
+          id: 1,
+        }),
+      });
+
+      const response = await POST(request);
+      expect(response.status).toBe(401);
+    });
+
+    it("returns 200 for tools/list with a valid M2M token", async () => {
+      requireMachineAuth.mockResolvedValue({
+        success: true,
+        machineId: "mch_test",
+      });
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/list",
+          id: 2,
+        }),
+      });
+
+      const response = await POST(request);
+      const body = (await response.json()) as McpTestResponse;
+
+      expect(response.status).toBe(200);
+      const names = (body.result?.tools ?? []).map(
+        (t: { name: string }) => t.name
+      );
+      expect(names).toEqual([...MCP_TOOL_NAMES]);
+      expect(names).toContain("create_country");
+      expect(names).toContain("update_visa_type");
+      expect(names).toContain("create_eligibility");
+      expect(names).toContain("publish_blog_post");
+      expect(names).toContain("unpublish_blog_post");
+      expect(names).toContain("create_tag");
+      expect(names).not.toContain("delete_blog_post");
+      expect(names).not.toContain("propose_change_to_country");
+      expect(names).not.toContain("approve");
+    });
+  });
+
+  describe("tools/call", () => {
+    beforeEach(() => {
+      requireMachineAuth.mockResolvedValue({
+        success: true,
+        machineId: "mch_test",
+      });
+    });
+
+    it("rejects unknown tools including delete", async () => {
+      callMcpTool.mockResolvedValue({
+        ok: false,
+        error: "Tool 'delete_blog_post' not found",
+      });
+
+      const request = new NextRequest("http://localhost/api/mcp", {
+        method: "POST",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "tools/call",
+          id: 3,
+          params: { name: "delete_blog_post", arguments: {} },
+        }),
+      });
+
+      const response = await POST(request);
+      const body = (await response.json()) as McpTestResponse;
+      expect(typeof body.error === "object" ? body.error.code : undefined).toBe(
+        -32601
+      );
+    });
+  });
+});
+
+describe("JSON-RPC methods", () => {
+  beforeEach(() => {
+    requireMachineAuth.mockResolvedValue({
+      success: true,
+      machineId: "mch_test",
+    });
+  });
+
+  it("handles initialize", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "initialize",
+        id: 10,
+      }),
+    });
+    const response = await POST(request);
+    const body = (await response.json()) as {
+      result?: { serverInfo?: { name: string } };
+    };
+    expect(body.result?.serverInfo?.name).toBe("evisa-admin");
+  });
+
+  it("rejects invalid jsonrpc version", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({ jsonrpc: "1.0", method: "initialize", id: 11 }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects JSON null body as invalid request (not 500)", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: "null",
+      headers: { "Content-Type": "application/json" },
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as {
+      id: unknown;
+      error?: { code: number };
+    };
+    expect(body.error?.code).toBe(-32600);
+    expect(body.id).toBeNull();
+  });
+
+  it("rejects null request id as invalid request", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "initialize",
+        id: null,
+      }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error?: { code: number } };
+    expect(body.error?.code).toBe(-32600);
+  });
+
+  it("returns 202 for notifications (id omitted)", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "notifications/initialized",
+      }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe("");
+  });
+
+  it("rejects invalid JSON", async () => {
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: "{not-json",
+      headers: { "Content-Type": "application/json" },
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+  });
+
+  it("returns tool call content for known tools", async () => {
+    callMcpTool.mockResolvedValue({
+      ok: true,
+      data: { id: 1, isPublished: false },
+    });
+    const request = new NextRequest("http://localhost/api/mcp", {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "tools/call",
+        id: 12,
+        params: {
+          name: "create_blog_post",
+          arguments: { slug: "x" },
+        },
+      }),
+    });
+    const response = await POST(request);
+    const body = (await response.json()) as {
+      result?: { content?: { text: string }[]; isError?: boolean };
+    };
+    expect(body.result?.isError).toBe(false);
+    expect(body.result?.content?.[0]?.text).toContain("isPublished");
+  });
+});
