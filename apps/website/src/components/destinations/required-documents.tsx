@@ -64,7 +64,7 @@ export async function RequiredDocuments({
       <h4 className="text-foreground font-semibold">{t("title")}</h4>
 
       <div className="grid gap-3">
-        {defaultDocuments.map((documentKey: string, index: number) => {
+        {documents.map((documentKey: string, index: number) => {
           // Determine the translation key for the affiliate link based on document key
           const linkKeyMap: Record<string, string> = {
             passport: "passportlink",

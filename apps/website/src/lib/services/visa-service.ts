@@ -212,7 +212,7 @@ export async function checkVisaEligibility(
         if (eligibilityResults.length === 0) {
           // Default to 'required' if no specific eligibility found
           const availableVisaTypes = await getVisaTypesByDestination(
-            destinationCode,
+            normalizedDestination,
             locale
           );
           return {
@@ -254,7 +254,7 @@ export async function checkVisaEligibility(
           primaryEligibility.eligibilityStatus === "eta"
         ) {
           const availableVisaTypes = await getVisaTypesByDestination(
-            destinationCode,
+            normalizedDestination,
             locale
           );
           visaTypesWithEligibility = availableVisaTypes.map(vt => ({
@@ -426,6 +426,14 @@ export async function getVisaRequirements(
         const fees = visaTypesForDestination.map(vt => vt.fee);
         const currency = visaTypesForDestination[0]?.currency || "USD";
 
+        // Handle empty visa types array to avoid Infinity/-Infinity
+        const processingTimeMin =
+          processingTimes.length > 0 ? Math.min(...processingTimes) : 0;
+        const processingTimeMax =
+          processingTimes.length > 0 ? Math.max(...processingTimes) : 0;
+        const feeMin = fees.length > 0 ? Math.min(...fees) : 0;
+        const feeMax = fees.length > 0 ? Math.max(...fees) : 0;
+
         return {
           destinationCode: destination.code,
           destinationName: destination.name || destination.code,
@@ -436,12 +444,12 @@ export async function getVisaRequirements(
           notAllowedCountries,
           generalRequirements: [], // Can be enhanced with actual requirements data
           processingTimeRange: {
-            min: Math.min(...processingTimes) || 0,
-            max: Math.max(...processingTimes) || 0,
+            min: processingTimeMin,
+            max: processingTimeMax,
           },
           feeRange: {
-            min: Math.min(...fees) || 0,
-            max: Math.max(...fees) || 0,
+            min: feeMin,
+            max: feeMax,
             currency,
           },
         };

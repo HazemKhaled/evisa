@@ -241,7 +241,13 @@ export default async function PassportDestinationPage({
       ? eligibilityInfo.visaTypes
       : destinationData.visaTypes;
 
-  const primaryVisaType: VisaTypeInfo = matchingVisaTypes[0] ?? {
+  // For "not_allowed" status, don't use destination-wide fallback visa types
+  const visaTypesForDisplay =
+    eligibilityInfo.eligibilityStatus === "not_allowed"
+      ? []
+      : matchingVisaTypes;
+
+  const primaryVisaType: VisaTypeInfo = visaTypesForDisplay[0] ?? {
     id: 0,
     type: eligibilityInfo.eligibilityStatus,
     name: statusLabel,
@@ -256,7 +262,9 @@ export default async function PassportDestinationPage({
   };
 
   const maxStayDays =
-    eligibilityInfo.maxStayDays ?? matchingVisaTypes[0]?.duration ?? undefined;
+    eligibilityInfo.maxStayDays ??
+    visaTypesForDisplay[0]?.duration ??
+    undefined;
 
   const processingSummary =
     visaRequirements && visaRequirements.processingTimeRange.max > 0
@@ -277,14 +285,18 @@ export default async function PassportDestinationPage({
           ? t("visaCard.free")
           : `${primaryVisaType.fee} ${primaryVisaType.currency}`;
 
-  const primaryAffiliateUrl = getAffiliateCtaUrl({
-    destinationCode,
-    passportCode,
-    eligibilityStatus: eligibilityInfo.eligibilityStatus,
-    visaType: matchingVisaTypes[0]?.name,
-    requiresInterview: matchingVisaTypes[0]?.requiresInterview,
-    locale,
-  });
+  // Gate the hero apply CTA on eligibilityStatus not being "not_allowed"
+  const primaryAffiliateUrl =
+    eligibilityInfo.eligibilityStatus !== "not_allowed"
+      ? getAffiliateCtaUrl({
+          destinationCode,
+          passportCode,
+          eligibilityStatus: eligibilityInfo.eligibilityStatus,
+          visaType: visaTypesForDisplay[0]?.name,
+          requiresInterview: visaTypesForDisplay[0]?.requiresInterview,
+          locale,
+        })
+      : null;
 
   const primaryCtaLabel =
     eligibilityInfo.eligibilityStatus === "visa_free"
@@ -495,29 +507,48 @@ export default async function PassportDestinationPage({
                 </div>
               </div>
 
-              {/* Primary Affiliate CTA */}
-              <div className="flex flex-wrap items-center gap-4">
-                <a
-                  data-testid="passport-primary-affiliate-cta"
-                  href={primaryAffiliateUrl}
-                  target="_blank"
-                  rel="sponsored noopener noreferrer"
-                >
-                  <Button size="lg" variant="default">
-                    {primaryCtaLabel}
-                    <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </a>
+              {/* Primary Affiliate CTA - only render when not "not_allowed" */}
+              {primaryAffiliateUrl && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <a
+                    data-testid="passport-primary-affiliate-cta"
+                    href={primaryAffiliateUrl}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                  >
+                    <Button size="lg" variant="default">
+                      {primaryCtaLabel}
+                      <ExternalLink
+                        className="ms-2 h-4 w-4"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </a>
 
-                <Link
-                  href={`/${locale}/d/${canonicalDest}`}
-                  className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
-                >
-                  {t("passportDestinationPage.hero.viewAllDestinationVisas", {
-                    destination: destinationData.localizedName,
-                  })}
-                </Link>
-              </div>
+                  <Link
+                    href={`/${locale}/d/${canonicalDest}`}
+                    className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
+                  >
+                    {t("passportDestinationPage.hero.viewAllDestinationVisas", {
+                      destination: destinationData.localizedName,
+                    })}
+                  </Link>
+                </div>
+              )}
+
+              {/* For not_allowed, show only the view all destination visas link */}
+              {!primaryAffiliateUrl && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link
+                    href={`/${locale}/d/${canonicalDest}`}
+                    className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
+                  >
+                    {t("passportDestinationPage.hero.viewAllDestinationVisas", {
+                      destination: destinationData.localizedName,
+                    })}
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </section>
