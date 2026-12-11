@@ -4,6 +4,8 @@
 
 import * as Sentry from "@sentry/nextjs";
 
+import { env } from "@/lib/consts/env";
+
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   integrations: [
@@ -19,4 +21,45 @@ Sentry.init({
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
+
+  // Set environment explicitly so preview Workers don't report as "production".
+  // "production" for live Workers, "preview" for preview Workers, "development" locally.
+  environment:
+    env.sentryEnvironment ??
+    (env.NODE_ENV === "development" ? "development" : "production"),
+
+  /**
+   * beforeSend:
+   * 1. Normalise event.request.url to path-only (strip query strings that may
+   *    contain PII such as country codes or search terms).
+   * 2. Tag known test / scanner traffic so it is easy to filter in Sentry UI
+   *    without silently dropping genuine errors.
+   */
+  beforeSend(event) {
+    // 1. Strip query string from the request URL (PII safe).
+    if (event.request?.url) {
+      try {
+        event.request.url = new URL(event.request.url).pathname;
+      } catch {
+        // Relative path — strip query string manually.
+        event.request.url = event.request.url.split("?")[0];
+      }
+    }
+
+    // 2. Tag (do NOT drop) obvious test / scanner traffic.
+    // Genuine errors are still reported; they just carry an extra tag so that
+    // inbound Sentry filters or alert rules can exclude them.
+    const url = event.request?.url ?? event.transaction ?? "";
+    const testPatterns = [
+      "nonexistent-slug",
+      "/v/nonexistent",
+      "/v/ZZ",
+      "/d/ZZ",
+    ];
+    if (testPatterns.some(p => url.includes(p))) {
+      event.tags = { ...event.tags, "test-traffic": "true" };
+    }
+
+    return event;
+  },
 });

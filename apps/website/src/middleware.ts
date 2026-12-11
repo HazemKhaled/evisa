@@ -1,6 +1,8 @@
+import * as Sentry from "@sentry/nextjs";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { cookieName, fallbackLng, languages } from "@/app/i18n/settings";
+import { env } from "@/lib/consts/env";
 import { resolveLegacyDestinationPath } from "@/lib/legacy-destination";
 
 function localeRedirect(url: URL, status: 307 | 308): NextResponse {
@@ -41,6 +43,24 @@ function resolveRequestLocale(request: NextRequest): string {
 }
 
 export function middleware(request: NextRequest) {
+  // Set Sentry environment tag and request context for every request.
+  // This ensures Sentry events carry the correct environment and request details.
+  const sentryEnv =
+    env.sentryEnvironment ??
+    (env.NODE_ENV === "development" ? "development" : "production");
+  Sentry.setTag("environment", sentryEnv);
+
+  // Attach CF-Ray and request method/path as Sentry context for debugging
+  const cfRay = request.headers?.get("cf-ray");
+  if (cfRay) {
+    Sentry.setTag("cf-ray", cfRay);
+  }
+
+  Sentry.setContext("request", {
+    method: request.method,
+    path: request.nextUrl.pathname,
+  });
+
   // Check if there is any supported locale in the pathname
   const pathname = request.nextUrl.pathname;
 

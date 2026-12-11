@@ -4,10 +4,21 @@
 
 import * as Sentry from "@sentry/nextjs";
 
+// Derive environment from hostname since NEXT_PUBLIC_* values are inlined
+// at build time, so the same build can't rely on a wrangler runtime var.
+// Production: gettravelvisa.com / www.gettravelvisa.com
+// Preview: <sha>.workers.dev or any other hostname
+const isPreviewHostname =
+  typeof window !== "undefined" &&
+  window.location.hostname.includes("workers.dev") &&
+  !window.location.hostname.includes("gettravelvisa");
+
+const clientEnvironment = isPreviewHostname ? "preview" : "production";
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 if (dsn) {
-  const isProduction = process.env.NODE_ENV === "production";
+  const isProduction = clientEnvironment === "production";
   const replayEnabled =
     process.env.NEXT_PUBLIC_SENTRY_REPLAY_ENABLED === "true";
   const consoleLogsEnabled =
@@ -34,6 +45,7 @@ if (dsn) {
 
   Sentry.init({
     dsn,
+    environment: clientEnvironment,
     integrations,
     tracesSampleRate: isProduction ? 0.05 : 1,
     enableLogs: !isProduction,
