@@ -111,6 +111,27 @@ describe("legacy destination redirects", () => {
   });
 });
 
+describe("retired blog slug redirects", () => {
+  it.each([
+    ["/en/blog/azerbaijan-visa-free-gcc-citizens-guide", "/en/d/AZ"],
+    ["/blog/azerbaijan-visa-free-gcc-citizens-guide", "/en/d/AZ"],
+    ["/es/blog/azerbaijan-visa-free-gcc-citizens-guide", "/es/d/AZ"],
+    ["/en/blog/schengen-visa-guide", "/en/blog/schengen-visa-requirements"],
+    ["/blog/schengen-visa-guide", "/en/blog/schengen-visa-requirements"],
+  ])("308-redirects %s → %s", (from, to) => {
+    const response = middleware(request(from));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      `https://gettravelvisa.com${to}`
+    );
+  });
+
+  it("does not redirect live blog slugs", () => {
+    const response = middleware(request("/en/blog/schengen-visa-requirements"));
+    expect(response.headers.get("location")).toBeNull();
+  });
+});
+
 describe("destination code validation", () => {
   it("rejects unmapped non-ISO2 destination segments with HTTP 404", () => {
     const response = middleware(request("/en/d/not-a-real-place"));

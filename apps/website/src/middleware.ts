@@ -107,6 +107,26 @@ export function middleware(request: NextRequest) {
     return permanentRedirect(url);
   }
 
+  // Retired blog posts → permanent redirect to the closest live guide.
+  // Matches both /{locale}/blog/{slug} and /blog/{slug}; keeps the request
+  // locale so one hop reaches the target.
+  const blogSlugRedirects: Readonly<Record<string, string>> = {
+    "azerbaijan-visa-free-gcc-citizens-guide": "/d/AZ",
+    "schengen-visa-guide": "/blog/schengen-visa-requirements",
+  };
+  const blogMatch = pathname.match(
+    /^\/(?:([a-z]{2})\/)?blog\/([a-z0-9-]+)\/?$/
+  );
+  if (blogMatch) {
+    const [, blogLocale, blogSlug] = blogMatch;
+    const target = blogSlugRedirects[blogSlug];
+    if (target) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${blogLocale ?? requestLocale}${target}`;
+      return permanentRedirect(url);
+    }
+  }
+
   // Path-based catalog pagination: ?page=N → /page/N (and /page/1 → index).
   const catalogIndexMatch = pathname.match(/^\/([a-z]{2})\/(blog|d)\/?$/);
   if (catalogIndexMatch) {
