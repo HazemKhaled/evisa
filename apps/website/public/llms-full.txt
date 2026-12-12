@@ -1,30 +1,45 @@
 # GetTravelVisa.com Complete Agent Context Bundle
 
-This file provides a consolidated view of the platform services, schema structure, pages, and API definitions to facilitate context windows for AI agents.
+This file provides a consolidated view of the platform services, route structure, and API definitions to facilitate context windows for AI agents.
 
 ---
 
 ## 1. About GetTravelVisa.com
 We simplify international travel by providing comprehensive visa information, eligibility checking, and seamless application assistance services.
 Our key features include:
-- **Comprehensive Visa Catalog:** Destination-driven content to help users understand visa options.
-- **RTL and Multilingual Support:** Designed for responsiveness across English, Spanish, Arabic, Portuguese, Russian, German, French, and Italian.
+- **Comprehensive Visa Catalog:** Destination-driven content to help users understand visa options, fees, processing times, and requirements.
+- **RTL and Multilingual Support:** Full support for English, Spanish, Arabic (RTL), Portuguese, Russian, German, French, and Italian.
+- **Travel Blog:** Destination-specific travel guides and visa tips.
 - **Affiliate Integration:** Connections to visa agency partners.
 
 ---
 
 ## 2. Page Directory & URLs
-- Home: `/`
-- Destination Catalog: `/d/`
-- Destination-specific requirements: `/d/{DESTINATION_COUNTRY}`
-- Visa-specific options: `/d/{DESTINATION_COUNTRY}/v/{VISA_OPTION}`
-- Passport-specific info: `/d/{DESTINATION_COUNTRY}/p/{PASSPORT_COUNTRY}`
-- Travel Blog list: `/d/{DESTINATION_COUNTRY}/a`
-- Travel Blog details: `/d/{DESTINATION_COUNTRY}/a/{ARTICLE_SLUG}`
-- About Us: `/about`
-- Contact Us: `/contact`
-- Terms of Service: `/terms`
-- Privacy Policy: `/privacy`
+
+### Home
+- `/` – English home page
+- `/{locale}` – Localized home (locales: `en`, `es`, `ar`, `pt`, `ru`, `de`, `fr`, `it`)
+
+### Destination Catalog
+- `/{locale}/d` – All destinations with visa requirements
+- `/{locale}/d/page/{n}` – Destination catalog, page n
+
+### Destination Pages (ISO 3166-1 alpha-2 country code)
+- `/{locale}/d/{CC}` – Visa requirements, fees, and options for destination CC
+- `/{locale}/d/{CC}/v/{type}` – Specific visa type details for destination CC
+- `/{locale}/d/{CC}/blog` – Travel guides and blog posts for destination CC
+
+### Travel Blog
+- `/{locale}/blog` – All blog posts
+- `/{locale}/blog/page/{n}` – Blog, page n
+- `/{locale}/blog/t/{tag}` – Blog posts filtered by tag
+- `/{locale}/blog/{slug}` – Individual blog article
+
+### Legal & Info Pages
+- `/{locale}/about` – About GetTravelVisa
+- `/{locale}/contact` – Contact form
+- `/{locale}/privacy` – Privacy policy
+- `/{locale}/terms` – Terms of service
 
 ---
 
@@ -34,8 +49,8 @@ Our key features include:
 Checks requirements between a passport and a destination.
 - **Endpoint:** `GET /api/eligibility`
 - **Query Params:**
-  - `passport` (required): ISO country code
-  - `destination` (required): ISO country code
+  - `passport` (required): ISO 3166-1 alpha-2 country code
+  - `destination` (required): ISO 3166-1 alpha-2 country code
   - `locale` (optional): translation language
 - **Response Format:** JSON
 
