@@ -231,7 +231,11 @@ describe("BlogHome ISR page", () => {
   });
 
   it("DestinationBlog and TagPage render catalog routes with validation", async () => {
-    expect(destinationBlogRevalidate).toBe(86400);
+    // Destination blog is on the availability tier (3600 s) because it can
+    // render a 404 when no posts exist for a destination.
+    expect(destinationBlogRevalidate).toBe(3600);
+    // Tag blog pages are on the content tier (86400 s); they always list posts
+    // by tag and never 404.
     expect(tagBlogRevalidate).toBe(86400);
 
     const destUi = await DestinationBlog({

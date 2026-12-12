@@ -637,3 +637,4 @@ Next 5 posts (published 2025-03-26 through 2025-03-30):
 
 - The live `development` branch also contains one unpublished `test` slug and one partial Spanish-only localized slug `visa-usa-turista`. Do not model new content on either of those rows.
 - The current backlog should be treated as a net-new strategy backlog on top of the existing 33 published posts, not as a full greenfield blog population effort.
+- Rows inserted through raw SQL here (or `packages/database/data-seeds/*.sql`) bypass `invalidatePublicBlog()`; the public site self-heals within its 1-hour availability tier (see `apps/website/src/lib/cache-policy.ts`). Prefer the admin/MCP blog tools, which invalidate immediately.

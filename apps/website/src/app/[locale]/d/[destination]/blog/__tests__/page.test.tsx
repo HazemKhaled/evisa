@@ -120,8 +120,10 @@ describe("DestinationBlog page", () => {
     process.env.DATABASE_URL = originalDatabaseUrl;
   });
 
-  it("exports daily revalidate TTL", () => {
-    expect(revalidate).toBe(86400);
+  it("exports hourly revalidate TTL for availability tier", () => {
+    // Destination blog is on the availability tier (3600 s) because it can
+    // render a 404 when no posts exist for a destination.
+    expect(revalidate).toBe(3600);
   });
 
   it("renders destination blog posts via BlogCatalogServer without awaiting searchParams", async () => {

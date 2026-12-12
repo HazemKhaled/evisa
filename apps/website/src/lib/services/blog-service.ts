@@ -26,6 +26,10 @@ import { unstable_cache } from "next/cache";
 
 import { languages } from "@/app/i18n/settings";
 
+import {
+  BLOG_AVAILABILITY_REVALIDATE_SECONDS,
+  BLOG_CONTENT_REVALIDATE_SECONDS,
+} from "../cache-policy";
 import type {
   BlogFilterOptions,
   BlogPostData,
@@ -167,7 +171,10 @@ export async function getAllBlogPostSlugsLimited(
       }
     },
     ["blog-post-slugs-limited", postsPerLanguage.toString()],
-    { tags: ["blog", "blog-slugs"], revalidate: 86400 }
+    {
+      tags: ["blog", "blog-slugs"],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -218,7 +225,10 @@ export async function getAllBlogPosts(
       }
     },
     ["all-blog-posts", locale, limit?.toString() || "all"],
-    { tags: ["blog", `blog-${locale}`], revalidate: 86400 }
+    {
+      tags: ["blog", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -337,8 +347,12 @@ export async function getBlogPosts(
 }
 
 /**
- * Get blog posts filtered by destination
- * Cached for 24 hours (86400 seconds) with ISR revalidation tag
+ * Get blog posts filtered by destination.
+ *
+ * Availability tier (1 h): an empty result is what `/{locale}/d/{code}/blog`
+ * renders as a cached 404, so this read and that route segment must expire on
+ * the same clock — otherwise the hourly segment regeneration keeps re-reading a
+ * day-old empty list and re-caching the 404.
  */
 export async function getBlogPostsByDestination(
   destination: string,
@@ -388,7 +402,10 @@ export async function getBlogPostsByDestination(
       locale,
       limit?.toString() || "unlimited",
     ],
-    { tags: ["blog", "blog-by-destination", `blog-${locale}`] }
+    {
+      tags: ["blog", "blog-by-destination", `blog-${locale}`],
+      revalidate: BLOG_AVAILABILITY_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -443,7 +460,10 @@ export async function getBlogPostsByTag(
       }
     },
     ["blog-posts-by-tag", tag, locale, limit?.toString() || "unlimited"],
-    { tags: ["blog", "blog-by-tag", `blog-${locale}`] }
+    {
+      tags: ["blog", "blog-by-tag", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -597,7 +617,10 @@ export async function getRelatedBlogPostsOptimized(
       tags.join(","),
       limit?.toString() || "3",
     ],
-    { tags: ["blog", "blog-related", `blog-${locale}`] }
+    {
+      tags: ["blog", "blog-related", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -673,15 +696,23 @@ export async function getRelatedBlogPosts(
       }
     },
     ["related-blog-posts", destination, locale, limit?.toString() || "3"],
-    { tags: ["blog", "blog-related", `blog-${locale}`] }
+    {
+      tags: ["blog", "blog-related", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
 }
 
 /**
- * Get a single blog post by slug
- * Cached for 30 days (2592000 seconds) with ISR revalidation tag
+ * Get a single blog post by slug.
+ *
+ * Cached on the availability tier (1 h): this read is what decides whether
+ * `/{locale}/blog/{slug}` renders an article or a 404, so a cached `null` must
+ * expire as fast as the route segment that turns it into a cached 404. It used
+ * to be 2592000 (30 days) — the stale-negative that kept a live post at 404.
+ * See `apps/website/src/lib/cache-policy.ts`.
  */
 export async function getBlogPostBySlug(
   slug: string,
@@ -729,7 +760,10 @@ export async function getBlogPostBySlug(
       }
     },
     ["blog-post-by-slug", slug, locale],
-    { tags: ["blog", `blog-${locale}`, `blog-${slug}`], revalidate: 2592000 }
+    {
+      tags: ["blog", `blog-${locale}`, `blog-${slug}`],
+      revalidate: BLOG_AVAILABILITY_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -765,7 +799,10 @@ export async function getAllTagsForLocale(locale: string): Promise<string[]> {
       }
     },
     ["all-tags-for-locale", locale],
-    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+    {
+      tags: ["blog", "blog-tags", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -812,7 +849,10 @@ export async function getAllDestinationsForLocale(
       }
     },
     ["all-destinations-for-locale", locale],
-    { tags: ["blog", "blog-destinations", `blog-${locale}`] }
+    {
+      tags: ["blog", "blog-destinations", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -948,7 +988,10 @@ export async function getFeaturedBlogPosts(
       }
     },
     ["featured-blog-posts", locale],
-    { tags: ["blog", "blog-featured", `blog-${locale}`], revalidate: 86400 }
+    {
+      tags: ["blog", "blog-featured", `blog-${locale}`],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -994,7 +1037,10 @@ export async function getPublishedLocalesForBlogSlug(
       }
     },
     ["blog-post-locales-by-slug", slug],
-    { tags: ["blog", `blog-${slug}`], revalidate: 2592000 }
+    {
+      tags: ["blog", `blog-${slug}`],
+      revalidate: BLOG_AVAILABILITY_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -1033,7 +1079,10 @@ export async function getLocalesWithDestinationBlogPosts(
       }
     },
     ["destination-blog-locales", destination],
-    { tags: ["blog", "blog-by-destination"], revalidate: 86400 }
+    {
+      tags: ["blog", "blog-by-destination"],
+      revalidate: BLOG_AVAILABILITY_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();
@@ -1069,7 +1118,10 @@ export async function getAllUniqueTagsAcrossLocales(): Promise<string[]> {
       }
     },
     ["all-unique-tags-across-locales"],
-    { tags: ["blog", "blog-tags-all-locales"], revalidate: 86400 }
+    {
+      tags: ["blog", "blog-tags-all-locales"],
+      revalidate: BLOG_CONTENT_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();

@@ -1,8 +1,12 @@
 import { languages } from "@/app/i18n/settings";
+import { BLOG_AVAILABILITY_REVALIDATE_SECONDS } from "@/lib/cache-policy";
 import { buildBlogSitemapEntries } from "@/lib/sitemap/build-blog-sitemap";
 import { sitemapEntriesToXml, xmlResponse } from "@/lib/sitemap/xml";
 
-export const revalidate = 86400;
+// Sitemaps advertise blog URLs, so they expire on the availability tier: a URL
+// removed from the database must leave the sitemap before a stale 404 page
+// could outlive it (see @/lib/cache-policy).
+export const revalidate = BLOG_AVAILABILITY_REVALIDATE_SECONDS;
 
 interface RouteParams {
   params: Promise<{ locale: string }>;

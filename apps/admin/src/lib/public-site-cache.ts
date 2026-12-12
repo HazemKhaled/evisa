@@ -15,6 +15,15 @@ import { revalidatePath, revalidateTag } from "next/cache";
  * `apps/website/src/lib/services/*`. Route paths are the public site's app
  * routes; passing one of the `[locale]` patterns with the `"page"` type
  * invalidates that route for every locale in a single call.
+ *
+ * Coverage note (HAZ-145): this function is the only out-of-band write path
+ * that reaches the public cache. Database writes made without it — direct SQL
+ * seeding, `packages/database/data-seeds/*.sql`, raw Neon MCP SQL runs —
+ * invalidate nothing. The public site self-heals those writes within its
+ * availability tier (1 h, see `apps/website/src/lib/cache-policy.ts`): blog
+ * detail routes and sitemaps revalidate hourly, listings within 24 h. Do not
+ * count on that window for take-downs; go through the admin/MCP blog tools so
+ * invalidation is immediate.
  */
 
 /** Present on every entry `apps/website/src/lib/services/blog-service.ts` caches. */

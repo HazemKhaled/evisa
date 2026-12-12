@@ -14,6 +14,8 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { BLOG_AVAILABILITY_REVALIDATE_SECONDS } from "../cache-policy";
+
 /** Minimal blog fields needed for sitemap generation (no post body). */
 export interface SitemapBlogPost {
   slug: string;
@@ -88,7 +90,10 @@ export async function getBlogPostsForSitemap(
       }));
     },
     ["sitemap-blog-posts-v2", locale],
-    { tags: ["blog", "sitemap-blog", `blog-${locale}`], revalidate: 86400 }
+    {
+      tags: ["blog", "sitemap-blog", `blog-${locale}`],
+      revalidate: BLOG_AVAILABILITY_REVALIDATE_SECONDS,
+    }
   );
 
   return cachedFn();

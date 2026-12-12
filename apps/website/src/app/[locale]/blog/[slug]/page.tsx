@@ -5,6 +5,7 @@ import { getTranslation } from "@/app/i18n";
 import { BlogPostDetail } from "@/components/blog/blog-post-detail";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { StaticPageLayout } from "@/components/static-page-layout";
+import { BLOG_AVAILABILITY_REVALIDATE_SECONDS } from "@/lib/cache-policy";
 import { env } from "@/lib/consts";
 import {
   generateArticleJsonLd,
@@ -29,7 +30,11 @@ interface BlogPostProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
-export const revalidate = 2592000; // Revalidate every 30 days
+// Route segment on the availability tier (see @/lib/cache-policy): this page
+// can render a 404 for a slug the database has since published, so the cached
+// response must never outlive the 1-hour availability window. This `revalidate`
+// was 2592000 (30 days) and produced the stale-negative 404 of HAZ-145.
+export const revalidate = BLOG_AVAILABILITY_REVALIDATE_SECONDS;
 
 // Generate static params for recent blog posts (10 per language) across all locales
 // Limits SSG prerendering to prevent build time explosion

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
+import { BLOG_AVAILABILITY_REVALIDATE_SECONDS } from "@/lib/cache-policy";
 import { env } from "@/lib/consts";
 import { defaultOpenGraphImages } from "@/lib/seo-metadata";
 import {
@@ -18,7 +19,9 @@ import {
 import { generateAlternatesMetadata } from "@/lib/utils";
 import { resolveDestinationDisplayName } from "@/lib/utils/country-display-name";
 
-export const revalidate = 86400;
+// Availability tier (see @/lib/cache-policy): this route renders a 404 when a
+// destination has no published posts, so it must not outlive that decision.
+export const revalidate = BLOG_AVAILABILITY_REVALIDATE_SECONDS;
 
 interface DestinationBlogProps {
   params: Promise<{ locale: string; destination: string }>;
