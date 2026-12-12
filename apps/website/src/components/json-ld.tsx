@@ -1,5 +1,3 @@
-import Script from "next/script";
-
 interface JsonLdProps {
   data: Record<string, unknown>;
   id?: string;
@@ -11,7 +9,7 @@ interface JsonLdProps {
  */
 export function JsonLd({ data, id = "json-ld" }: JsonLdProps) {
   return (
-    <Script
+    <script
       id={id}
       type="application/ld+json"
       dangerouslySetInnerHTML={{
@@ -40,7 +38,7 @@ export function MultipleJsonLd({ data }: MultipleJsonLdProps) {
   };
 
   return (
-    <Script
+    <script
       id="json-ld-graph"
       type="application/ld+json"
       dangerouslySetInnerHTML={{
