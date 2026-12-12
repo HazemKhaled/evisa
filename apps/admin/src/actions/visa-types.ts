@@ -31,17 +31,26 @@ interface VisaTypeI18nData {
 interface CreateVisaTypeInput {
   destinationCode: string;
   type: string;
-  duration: number;
-  maxStay?: number;
-  processingTime: number;
-  fee: number;
+  duration?: number | null;
+  maxStay?: number | null;
+  processingTime?: number | null;
+  fee?: number | null;
   currency?: string;
+  isFree?: boolean;
+  sourceUrl?: string | null;
+  lastVerifiedAt?: string | null;
   requiresInterview?: boolean;
   isMultiEntry?: boolean;
   requirements?: string[];
   documents?: string[];
   isActive?: boolean;
   i18n: VisaTypeI18nData[];
+}
+
+function parseOptionalTimestamp(value: string | null | undefined): Date | null {
+  if (value == null || value.trim() === "") return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 interface UpdateVisaTypeInput extends CreateVisaTypeInput {
@@ -151,11 +160,14 @@ export async function createVisaType(
     const newVisaType: NewVisaType = {
       destinationCode: input.destinationCode.toUpperCase(),
       type: input.type,
-      duration: input.duration,
+      duration: input.duration ?? null,
       maxStay: input.maxStay ?? null,
-      processingTime: input.processingTime,
-      fee: input.fee,
+      processingTime: input.processingTime ?? null,
+      fee: input.fee ?? null,
       currency: input.currency ?? "USD",
+      isFree: input.isFree ?? false,
+      sourceUrl: input.sourceUrl?.trim() || null,
+      lastVerifiedAt: parseOptionalTimestamp(input.lastVerifiedAt),
       requiresInterview: input.requiresInterview ?? false,
       isMultiEntry: input.isMultiEntry ?? false,
       requirements: input.requirements ?? null,
@@ -207,11 +219,14 @@ export async function updateVisaType(
       .set({
         destinationCode: input.destinationCode.toUpperCase(),
         type: input.type,
-        duration: input.duration,
+        duration: input.duration ?? null,
         maxStay: input.maxStay ?? null,
-        processingTime: input.processingTime,
-        fee: input.fee,
+        processingTime: input.processingTime ?? null,
+        fee: input.fee ?? null,
         currency: input.currency ?? "USD",
+        isFree: input.isFree ?? false,
+        sourceUrl: input.sourceUrl?.trim() || null,
+        lastVerifiedAt: parseOptionalTimestamp(input.lastVerifiedAt),
         requiresInterview: input.requiresInterview ?? false,
         isMultiEntry: input.isMultiEntry ?? false,
         requirements: input.requirements ?? null,

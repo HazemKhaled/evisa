@@ -57,6 +57,8 @@
     "lastUpdated": "Zuletzt aktualisiert",
     "checkEligibility": "Berechtigung prüfen",
     "applyNow": "Jetzt beantragen",
+    "notYetVerified": "Noch nicht verifiziert",
+    "checkOfficialSource": "Offizielle Quelle prüfen",
     "free": "Kostenlos",
     "visaType": "{{type}}-Visum"
   },

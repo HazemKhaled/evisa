@@ -57,6 +57,8 @@
     "lastUpdated": "Última atualização",
     "checkEligibility": "Verificar Elegibilidade",
     "applyNow": "Solicitar agora",
+    "notYetVerified": "Ainda não verificado",
+    "checkOfficialSource": "Consulte a fonte oficial",
     "free": "Grátis",
     "visaType": "Visto {{type}}"
   },

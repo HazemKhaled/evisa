@@ -55,6 +55,8 @@
     "documentsRequired": "Documents Required",
     "day": "day",
     "days": "days",
+    "notYetVerified": "Not yet verified",
+    "checkOfficialSource": "Check the official source",
     "free": "Free",
     "entryType": "Entry Type",
     "multiple": "Multiple",

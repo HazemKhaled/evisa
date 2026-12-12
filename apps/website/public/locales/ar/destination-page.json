@@ -57,6 +57,8 @@
     "lastUpdated": "آخر تحديث",
     "checkEligibility": "تحقق من الأهلية",
     "applyNow": "قدّم الآن",
+    "notYetVerified": "لم يتم التحقق بعد",
+    "checkOfficialSource": "تحقق من المصدر الرسمي",
     "free": "مجاني",
     "visaType": "تأشيرة {{type}}"
   },

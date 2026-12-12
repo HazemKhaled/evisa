@@ -97,7 +97,7 @@ describe("Visa detail page", () => {
     });
   });
 
-  it("generateMetadata returns indexed metadata for a known visa", async () => {
+  it("generateMetadata noindexes unverified visas and indexes verified ones", async () => {
     mockGetDestinationDetails.mockResolvedValue({
       localizedName: "Saudi Arabia",
       heroImage: "https://example.com/sa.jpg",
@@ -109,10 +109,14 @@ describe("Visa detail page", () => {
         processingTime: 3,
         fee: 50,
         currency: "USD",
+        isFree: false,
+        sourceUrl: null,
+        lastVerifiedAt: null,
+        requirements: null,
       },
     ]);
 
-    const metadata = await generateMetadata({
+    const unverified = await generateMetadata({
       params: Promise.resolve({
         locale: "en",
         destination: "SA",
@@ -120,14 +124,37 @@ describe("Visa detail page", () => {
       }),
     });
 
-    expect(metadata).toMatchObject({
+    expect(unverified).toMatchObject({
       title: "visaDetailPage.meta.title",
-      description: "visaDetailPage.meta.description",
+      robots: { index: false, follow: true },
       alternates: {
         canonical: "https://example.com/en/d/SA/v/tourist",
       },
     });
-    expect(metadata.robots).toBeUndefined();
+
+    mockGetVisaTypesByDestination.mockResolvedValue([
+      {
+        type: "tourist",
+        name: "Tourist Visa",
+        processingTime: 3,
+        fee: 50,
+        currency: "USD",
+        isFree: false,
+        sourceUrl: "https://example.gov/visa",
+        lastVerifiedAt: "2026-12-01T00:00:00.000Z",
+        requirements: ["Valid passport"],
+      },
+    ]);
+
+    const verified = await generateMetadata({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+
+    expect(verified.robots).toEqual({ index: true, follow: true });
   });
 
   it("generateMetadata returns noindex when destination is missing", async () => {
