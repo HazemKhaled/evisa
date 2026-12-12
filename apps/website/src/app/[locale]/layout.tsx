@@ -3,10 +3,10 @@ import "../globals.css";
 import { DirectionProvider } from "@repo/ui";
 import { cn } from "@repo/utils";
 import type { Metadata, Viewport } from "next";
-import Link from "next/dist/client/link";
 import { Cairo, Geist_Mono } from "next/font/google";
-import Script from "next/script";
+import Link from "next/link";
 
+import { ConsentGate } from "@/components/consent/consent-gate";
 import { DeferredThirdParties } from "@/components/deferred-third-parties";
 import { JsonLd } from "@/components/json-ld";
 import { Footer, Header } from "@/components/layout";
@@ -165,14 +165,13 @@ export default async function LocaleLayout({
           <WebMcpDeclarative />
         </DirectionProvider>
 
-        {/* AdSense stays in server HTML for crawler/site review (not deferred). */}
+        {/* AdSense is gated by ConsentGate: the script only loads after the visitor
+           gives consent (or is a known non-EEA region). The gate fetches the
+           verdict from /api/consent client-side, keeping the page shell static. */}
         {process.env.NEXT_PUBLIC_ADSENSE_CLIENT && (
-          <Script
-            id="adsense-auto-ads"
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT}`}
-            crossOrigin="anonymous"
-            strategy="lazyOnload"
+          <ConsentGate
+            adsenseClient={process.env.NEXT_PUBLIC_ADSENSE_CLIENT}
+            locale={locale}
           />
         )}
         <DeferredThirdParties gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
