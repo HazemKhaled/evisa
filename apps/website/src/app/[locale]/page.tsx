@@ -6,16 +6,13 @@ import { getLocaleWithRegion } from "@/app/i18n/settings";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { DestinationCard } from "@/components/destinations/destination-card";
 import { VisaTypeCard } from "@/components/destinations/visa-type-card";
-import { MultipleJsonLd } from "@/components/json-ld";
+import { JsonLd } from "@/components/json-ld";
 import { SearchForm } from "@/components/search-form";
 import { env } from "@/lib/consts";
 import {
-  generateBreadcrumbData,
-  generateBreadcrumbListJsonLd,
   generateOrganizationData,
-  generateServiceData,
-  generateServiceJsonLd,
-  generateWebPageJsonLd,
+  generateOrganizationJsonLd,
+  generateWebSiteJsonLd,
 } from "@/lib/json-ld";
 import { getAllBlogPosts } from "@/lib/services/blog-service";
 import {
@@ -77,38 +74,25 @@ export default async function LocalePage({
   const { locale } = await params;
 
   // Parallel fetch: all translations for homepage sections
-  const [{ t: tHero }, { t: tFeatures }, { t }, { t: tNav }] =
-    await Promise.all([
-      getTranslation(locale, "hero"),
-      getTranslation(locale, "features"),
-      getTranslation(locale, "pages"),
-      getTranslation(locale, "navigation"),
-    ]);
+  const [{ t: tHero }, { t: tFeatures }, { t }] = await Promise.all([
+    getTranslation(locale, "hero"),
+    getTranslation(locale, "features"),
+    getTranslation(locale, "pages"),
+  ]);
 
   const baseUrl = env.baseUrl;
-  const pageUrl = `${baseUrl}/${locale}`;
-
-  // Generate JSON-LD for the home page
-  const webpageJsonLd = generateWebPageJsonLd({
-    name: tHero("headline"),
-    description: tHero("subheadline"),
-    url: pageUrl,
-    isPartOf: {
-      name: t("jsonld.website.name"),
-      url: baseUrl,
-    },
-  });
 
   const organizationData = generateOrganizationData(t);
-  const serviceData = generateServiceData(t, organizationData);
-  const serviceJsonLd = generateServiceJsonLd(serviceData);
-  const breadcrumbJsonLd = generateBreadcrumbListJsonLd(
-    generateBreadcrumbData([{ name: tNav("header.home"), url: pageUrl }])
-  );
+  const organizationJsonLd = generateOrganizationJsonLd(organizationData);
+  const websiteJsonLd = generateWebSiteJsonLd({
+    name: t("jsonld.website.name"),
+    url: baseUrl,
+  });
 
   return (
     <>
-      <MultipleJsonLd data={[webpageJsonLd, serviceJsonLd, breadcrumbJsonLd]} />
+      <JsonLd id="json-ld-organization" data={organizationJsonLd} />
+      <JsonLd id="json-ld-website" data={websiteJsonLd} />
       <main
         id="main-content"
         className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100"
