@@ -236,10 +236,12 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
                   <strong>{t("privacy.contact.email")}:</strong>{" "}
                   {t("privacy.contact.emailAddress")}
                 </p>
-                <p className="text-gray-600">
-                  <strong>{t("privacy.contact.address")}:</strong>{" "}
-                  {t("privacy.contact.addressValue")}
-                </p>
+                {t("privacy.contact.addressValue") && (
+                  <p className="text-gray-600">
+                    <strong>{t("privacy.contact.address")}:</strong>{" "}
+                    {t("privacy.contact.addressValue")}
+                  </p>
+                )}
               </div>
             </section>
           </div>

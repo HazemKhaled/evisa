@@ -37,8 +37,8 @@
       "address_label": "Endereço",
       "hours_label": "Horários",
       "email": "hello@gettravelvisa.com",
-      "phone": "+1 (555) 123-4567",
-      "address": "123 Travel Street, Visa City, VC 12345",
+      "phone": "",
+      "address": "",
       "hours": "Segunda - Sexta: 9:00 - 18:00 (UTC)"
     },
     "questions": {
@@ -171,7 +171,7 @@
       "description": "Se você tem alguma pergunta sobre esta Política de Privacidade, entre em contato conosco:",
       "email": "Email",
       "address": "Endereço",
-      "addressValue": "123 Travel Street, Visa City, VC 12345"
+      "addressValue": ""
     }
   },
   "terms": {
@@ -258,7 +258,7 @@
       "description": "Para perguntas sobre estes Termos de Serviço, entre em contato conosco:",
       "email": "Email",
       "address": "Endereço",
-      "addressValue": "123 Travel Street, Visa City, VC 12345"
+      "addressValue": ""
     }
   },
   "jsonld": {
