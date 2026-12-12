@@ -258,10 +258,12 @@ export default async function TermsPage({ params }: TermsPageProps) {
                   <strong>{t("terms.contact.email")}:</strong>{" "}
                   {t("terms.contact.emailAddress")}
                 </p>
-                <p className="text-blue-800">
-                  <strong>{t("terms.contact.address")}:</strong>{" "}
-                  {t("terms.contact.addressValue")}
-                </p>
+                {t("terms.contact.addressValue") && (
+                  <p className="text-blue-800">
+                    <strong>{t("terms.contact.address")}:</strong>{" "}
+                    {t("terms.contact.addressValue")}
+                  </p>
+                )}
               </div>
             </section>
           </div>

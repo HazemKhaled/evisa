@@ -248,36 +248,40 @@ export default async function ContactPage({ params }: ContactPageProps) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
-                      <span className="text-lg text-blue-600">📞</span>
+                  {t("contact.info.phone") && (
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
+                        <span className="text-lg text-blue-600">📞</span>
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">
+                          {t("contact.info.phone_label")}
+                        </p>
+                        <a
+                          href={`tel:${t("contact.info.phone")}`}
+                          className="text-blue-600 hover:text-blue-800"
+                        >
+                          {t("contact.info.phone")}
+                        </a>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-gray-900">
-                        {t("contact.info.phone_label")}
-                      </p>
-                      <a
-                        href={`tel:${t("contact.info.phone")}`}
-                        className="text-blue-600 hover:text-blue-800"
-                      >
-                        {t("contact.info.phone")}
-                      </a>
-                    </div>
-                  </div>
+                  )}
 
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
-                      <span className="text-lg text-blue-600">📍</span>
+                  {t("contact.info.address") && (
+                    <div className="flex items-start gap-3">
+                      <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
+                        <span className="text-lg text-blue-600">📍</span>
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">
+                          {t("contact.info.address_label")}
+                        </p>
+                        <p className="text-gray-600">
+                          {t("contact.info.address")}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-gray-900">
-                        {t("contact.info.address_label")}
-                      </p>
-                      <p className="text-gray-600">
-                        {t("contact.info.address")}
-                      </p>
-                    </div>
-                  </div>
+                  )}
 
                   <div className="flex items-start gap-3">
                     <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
