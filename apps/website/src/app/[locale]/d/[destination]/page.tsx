@@ -14,6 +14,7 @@ import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import { generateFAQItems } from "@/lib/faq-utils";
 import {
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
@@ -373,72 +374,12 @@ export default async function DestinationPage({
   ]);
   const breadcrumbJsonLd = generateBreadcrumbListJsonLd(breadcrumbData);
 
-  // Generate FAQ from real visa record fields
-  const faqItems: { question: string; answer: string }[] = [];
-
-  if (visaRequirements && visaRequirements.visaTypes) {
-    // Collect unique questions from visa record fields
-    const seenQuestions = new Set<string>();
-
-    for (const visa of visaRequirements.visaTypes) {
-      // Fee question
-      if (visa.fee !== null && visa.fee !== undefined && visa.fee > 0) {
-        const question = `What is the fee for a ${visa.type} visa to ${destinationData.localizedName}?`;
-        if (!seenQuestions.has(question)) {
-          seenQuestions.add(question);
-          faqItems.push({
-            question,
-            answer: `The ${visa.type} visa fee is ${visa.fee} ${visa.currency}.`,
-          });
-        }
-      }
-
-      // Processing time question
-      if (
-        visa.processingTime !== null &&
-        visa.processingTime !== undefined &&
-        visa.processingTime > 0
-      ) {
-        const question = `What is the processing time for a ${visa.type} visa to ${destinationData.localizedName}?`;
-        if (!seenQuestions.has(question)) {
-          seenQuestions.add(question);
-          faqItems.push({
-            question,
-            answer: `The processing time for a ${visa.type} visa is ${visa.processingTime} day(s).`,
-          });
-        }
-      }
-
-      // Max stay question
-      if (
-        visa.maxStay !== null &&
-        visa.maxStay !== undefined &&
-        visa.maxStay > 0
-      ) {
-        const question = `What is the maximum stay allowed for a ${visa.type} visa to ${destinationData.localizedName}?`;
-        if (!seenQuestions.has(question)) {
-          seenQuestions.add(question);
-          faqItems.push({
-            question,
-            answer: `The maximum stay for a ${visa.type} visa is ${visa.maxStay} day(s).`,
-          });
-        }
-      }
-
-      // Requirements question
-      if (visa.requirements && visa.requirements.length > 0) {
-        const question = `What are the requirements for a ${visa.type} visa to ${destinationData.localizedName}?`;
-        if (!seenQuestions.has(question)) {
-          seenQuestions.add(question);
-          faqItems.push({
-            question,
-            answer: visa.requirements.join("; "),
-          });
-        }
-      }
-    }
-  }
-
+  // FAQ wording comes from the locale's templates, values from visa records
+  const faqItems = generateFAQItems(
+    t,
+    visaRequirements?.visaTypes,
+    destinationData.localizedName
+  );
   const faqJsonLd = faqItems.length > 0 ? generateFAQJsonLd(faqItems) : null;
 
   const jsonLdBlocks = [jsonLd, breadcrumbJsonLd, faqJsonLd].filter(

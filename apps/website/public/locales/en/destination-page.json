@@ -106,7 +106,25 @@
   },
   "faq": {
     "question": "Do I need a visa to travel to {{destination}}?",
-    "answer": "Information about {{visaType}} visa requirements for {{destination}} is available on this page."
+    "answer": "Information about {{visaType}} visa requirements for {{destination}} is available on this page.",
+    "field": {
+      "fee": {
+        "question": "What is the fee for a {{visaType}} visa to {{destination}}?",
+        "answer": "The fee for a {{visaType}} visa to {{destination}} is {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "What is the processing time for a {{visaType}} visa to {{destination}}?",
+        "answer": "The processing time for a {{visaType}} visa to {{destination}} is {{days}} days."
+      },
+      "maxStay": {
+        "question": "What is the maximum stay allowed with a {{visaType}} visa to {{destination}}?",
+        "answer": "The maximum stay allowed with a {{visaType}} visa to {{destination}} is {{days}} days."
+      },
+      "requirements": {
+        "question": "What are the requirements for a {{visaType}} visa to {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {

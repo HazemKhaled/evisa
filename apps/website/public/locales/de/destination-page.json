@@ -111,7 +111,25 @@
   },
   "faq": {
     "question": "Benötige ich ein Visum, um nach {{destination}} zu reisen?",
-    "answer": "Informationen zu den {{visaType}}-Visumanforderungen für {{destination}} finden Sie auf dieser Seite."
+    "answer": "Informationen zu den {{visaType}}-Visumanforderungen für {{destination}} finden Sie auf dieser Seite.",
+    "field": {
+      "fee": {
+        "question": "Was kostet das {{visaType}}-Visum für {{destination}}?",
+        "answer": "Das {{visaType}}-Visum für {{destination}} kostet {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Wie lange dauert die Bearbeitung des {{visaType}}-Visums für {{destination}}?",
+        "answer": "Die Bearbeitung des {{visaType}}-Visums für {{destination}} dauert {{days}} Tage."
+      },
+      "maxStay": {
+        "question": "Wie lange darf man mit dem {{visaType}}-Visum für {{destination}} bleiben?",
+        "answer": "Die maximale Aufenthaltsdauer mit dem {{visaType}}-Visum für {{destination}} beträgt {{days}} Tage."
+      },
+      "requirements": {
+        "question": "Welche Anforderungen gelten für das {{visaType}}-Visum für {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {

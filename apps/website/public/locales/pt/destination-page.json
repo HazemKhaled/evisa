@@ -111,7 +111,25 @@
   },
   "faq": {
     "question": "Preciso de visto para viajar para {{destination}}?",
-    "answer": "As informações sobre os requisitos do visto {{visaType}} para {{destination}} estão disponíveis nesta página."
+    "answer": "As informações sobre os requisitos do visto {{visaType}} para {{destination}} estão disponíveis nesta página.",
+    "field": {
+      "fee": {
+        "question": "Qual é o preço do visto {{visaType}} para {{destination}}?",
+        "answer": "O preço do visto {{visaType}} para {{destination}} é {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Qual é o tempo de processamento do visto {{visaType}} para {{destination}}?",
+        "answer": "O tempo de processamento do visto {{visaType}} para {{destination}} é de {{days}} dias."
+      },
+      "maxStay": {
+        "question": "Qual é a estadia máxima permitida com o visto {{visaType}} para {{destination}}?",
+        "answer": "A estadia máxima permitida com o visto {{visaType}} para {{destination}} é de {{days}} dias."
+      },
+      "requirements": {
+        "question": "Quais são os requisitos do visto {{visaType}} para {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {

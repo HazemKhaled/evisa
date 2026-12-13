@@ -111,7 +111,25 @@
   },
   "faq": {
     "question": "Нужна ли мне виза для поездки в {{destination}}?",
-    "answer": "Информация о требованиях к визе {{visaType}} для {{destination}} доступна на этой странице."
+    "answer": "Информация о требованиях к визе {{visaType}} для {{destination}} доступна на этой странице.",
+    "field": {
+      "fee": {
+        "question": "Сколько стоит виза {{visaType}} для {{destination}}?",
+        "answer": "Стоимость визы {{visaType}} для {{destination}} составляет {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Каков срок оформления визы {{visaType}} для {{destination}}?",
+        "answer": "Срок оформления визы {{visaType}} для {{destination}} составляет {{days}} дней."
+      },
+      "maxStay": {
+        "question": "Каков максимальный срок пребывания по визе {{visaType}} для {{destination}}?",
+        "answer": "Максимальный срок пребывания по визе {{visaType}} для {{destination}} составляет {{days}} дней."
+      },
+      "requirements": {
+        "question": "Каковы требования для визы {{visaType}} для {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
