@@ -18,6 +18,9 @@ interface Environment {
   // Third-party services
   sentryDsn: string | undefined;
 
+  /** Sentry environment tag: "production" | "preview" | "development". */
+  sentryEnvironment: string | undefined;
+
   /** Google AdSense client id (ca-pub-…); unset disables Auto ads script. */
   adsenseClient: string | undefined;
 }
@@ -31,6 +34,7 @@ const rawEnv = {
   DATABASE_URL: process.env.DATABASE_URL,
   NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
   // Literal key required so Next inlines NEXT_PUBLIC_* for the client bundle.
   NEXT_PUBLIC_ADSENSE_CLIENT: process.env.NEXT_PUBLIC_ADSENSE_CLIENT,
 } as const;
@@ -47,6 +51,8 @@ export const env: Environment = {
   baseUrl: rawEnv.NEXT_PUBLIC_BASE_URL || "https://gettravelvisa.com",
 
   sentryDsn: rawEnv.NEXT_PUBLIC_SENTRY_DSN,
+
+  sentryEnvironment: rawEnv.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
 
   adsenseClient: rawEnv.NEXT_PUBLIC_ADSENSE_CLIENT,
 } as const;
@@ -82,6 +88,17 @@ export const isProduction = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
 
 /**
+ * Check if we're in preview environment
+ */
+export const isPreview = env.sentryEnvironment === "preview";
+
+/**
+ * Check if we're in production environment
+ * Returns true for production and false for preview
+ */
+export const isSentryProduction = env.sentryEnvironment === "production";
+
+/**
  * Legacy exports for backward compatibility
  * @deprecated Use the `env` export instead
  */
@@ -90,5 +107,6 @@ export const {
   DATABASE_URL,
   NEXT_PUBLIC_BASE_URL,
   NEXT_PUBLIC_SENTRY_DSN,
+  NEXT_PUBLIC_SENTRY_ENVIRONMENT,
   NEXT_PUBLIC_ADSENSE_CLIENT,
 } = rawEnv;
