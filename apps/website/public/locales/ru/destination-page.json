@@ -114,19 +114,19 @@
     "answer": "Информация о требованиях к визе {{visaType}} для {{destination}} доступна на этой странице.",
     "field": {
       "fee": {
-        "question": "Сколько стоит виза {{visaType}} для {{destination}}?",
-        "answer": "Стоимость визы {{visaType}} для {{destination}} составляет {{fee}} {{currency}}."
+        "question": "Сколько стоит {{visaType}} виза для {{destination}}?",
+        "answer": "{{visaType}} виза для {{destination}} стоит {{fee}} {{currency}}."
       },
       "processingTime": {
-        "question": "Каков срок оформления визы {{visaType}} для {{destination}}?",
-        "answer": "Срок оформления визы {{visaType}} для {{destination}} составляет {{days}} дней."
+        "question": "Сколько времени оформляется {{visaType}} виза для {{destination}}?",
+        "answer": "{{visaType}} виза для {{destination}} оформляется {{days}} дней."
       },
       "maxStay": {
-        "question": "Каков максимальный срок пребывания по визе {{visaType}} для {{destination}}?",
-        "answer": "Максимальный срок пребывания по визе {{visaType}} для {{destination}} составляет {{days}} дней."
+        "question": "Сколько дней действует {{visaType}} виза в {{destination}}?",
+        "answer": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней."
       },
       "requirements": {
-        "question": "Каковы требования для визы {{visaType}} для {{destination}}?",
+        "question": "{{visaType}} виза в {{destination}}: какие требования?",
         "answer": "{{requirements}}"
       }
     }

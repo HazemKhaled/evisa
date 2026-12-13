@@ -1,3 +1,5 @@
+import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
+
 export interface VisaTypeFaqSource {
   type: string;
   fee: number;
@@ -58,13 +60,31 @@ export function generateFAQItems(
 
   const faqItems: FAQItem[] = [];
   const seenQuestions = new Set<string>();
+  const labelCache = new Map<string, string>();
+
+  /**
+   * Localized name of a stored visa-type slug, matching the label the visa
+   * cards render. Never interpolate the raw slug: it would put English text
+   * inside templates written for another language.
+   */
+  const visaTypeLabel = (slug: string) => {
+    const cached = labelCache.get(slug);
+    if (cached !== undefined) return cached;
+    const label = translateWithFallback(
+      t,
+      `visaTypes.${slug}`,
+      humanizeKey(slug)
+    );
+    labelCache.set(slug, label);
+    return label;
+  };
 
   const addEntry = (
     field: FaqField,
     visa: VisaTypeFaqSource,
     answerValues: Record<string, unknown>
   ) => {
-    const subject = { visaType: visa.type, destination };
+    const subject = { visaType: visaTypeLabel(visa.type), destination };
     const question = translateTemplate(t, field, "question", subject);
     const answer = translateTemplate(t, field, "answer", {
       ...subject,

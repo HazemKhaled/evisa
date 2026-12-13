@@ -2,6 +2,9 @@ import { generateFAQItems } from "../faq-utils";
 
 /** Spanish templates, mirroring `public/locales/es/destination-page.json`. */
 const TEMPLATES: Record<string, string> = {
+  "visaTypes.tourist": "turista",
+  "visaTypes.business": "negocios",
+  "visaTypes.work": "trabajo",
   "faq.field.fee.question":
     "¿Cuál es el precio de la visa {{visaType}} para {{destination}}?",
   "faq.field.fee.answer":
@@ -60,11 +63,37 @@ describe("generateFAQItems", () => {
     const items = generateFAQItems(t, [visaType], "España");
 
     expect(items.map(item => item.question)).toEqual([
-      "¿Cuál es el precio de la visa tourist para España?",
-      "¿Cuánto tarda el trámite de la visa tourist para España?",
-      "¿Cuál es la estancia máxima permitida con la visa tourist para España?",
-      "¿Cuáles son los requisitos de la visa tourist para España?",
+      "¿Cuál es el precio de la visa turista para España?",
+      "¿Cuánto tarda el trámite de la visa turista para España?",
+      "¿Cuál es la estancia máxima permitida con la visa turista para España?",
+      "¿Cuáles son los requisitos de la visa turista para España?",
     ]);
+  });
+
+  it("interpolates the localized visa-type name, never the stored slug", () => {
+    const t = createTranslator();
+
+    const items = generateFAQItems(t, [visaType], "España");
+
+    expect(items.some(item => item.question.includes("tourist"))).toBe(false);
+    expect(t).toHaveBeenCalledWith("visaTypes.tourist", {
+      defaultValue: "Tourist",
+    });
+  });
+
+  it("falls back to a readable label when the locale has no visa-type name", () => {
+    const withoutLabel = { ...TEMPLATES };
+    delete withoutLabel["visaTypes.tourist"];
+
+    const items = generateFAQItems(
+      createTranslator(withoutLabel),
+      [visaType],
+      "España"
+    );
+
+    expect(items[0].question).toBe(
+      "¿Cuál es el precio de la visa Tourist para España?"
+    );
   });
 
   it("asks the translator for every template it uses", () => {
@@ -73,6 +102,7 @@ describe("generateFAQItems", () => {
     generateFAQItems(t, [visaType], "España");
 
     expect(t.mock.calls.map(([key]) => key)).toEqual([
+      "visaTypes.tourist",
       "faq.field.fee.question",
       "faq.field.fee.answer",
       "faq.field.processingTime.question",
@@ -93,31 +123,31 @@ describe("generateFAQItems", () => {
       t.mock.calls.map(([key, options]) => [key, options])
     );
     expect(params["faq.field.fee.question"]).toEqual({
-      visaType: "tourist",
+      visaType: "turista",
       destination: "España",
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.fee.answer"]).toEqual({
-      visaType: "tourist",
+      visaType: "turista",
       destination: "España",
       fee: 30,
       currency: "USD",
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.processingTime.answer"]).toEqual({
-      visaType: "tourist",
+      visaType: "turista",
       destination: "España",
       days: 5,
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.maxStay.answer"]).toEqual({
-      visaType: "tourist",
+      visaType: "turista",
       destination: "España",
       days: 30,
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.requirements.answer"]).toEqual({
-      visaType: "tourist",
+      visaType: "turista",
       destination: "España",
       requirements: "Valid passport; Return ticket",
       interpolation: { escapeValue: false },
@@ -130,9 +160,9 @@ describe("generateFAQItems", () => {
     const items = generateFAQItems(t, [visaType], "España");
 
     expect(items.map(item => item.answer)).toEqual([
-      "El precio de la visa tourist para España es 30 USD.",
-      "El trámite de la visa tourist para España tarda 5 días.",
-      "La estancia máxima permitida con la visa tourist para España es de 30 días.",
+      "El precio de la visa turista para España es 30 USD.",
+      "El trámite de la visa turista para España tarda 5 días.",
+      "La estancia máxima permitida con la visa turista para España es de 30 días.",
       "Valid passport; Return ticket",
     ]);
   });
@@ -152,9 +182,9 @@ describe("generateFAQItems", () => {
     );
 
     expect(items.map(item => item.question)).toEqual([
-      "¿Cuánto tarda el trámite de la visa tourist para España?",
-      "¿Cuál es la estancia máxima permitida con la visa tourist para España?",
-      "¿Cuáles son los requisitos de la visa tourist para España?",
+      "¿Cuánto tarda el trámite de la visa turista para España?",
+      "¿Cuál es la estancia máxima permitida con la visa turista para España?",
+      "¿Cuáles son los requisitos de la visa turista para España?",
     ]);
     expect(items.some(item => item.question.includes("faq.field"))).toBe(false);
     expect(warn).toHaveBeenCalledWith(
@@ -190,7 +220,7 @@ describe("generateFAQItems", () => {
     );
     expect(feeQuestions).toHaveLength(1);
     expect(feeQuestions[0].answer).toBe(
-      "El precio de la visa tourist para España es 30 USD."
+      "El precio de la visa turista para España es 30 USD."
     );
   });
 
