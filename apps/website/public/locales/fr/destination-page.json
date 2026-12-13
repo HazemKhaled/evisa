@@ -119,11 +119,13 @@
       },
       "processingTime": {
         "question": "Quel est le délai de traitement du visa {{visaType}} pour {{destination}} ?",
-        "answer": "Le délai de traitement du visa {{visaType}} pour {{destination}} est de {{days}} jours."
+        "answer": "Le délai de traitement du visa {{visaType}} pour {{destination}} est de {{days}} jours.",
+        "answer_one": "Le délai de traitement du visa {{visaType}} pour {{destination}} est de {{days}} jour."
       },
       "maxStay": {
         "question": "Quelle est la durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} ?",
-        "answer": "La durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} est de {{days}} jours."
+        "answer": "La durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} est de {{days}} jours.",
+        "answer_one": "La durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} est de {{days}} jour."
       },
       "requirements": {
         "question": "Quelles sont les conditions d'obtention du visa {{visaType}} pour {{destination}} ?",

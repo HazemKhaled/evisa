@@ -26,6 +26,10 @@ type TemplatePart = "question" | "answer";
 /**
  * Translates one `faq.field.<field>.<part>` template for the current locale.
  *
+ * Day answers pass `count` so i18next selects the locale's plural form
+ * (`answer_one`, `answer_few`, `answer_many`, …) instead of always publishing
+ * the plural wording next to a value of one.
+ *
  * i18next answers a missing key with the key itself, which would otherwise be
  * published as structured data, so that result counts as absent and the entry
  * is skipped. Value escaping is off because the text is serialized as JSON-LD
@@ -90,7 +94,6 @@ export function generateFAQItems(
       ...subject,
       ...answerValues,
     });
-
     if (question === null || answer === null) {
       console.warn(
         `Missing faq.field.${field} template for visa type ${visa.type}`
@@ -109,7 +112,11 @@ export function generateFAQItems(
     }
 
     if (visa.processingTime > 0) {
-      addEntry("processingTime", visa, { days: visa.processingTime });
+      // `count` is what makes i18next pick the locale's plural day form
+      addEntry("processingTime", visa, {
+        days: visa.processingTime,
+        count: visa.processingTime,
+      });
     }
 
     if (
@@ -117,7 +124,10 @@ export function generateFAQItems(
       visa.maxStay !== undefined &&
       visa.maxStay > 0
     ) {
-      addEntry("maxStay", visa, { days: visa.maxStay });
+      addEntry("maxStay", visa, {
+        days: visa.maxStay,
+        count: visa.maxStay,
+      });
     }
 
     // Blank entries carry no information an answer could state

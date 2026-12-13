@@ -119,11 +119,13 @@
       },
       "processingTime": {
         "question": "Qual é o tempo de processamento do visto {{visaType}} para {{destination}}?",
-        "answer": "O tempo de processamento do visto {{visaType}} para {{destination}} é de {{days}} dias."
+        "answer": "O tempo de processamento do visto {{visaType}} para {{destination}} é de {{days}} dias.",
+        "answer_one": "O tempo de processamento do visto {{visaType}} para {{destination}} é de {{days}} dia."
       },
       "maxStay": {
         "question": "Qual é a estadia máxima permitida com o visto {{visaType}} para {{destination}}?",
-        "answer": "A estadia máxima permitida com o visto {{visaType}} para {{destination}} é de {{days}} dias."
+        "answer": "A estadia máxima permitida com o visto {{visaType}} para {{destination}} é de {{days}} dias.",
+        "answer_one": "A estadia máxima permitida com o visto {{visaType}} para {{destination}} é de {{days}} dia."
       },
       "requirements": {
         "question": "Quais são os requisitos do visto {{visaType}} para {{destination}}?",

@@ -119,11 +119,17 @@
       },
       "processingTime": {
         "question": "Сколько времени оформляется {{visaType}} виза для {{destination}}?",
-        "answer": "{{visaType}} виза для {{destination}} оформляется {{days}} дней."
+        "answer": "{{visaType}} виза для {{destination}} оформляется {{days}} дней.",
+        "answer_one": "{{visaType}} виза для {{destination}} оформляется {{days}} день.",
+        "answer_few": "{{visaType}} виза для {{destination}} оформляется {{days}} дня.",
+        "answer_many": "{{visaType}} виза для {{destination}} оформляется {{days}} дней."
       },
       "maxStay": {
         "question": "Сколько дней действует {{visaType}} виза в {{destination}}?",
-        "answer": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней."
+        "answer": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней.",
+        "answer_one": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дня.",
+        "answer_few": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дня.",
+        "answer_many": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней."
       },
       "requirements": {
         "question": "{{visaType}} виза в {{destination}}: какие требования?",

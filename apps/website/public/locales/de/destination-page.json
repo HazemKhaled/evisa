@@ -119,11 +119,13 @@
       },
       "processingTime": {
         "question": "Wie lange dauert die Bearbeitung des {{visaType}}-Visums für {{destination}}?",
-        "answer": "Die Bearbeitung des {{visaType}}-Visums für {{destination}} dauert {{days}} Tage."
+        "answer": "Die Bearbeitung des {{visaType}}-Visums für {{destination}} dauert {{days}} Tage.",
+        "answer_one": "Die Bearbeitung des {{visaType}}-Visums für {{destination}} dauert {{days}} Tag."
       },
       "maxStay": {
         "question": "Wie lange darf man mit dem {{visaType}}-Visum für {{destination}} bleiben?",
-        "answer": "Die maximale Aufenthaltsdauer mit dem {{visaType}}-Visum für {{destination}} beträgt {{days}} Tage."
+        "answer": "Die maximale Aufenthaltsdauer mit dem {{visaType}}-Visum für {{destination}} beträgt {{days}} Tage.",
+        "answer_one": "Die maximale Aufenthaltsdauer mit dem {{visaType}}-Visum für {{destination}} beträgt {{days}} Tag."
       },
       "requirements": {
         "question": "Welche Anforderungen gelten für das {{visaType}}-Visum für {{destination}}?",

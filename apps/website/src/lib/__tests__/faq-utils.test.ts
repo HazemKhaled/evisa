@@ -1,4 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import i18next from "i18next";
+
 import { generateFAQItems } from "../faq-utils";
+
+const LOCALES = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"] as const;
+const LOCALES_ROOT = path.resolve(__dirname, "../../../public/locales");
 
 /** Spanish templates, mirroring `public/locales/es/destination-page.json`. */
 const TEMPLATES: Record<string, string> = {
@@ -13,26 +21,39 @@ const TEMPLATES: Record<string, string> = {
     "¿Cuánto tarda el trámite de la visa {{visaType}} para {{destination}}?",
   "faq.field.processingTime.answer":
     "El trámite de la visa {{visaType}} para {{destination}} tarda {{days}} días.",
+  "faq.field.processingTime.answer_one":
+    "El trámite de la visa {{visaType}} para {{destination}} tarda {{days}} día.",
   "faq.field.maxStay.question":
     "¿Cuál es la estancia máxima permitida con la visa {{visaType}} para {{destination}}?",
   "faq.field.maxStay.answer":
     "La estancia máxima permitida con la visa {{visaType}} para {{destination}} es de {{days}} días.",
+  "faq.field.maxStay.answer_one":
+    "La estancia máxima permitida con la visa {{visaType}} para {{destination}} es de {{days}} día.",
   "faq.field.requirements.question":
     "¿Cuáles son los requisitos de la visa {{visaType}} para {{destination}}?",
   "faq.field.requirements.answer": "{{requirements}}",
 };
 
 /**
- * Stand-in for the server translator of a locale: resolves the keys it knows
- * and interpolates `{{name}}` placeholders. An unknown key resolves to itself,
- * the way i18next does without `parseMissingKeyHandler`.
+ * Stand-in for the server translator of a locale: resolves the keys it knows,
+ * appends the plural suffix i18next derives from `count`, and interpolates
+ * `{{name}}` placeholders. An unknown key resolves to itself, the way i18next
+ * does without `parseMissingKeyHandler`.
  */
-function createTranslator(templates: Record<string, string> = TEMPLATES) {
-  return jest.fn((key: string, options?: Record<string, unknown>) => {
-    const template = templates[key];
-    if (template === undefined) return key;
+function createTranslator(
+  templates: Record<string, string> = TEMPLATES,
+  locale = "es"
+) {
+  const rules = new Intl.PluralRules(locale);
 
-    return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+  return jest.fn((key: string, options?: Record<string, unknown>) => {
+    const localized =
+      options && typeof options.count === "number"
+        ? (templates[`${key}_${rules.select(options.count)}`] ?? templates[key])
+        : templates[key];
+    if (localized === undefined) return key;
+
+    return localized.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
       options && options[name] !== undefined ? String(options[name]) : ""
     );
   });
@@ -138,12 +159,14 @@ describe("generateFAQItems", () => {
       visaType: "turista",
       destination: "España",
       days: 5,
+      count: 5,
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.maxStay.answer"]).toEqual({
       visaType: "turista",
       destination: "España",
       days: 30,
+      count: 30,
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.requirements.answer"]).toEqual({
@@ -163,6 +186,23 @@ describe("generateFAQItems", () => {
       "El precio de la visa turista para España es 30 USD.",
       "El trámite de la visa turista para España tarda 5 días.",
       "La estancia máxima permitida con la visa turista para España es de 30 días.",
+      "Valid passport; Return ticket",
+    ]);
+  });
+
+  it("uses the singular day form when the value is one", () => {
+    const t = createTranslator();
+
+    const items = generateFAQItems(
+      t,
+      [{ ...visaType, processingTime: 1, maxStay: 1 }],
+      "España"
+    );
+
+    expect(items.map(item => item.answer)).toEqual([
+      "El precio de la visa turista para España es 30 USD.",
+      "El trámite de la visa turista para España tarda 1 día.",
+      "La estancia máxima permitida con la visa turista para España es de 1 día.",
       "Valid passport; Return ticket",
     ]);
   });
@@ -274,4 +314,151 @@ describe("generateFAQItems", () => {
     expect(items).toHaveLength(1);
     expect(items[0].answer).toBe("Work permit");
   });
+});
+
+/**
+ * Resolves the same templates through i18next against the shipped locale
+ * files, the way the destination route does.
+ */
+async function translateForLocale(locale: string) {
+  const instance = i18next.createInstance();
+  await new Promise<void>(resolve =>
+    instance.init(
+      {
+        resources: {
+          [locale]: {
+            "destination-page": JSON.parse(
+              fs.readFileSync(
+                path.join(LOCALES_ROOT, locale, "destination-page.json"),
+                "utf8"
+              )
+            ),
+          },
+        },
+        lng: locale,
+        fallbackLng: "en",
+        supportedLngs: [...LOCALES],
+        defaultNS: "destination-page",
+        ns: "destination-page",
+        interpolation: { escapeValue: false },
+      },
+      () => resolve()
+    )
+  );
+
+  return instance.getFixedT(locale, ["destination-page"]) as (
+    key: string,
+    options?: Record<string, unknown>
+  ) => string;
+}
+
+describe("FAQ wording of the shipped locale files", () => {
+  /** Day answers for one day and for five days, in both day fields. */
+  async function dayAnswers(locale: string) {
+    const t = await translateForLocale(locale);
+    const records = { ...visaType, fee: 0, requirements: null };
+
+    const singular = generateFAQItems(
+      t,
+      [{ ...records, processingTime: 1, maxStay: 1 }],
+      "destination"
+    );
+    const plural = generateFAQItems(
+      t,
+      [{ ...records, processingTime: 5, maxStay: 5 }],
+      "destination"
+    );
+
+    expect(singular).toHaveLength(plural.length);
+    return singular.map((item, index) => ({
+      singular: item.answer,
+      plural: plural[index].answer,
+    }));
+  }
+
+  it.each(LOCALES)(
+    "phrases a one-day value differently from five days for locale %s",
+    async locale => {
+      for (const { singular, plural } of await dayAnswers(locale)) {
+        expect(plural).toContain("5");
+        // Same sentence, different number agreement
+        expect(singular.replace(/\d+/g, "#")).not.toBe(
+          plural.replace(/\d+/g, "#")
+        );
+      }
+    }
+  );
+
+  it.each([
+    // Russian agrees the day noun with the value: 1 день, 2 дня, 5 дней, 21 день
+    ["ru", 1, "оформляется 1 день"],
+    ["ru", 2, "оформляется 2 дня"],
+    ["ru", 5, "оформляется 5 дней"],
+    ["ru", 11, "оформляется 11 дней"],
+    ["ru", 21, "оформляется 21 день"],
+    ["ru", 101, "оформляется 101 день"],
+    ["ru", 111, "оформляется 111 дней"],
+    // Arabic distinguishes one, two, three to ten, and the rest
+    ["ar", 1, "هي يوم واحد"],
+    ["ar", 2, "هي يومان"],
+    ["ar", 3, "هي 3 أياماً"],
+    ["ar", 11, "هي 11 يوماً"],
+    ["ar", 21, "هي 21 يوماً"],
+  ] as const)(
+    "%s states a %s-day processing time as %s",
+    async (locale, days, form) => {
+      const t = await translateForLocale(locale);
+
+      const items = generateFAQItems(
+        t,
+        [
+          {
+            ...visaType,
+            fee: 0,
+            maxStay: null,
+            requirements: null,
+            processingTime: days,
+          },
+        ],
+        "destination"
+      );
+
+      expect(items).toHaveLength(1);
+      expect(items[0].answer).toContain(form);
+    }
+  );
+
+  it.each([
+    // Russian agrees the day noun with the value: 1 день, 2 дня, 5 дней, 21 день
+    ["ru", 1, "до 1 дня"],
+    ["ru", 2, "до 2 дня"],
+    ["ru", 5, "до 5 дней"],
+    ["ru", 21, "до 21 дня"],
+    ["ru", 111, "до 111 дней"],
+    ["ar", 1, "هي يوم واحد"],
+    ["ar", 5, "هي 5 أياماً"],
+    ["ar", 21, "هي 21 يوماً"],
+  ] as const)(
+    "%s states a %s-day maximum stay as %s",
+    async (locale, days, form) => {
+      const t = await translateForLocale(locale);
+
+      const items = generateFAQItems(
+        t,
+        [
+          {
+            ...visaType,
+            fee: 0,
+            processingTime: 0,
+            requirements: null,
+            maxStay: days,
+          },
+        ],
+        "destination"
+      );
+
+      expect(items).toHaveLength(1);
+      expect(items[0].answer).toContain(form);
+    }
+  );
 });
