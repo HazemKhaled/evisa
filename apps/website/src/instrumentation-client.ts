@@ -6,14 +6,21 @@ import * as Sentry from "@sentry/nextjs";
 
 // Derive environment from hostname since NEXT_PUBLIC_* values are inlined
 // at build time, so the same build can't rely on a wrangler runtime var.
+// Local dev is classified first: NODE_ENV wins over hostname so a dev server
+// on localhost never reports as production.
 // Production: gettravelvisa.com / www.gettravelvisa.com
-// Preview: <sha>.workers.dev or any other hostname
+// Preview: <sha>.workers.dev or any other deployed hostname
 const isPreviewHostname =
   typeof window !== "undefined" &&
   window.location.hostname.includes("workers.dev") &&
   !window.location.hostname.includes("gettravelvisa");
 
-const clientEnvironment = isPreviewHostname ? "preview" : "production";
+const clientEnvironment =
+  process.env.NODE_ENV === "development"
+    ? "development"
+    : isPreviewHostname
+      ? "preview"
+      : "production";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 

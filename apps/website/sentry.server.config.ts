@@ -30,13 +30,14 @@ Sentry.init({
 
   /**
    * beforeSend:
-   * 1. Normalise event.request.url to path-only (strip query strings that may
-   *    contain PII such as country codes or search terms).
+   * 1. Normalise event.request.url to path-only and clear request.query_string
+   *    (query params may contain PII such as country codes or search terms).
    * 2. Tag known test / scanner traffic so it is easy to filter in Sentry UI
    *    without silently dropping genuine errors.
    */
   beforeSend(event) {
-    // 1. Strip query string from the request URL (PII safe).
+    // 1. Strip query string from the request URL and drop the separate
+    //    query_string field the SDK also stores (PII safe).
     if (event.request?.url) {
       try {
         event.request.url = new URL(event.request.url).pathname;
@@ -44,6 +45,9 @@ Sentry.init({
         // Relative path — strip query string manually.
         event.request.url = event.request.url.split("?")[0];
       }
+    }
+    if (event.request?.query_string) {
+      event.request.query_string = "";
     }
 
     // 2. Tag (do NOT drop) obvious test / scanner traffic.
