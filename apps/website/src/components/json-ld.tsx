@@ -4,8 +4,19 @@ interface JsonLdProps {
 }
 
 /**
+ * Serializes structured data for an inline script element.
+ *
+ * `<` becomes its `\u003c` escape so database-sourced text cannot close the
+ * script element early and inject markup. JSON decoding is unaffected.
+ */
+function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/**
  * JSON-LD structured data component
  * Renders JSON-LD script tags for SEO
+ * Uses plain <script> tag instead of next/script for proper SSR
  */
 export function JsonLd({ data, id = "json-ld" }: JsonLdProps) {
   return (
@@ -13,7 +24,7 @@ export function JsonLd({ data, id = "json-ld" }: JsonLdProps) {
       id={id}
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(data),
+        __html: serializeJsonLd(data),
       }}
     />
   );
@@ -42,7 +53,7 @@ export function MultipleJsonLd({ data }: MultipleJsonLdProps) {
       id="json-ld-graph"
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(graph),
+        __html: serializeJsonLd(graph),
       }}
     />
   );

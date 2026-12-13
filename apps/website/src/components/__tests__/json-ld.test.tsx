@@ -2,25 +2,11 @@ import { render } from "@testing-library/react";
 
 import { JsonLd, MultipleJsonLd } from "../json-ld";
 
-// Mock Next.js Script component
-jest.mock("next/script", () => ({
-  __esModule: true,
-  default: ({
-    id,
-    type,
-    dangerouslySetInnerHTML,
-  }: {
-    id: string;
-    type: string;
-    dangerouslySetInnerHTML: { __html: string };
-  }) => (
-    <script
-      id={id}
-      type={type}
-      dangerouslySetInnerHTML={dangerouslySetInnerHTML}
-    />
-  ),
-}));
+/**
+ * Tests for JSON-LD components
+ * These tests verify that JSON-LD structured data is rendered correctly
+ * as plain <script type="application/ld+json"> tags in SSR HTML
+ */
 
 describe("JsonLd component", () => {
   it("should render JSON-LD script with correct data", () => {
@@ -71,6 +57,32 @@ describe("JsonLd component", () => {
 
     const script = document.querySelector('script[id="json-ld"]');
     expect(script).toHaveTextContent("{}");
+  });
+
+  it("should keep record text inside the script element", () => {
+    const injectedText = "</script><script>alert(1)</script>";
+    render(
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "What are the requirements?",
+              acceptedAnswer: { "@type": "Answer", text: injectedText },
+            },
+          ],
+        }}
+      />
+    );
+
+    const scripts = document.querySelectorAll("script");
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0].textContent).not.toContain("<");
+
+    const parsed = JSON.parse(scripts[0].textContent || "");
+    expect(parsed.mainEntity[0].acceptedAnswer.text).toBe(injectedText);
   });
 });
 
@@ -137,5 +149,35 @@ describe("MultipleJsonLd component", () => {
       "@type": "Article",
       headline: "Single Article",
     });
+  });
+
+  it("should keep record text inside the graph script element", () => {
+    const injectedText = "</script><script>alert(1)</script>";
+    render(
+      <MultipleJsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: [
+              {
+                "@type": "Question",
+                name: "What are the requirements?",
+                acceptedAnswer: { "@type": "Answer", text: injectedText },
+              },
+            ],
+          },
+        ]}
+      />
+    );
+
+    const scripts = document.querySelectorAll("script");
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0].textContent).not.toContain("<");
+
+    const parsed = JSON.parse(scripts[0].textContent || "");
+    expect(parsed["@graph"][0].mainEntity[0].acceptedAnswer.text).toBe(
+      injectedText
+    );
   });
 });
