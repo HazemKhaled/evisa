@@ -398,10 +398,10 @@ describe("FAQ wording of the shipped locale files", () => {
     ["ru", 21, "оформляется 21 день"],
     ["ru", 101, "оформляется 101 день"],
     ["ru", 111, "оформляется 111 дней"],
-    // Arabic distinguishes one, two, three to ten, and the rest
+    // Arabic distinguishes one, two, three to ten (أيام), and the rest (يوماً)
     ["ar", 1, "هي يوم واحد"],
     ["ar", 2, "هي يومان"],
-    ["ar", 3, "هي 3 أياماً"],
+    ["ar", 3, "هي 3 أيام"],
     ["ar", 11, "هي 11 يوماً"],
     ["ar", 21, "هي 21 يوماً"],
   ] as const)(
@@ -429,14 +429,14 @@ describe("FAQ wording of the shipped locale files", () => {
   );
 
   it.each([
-    // Russian agrees the day noun with the value: 1 день, 2 дня, 5 дней, 21 день
+    // `до` takes the genitive: до 1 дня, до 2 дней, до 5 дней, до 21 дня
     ["ru", 1, "до 1 дня"],
-    ["ru", 2, "до 2 дня"],
+    ["ru", 2, "до 2 дней"],
     ["ru", 5, "до 5 дней"],
     ["ru", 21, "до 21 дня"],
     ["ru", 111, "до 111 дней"],
     ["ar", 1, "هي يوم واحد"],
-    ["ar", 5, "هي 5 أياماً"],
+    ["ar", 5, "هي 5 أيام"],
     ["ar", 21, "هي 21 يوماً"],
   ] as const)(
     "%s states a %s-day maximum stay as %s",

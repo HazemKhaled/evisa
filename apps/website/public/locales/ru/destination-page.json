@@ -128,7 +128,7 @@
         "question": "Сколько дней действует {{visaType}} виза в {{destination}}?",
         "answer": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней.",
         "answer_one": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дня.",
-        "answer_few": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дня.",
+        "answer_few": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней.",
         "answer_many": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней."
       },
       "requirements": {
