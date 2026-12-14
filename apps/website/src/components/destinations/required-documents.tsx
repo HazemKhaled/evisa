@@ -9,6 +9,8 @@ interface RequiredDocumentsProps {
   compact?: boolean;
   locale: string;
   className?: string;
+  destinationCode?: string;
+  passportCode?: string;
 }
 
 export async function RequiredDocuments({
@@ -16,6 +18,8 @@ export async function RequiredDocuments({
   compact = false,
   locale,
   className,
+  destinationCode,
+  passportCode,
 }: RequiredDocumentsProps) {
   const { t } = await getTranslation(locale, "destination-page", {
     keyPrefix: "documents",
@@ -61,7 +65,7 @@ export async function RequiredDocuments({
       <h4 className="text-foreground font-semibold">{t("title")}</h4>
 
       <div className="grid gap-3">
-        {defaultDocuments.map((documentKey: string, index: number) => {
+        {documents.map((documentKey: string, index: number) => {
           // Determine the translation key for the affiliate link based on document key
           const linkKeyMap: Record<string, string> = {
             passport: "passportlink",
@@ -80,6 +84,17 @@ export async function RequiredDocuments({
 
           // Get icon for the document
           const documentIcon = getDocumentIcon(documentKey);
+
+          const partnerParams = new URLSearchParams();
+          if (destinationCode) {
+            partnerParams.set("destination_code", destinationCode);
+          }
+          if (passportCode) {
+            partnerParams.set("passport_code", passportCode);
+          }
+          const partnerQuery = partnerParams.toString();
+          // TODO: Replace example.com with actual partner domain once configured
+          const partnerHref = `https://example.com/partner/${documentKey}${partnerQuery ? `?${partnerQuery}` : ""}`;
 
           return (
             <div
@@ -101,7 +116,7 @@ export async function RequiredDocuments({
                 </div>
                 <div className="mt-2 text-xs">
                   <a
-                    href={`https://example.com/partner/${documentKey}`}
+                    href={partnerHref}
                     className="text-primary inline-flex items-center gap-1 hover:underline"
                     target="_blank"
                     rel="noopener noreferrer"

@@ -19,7 +19,9 @@ import { unstable_cache } from "next/cache";
 
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
 
-export { generateAffiliateUrl } from "./affiliate-url";
+import { generateAffiliateUrl } from "./affiliate-url";
+
+export { generateAffiliateUrl };
 
 /**
  * Service for visa-related database operations
@@ -100,8 +102,8 @@ export interface VisaRequirements {
   etaCountries: string[];
   notAllowedCountries: string[];
   generalRequirements: string[];
-  processingTimeRange: { min: number; max: number };
-  feeRange: { min: number; max: number; currency: string };
+  processingTimeRange: { min: number; max: number } | null;
+  feeRange: { min: number; max: number; currency: string } | null;
 }
 
 /**
@@ -119,6 +121,16 @@ export async function checkVisaEligibility(
   destinationCode: string,
   locale: string
 ): Promise<VisaEligibilityInfo | null> {
+  const normalizedPassport = passportCode?.trim().toUpperCase() || "";
+  const normalizedDestination = destinationCode?.trim().toUpperCase() || "";
+
+  if (
+    !/^[A-Z]{2}$/.test(normalizedPassport) ||
+    !/^[A-Z]{2}$/.test(normalizedDestination)
+  ) {
+    return null;
+  }
+
   const cachedFn = unstable_cache(
     async (): Promise<VisaEligibilityInfo | null> => {
       try {
@@ -141,7 +153,7 @@ export async function checkVisaEligibility(
             )
             .where(
               and(
-                eq(countries.code, destinationCode),
+                eq(countries.code, normalizedDestination),
                 eq(countries.isActive, true),
                 isNull(countries.deletedAt)
               )
@@ -163,7 +175,7 @@ export async function checkVisaEligibility(
             )
             .where(
               and(
-                eq(countries.code, passportCode),
+                eq(countries.code, normalizedPassport),
                 eq(countries.isActive, true),
                 isNull(countries.deletedAt)
               )
@@ -206,19 +218,23 @@ export async function checkVisaEligibility(
         if (eligibilityResults.length === 0) {
           // Default to 'required' if no specific eligibility found
           const availableVisaTypes = await getVisaTypesByDestination(
-            destinationCode,
+            normalizedDestination,
             locale
           );
+          // Return per-type eligibility status for each visa type
+          const visaTypesWithStatus = availableVisaTypes.map(vt => ({
+            ...vt,
+            eligibilityStatus: "required" as EligibilityStatus,
+            maxStayDays: undefined,
+            eligibilityNotes: undefined,
+          }));
           return {
             destinationCode: destination.code,
             destinationName: destination.name || destination.code,
             passportCode: passport.code,
             passportName: passport.name || passport.code,
             eligibilityStatus: "required" as EligibilityStatus,
-            visaTypes: availableVisaTypes.map(vt => ({
-              ...vt,
-              eligibilityStatus: "required" as EligibilityStatus,
-            })),
+            visaTypes: visaTypesWithStatus,
           };
         }
 
@@ -248,16 +264,27 @@ export async function checkVisaEligibility(
           primaryEligibility.eligibilityStatus === "eta"
         ) {
           const availableVisaTypes = await getVisaTypesByDestination(
-            destinationCode,
+            normalizedDestination,
             locale
           );
-          visaTypesWithEligibility = availableVisaTypes.map(vt => ({
-            ...vt,
-            eligibilityStatus:
-              primaryEligibility.eligibilityStatus as EligibilityStatus,
-            maxStayDays: primaryEligibility.maxStayDays || undefined,
-            eligibilityNotes: primaryEligibility.notes || undefined,
-          }));
+          // Keep each visa type's eligibility status from its own row so a
+          // per-visa-type restriction (e.g. not_allowed) is not masked by the
+          // pair-wide primary status. Types without a row keep the fallback.
+          const eligibilityByVisaTypeId = new Map(
+            eligibilityResults
+              .filter(row => row.visaTypeId != null)
+              .map(row => [row.visaTypeId as number, row] as const)
+          );
+          visaTypesWithEligibility = availableVisaTypes.map(vt => {
+            const row = eligibilityByVisaTypeId.get(vt.id);
+            return {
+              ...vt,
+              eligibilityStatus: (row?.eligibilityStatus ??
+                primaryEligibility.eligibilityStatus) as EligibilityStatus,
+              maxStayDays: row?.maxStayDays || undefined,
+              eligibilityNotes: row?.notes || undefined,
+            };
+          });
         }
 
         return {
@@ -279,11 +306,11 @@ export async function checkVisaEligibility(
         throw error;
       }
     },
-    ["visa-eligibility", passportCode, destinationCode, locale],
+    ["visa-eligibility", normalizedPassport, normalizedDestination, locale],
     {
       tags: [
         "visas",
-        `visa-eligibility-${passportCode}-${destinationCode}`,
+        `visa-eligibility-${normalizedPassport}-${normalizedDestination}`,
         `visas-${locale}`,
       ],
       revalidate: 86400,
@@ -292,6 +319,8 @@ export async function checkVisaEligibility(
 
   return cachedFn();
 }
+
+export const getVisaEligibility = checkVisaEligibility;
 
 /**
  * Get eligible visa types for a specific passport-destination combination
@@ -411,12 +440,29 @@ export async function getVisaRequirements(
           .filter(er => er.eligibilityStatus === "not_allowed")
           .map(er => er.passportCode);
 
-        // Calculate processing time and fee ranges
-        const processingTimes = visaTypesForDestination.map(
-          vt => vt.processingTime
-        );
-        const fees = visaTypesForDestination.map(vt => vt.fee);
-        const currency = visaTypesForDestination[0]?.currency || "USD";
+        // Calculate processing time and fee ranges. With no visa types,
+        // represent the ranges as null (unavailable) instead of the Infinity /
+        // -Infinity that Math.min/Math.max produce on empty arrays.
+        const processingTimeRange =
+          visaTypesForDestination.length > 0
+            ? {
+                min: Math.min(
+                  ...visaTypesForDestination.map(vt => vt.processingTime)
+                ),
+                max: Math.max(
+                  ...visaTypesForDestination.map(vt => vt.processingTime)
+                ),
+              }
+            : null;
+
+        const feeRange =
+          visaTypesForDestination.length > 0
+            ? {
+                min: Math.min(...visaTypesForDestination.map(vt => vt.fee)),
+                max: Math.max(...visaTypesForDestination.map(vt => vt.fee)),
+                currency: visaTypesForDestination[0]?.currency || "USD",
+              }
+            : null;
 
         return {
           destinationCode: destination.code,
@@ -427,15 +473,8 @@ export async function getVisaRequirements(
           etaCountries,
           notAllowedCountries,
           generalRequirements: [], // Can be enhanced with actual requirements data
-          processingTimeRange: {
-            min: Math.min(...processingTimes) || 0,
-            max: Math.max(...processingTimes) || 0,
-          },
-          feeRange: {
-            min: Math.min(...fees) || 0,
-            max: Math.max(...fees) || 0,
-            currency,
-          },
+          processingTimeRange,
+          feeRange,
         };
       } catch (error) {
         console.error(
@@ -845,6 +884,45 @@ export interface AffiliatePartnerInfo {
 export interface AffiliateRoutingResult {
   primaryPartner: AffiliatePartnerInfo | null;
   fallbackPartners: AffiliatePartnerInfo[];
+}
+
+/**
+ * Dynamic affiliate router helper that selects the appropriate partner URL
+ * based on eligibility status and interview requirements, with destinationCode
+ * and passportCode pre-populated.
+ */
+export function getAffiliateCtaUrl({
+  destinationCode,
+  passportCode,
+  eligibilityStatus,
+  visaType,
+  requiresInterview,
+  partnerSlug,
+  locale,
+}: {
+  destinationCode: string;
+  passportCode?: string;
+  eligibilityStatus?: EligibilityStatus;
+  visaType?: string;
+  requiresInterview?: boolean;
+  partnerSlug?: string;
+  locale: string;
+}): string {
+  const resolvedSlug =
+    partnerSlug ||
+    (eligibilityStatus === "visa_free"
+      ? "airalo"
+      : requiresInterview
+        ? "veezaportal"
+        : "iVisa");
+
+  return generateAffiliateUrl({
+    partnerSlug: resolvedSlug,
+    destinationCode: destinationCode.trim().toUpperCase(),
+    passportCode: passportCode ? passportCode.trim().toUpperCase() : undefined,
+    visaType,
+    locale,
+  });
 }
 
 /**
