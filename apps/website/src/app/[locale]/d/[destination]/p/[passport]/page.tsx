@@ -5,7 +5,6 @@ import { type Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { HIGH_PRIORITY_PASSPORTS } from "@/app/[locale]/d/sitemap";
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { PassportSync } from "@/components/destinations/passport-sync";
@@ -32,6 +31,7 @@ import {
   getAffiliateCtaUrl,
   getVisaRequirements,
 } from "@/lib/services/visa-service";
+import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 
