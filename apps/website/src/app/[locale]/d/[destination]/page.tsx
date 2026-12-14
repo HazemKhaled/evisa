@@ -14,6 +14,7 @@ import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import { generateFAQItems } from "@/lib/faq-utils";
 import {
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
@@ -373,19 +374,12 @@ export default async function DestinationPage({
   ]);
   const breadcrumbJsonLd = generateBreadcrumbListJsonLd(breadcrumbData);
 
-  // Generate FAQ from visa eligibility data
-  const faqItems =
-    visaRequirements && visaRequirements.visaTypes
-      ? visaRequirements.visaTypes.slice(0, 5).map(visa => ({
-          question: t("faq.question", {
-            destination: destinationData.localizedName,
-          }),
-          answer: t("faq.answer", {
-            visaType: visa.type,
-            destination: destinationData.localizedName,
-          }),
-        }))
-      : [];
+  // FAQ wording comes from the locale's templates, values from visa records
+  const faqItems = generateFAQItems(
+    t,
+    visaRequirements?.visaTypes,
+    destinationData.localizedName
+  );
   const faqJsonLd = faqItems.length > 0 ? generateFAQJsonLd(faqItems) : null;
 
   const jsonLdBlocks = [jsonLd, breadcrumbJsonLd, faqJsonLd].filter(

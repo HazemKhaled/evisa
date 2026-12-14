@@ -171,6 +171,7 @@ export interface VisaTypeInfo {
   fee: number;
   currency: string;
   processingTime: number;
+  maxStay: number | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   documents: string[] | null;
@@ -911,6 +912,7 @@ export async function getDestinationDetails(
               fee: visaTypes.fee,
               currency: visaTypes.currency,
               processingTime: visaTypes.processingTime,
+              maxStay: visaTypes.maxStay,
               requiresInterview: visaTypes.requiresInterview,
               isMultiEntry: visaTypes.isMultiEntry,
               documents: visaTypes.documents,
@@ -959,6 +961,7 @@ export async function getDestinationDetails(
             fee: vt.fee,
             currency: vt.currency,
             processingTime: vt.processingTime,
+            maxStay: vt.maxStay,
             requiresInterview: vt.requiresInterview,
             isMultiEntry: vt.isMultiEntry,
             documents: vt.documents,
