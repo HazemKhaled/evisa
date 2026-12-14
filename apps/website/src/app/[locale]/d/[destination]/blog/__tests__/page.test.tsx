@@ -32,6 +32,7 @@ jest.mock("@/lib/services/blog-service", () => ({
     mockGetLocalesWithDestinationBlogPosts(...args),
   getAllBlogPosts: jest.fn(async () => []),
   getBlogPostsByTag: jest.fn(async () => []),
+  getIndexableTagsForLocale: jest.fn(async () => []),
 }));
 
 jest.mock("@/lib/utils", () => ({

@@ -4,7 +4,11 @@ import Link from "next/link";
 
 import { getTranslation } from "@/app/i18n";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
-import type { BlogPostData } from "@/lib/services/blog-service";
+import { resolveTagLinkHref } from "@/lib/seo-metadata";
+import {
+  type BlogPostData,
+  getIndexableTagsForLocale,
+} from "@/lib/services/blog-service";
 
 import { BlogMarkdownContent } from "./blog-markdown-content";
 import { BlogPostCard } from "./blog-post-card";
@@ -22,10 +26,11 @@ export async function BlogPostDetail({
   className,
   relatedPosts = [],
 }: BlogPostDetailProps) {
-  // Parallel fetch: both translations
-  const [{ t }, { t: tNav }] = await Promise.all([
+  // Parallel fetch: both translations and the indexable tag set
+  const [{ t }, { t: tNav }, indexableTags] = await Promise.all([
     getTranslation(locale, "blog"),
     getTranslation(locale, "navigation"),
+    getIndexableTagsForLocale(locale),
   ]);
 
   return (
@@ -142,16 +147,31 @@ export async function BlogPostDetail({
               {t("content.tags")}
             </h3>
             <div className="flex flex-wrap gap-2">
-              {post.tags.map(tag => (
-                <Link
-                  key={tag}
-                  href={`/${locale}/blog/t/${encodeURIComponent(tag)}`}
-                  className="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200"
-                  aria-label={`View blog posts tagged with ${tag}`}
-                >
-                  #{tag}
-                </Link>
-              ))}
+              {post.tags.map(tag => {
+                const href = resolveTagLinkHref(tag, locale, indexableTags);
+
+                if (!href) {
+                  return (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700"
+                    >
+                      #{tag}
+                    </span>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={tag}
+                    href={href}
+                    className="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200"
+                    aria-label={`View blog posts tagged with ${tag}`}
+                  >
+                    #{tag}
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}

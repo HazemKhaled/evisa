@@ -26,6 +26,7 @@ jest.mock("@/lib/services/blog-service", () => ({
   getAllUniqueTagsAcrossLocales: jest.fn(async () => []),
   getAllTagsForLocale: (...args: unknown[]) => mockGetAllTagsForLocale(...args),
   getBlogPostsByTag: (...args: unknown[]) => mockGetBlogPostsByTag(...args),
+  getIndexableTagsForLocale: jest.fn(async () => []),
 }));
 
 jest.mock("@/lib/consts", () => ({

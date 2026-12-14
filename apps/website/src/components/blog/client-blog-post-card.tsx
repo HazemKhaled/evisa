@@ -22,6 +22,8 @@ interface ClientBlogPostCardProps {
   showDestinations?: boolean;
   showTags?: boolean;
   imageAspectRatio?: ImageAspectRatio;
+  /** Tag slugs indexable in this locale; non-indexable tags render as non-link badges. */
+  indexableTags?: string[];
 }
 
 /**
@@ -36,6 +38,7 @@ export function ClientBlogPostCard({
   showDestinations = true,
   showTags = true,
   imageAspectRatio = "video",
+  indexableTags,
 }: ClientBlogPostCardProps) {
   return (
     <article
@@ -55,6 +58,7 @@ export function ClientBlogPostCard({
           locale={locale}
           showDestinations={showDestinations}
           showTags={showTags}
+          indexableTags={indexableTags}
         />
 
         <BlogCardTitle post={post} locale={locale} />

@@ -1,12 +1,31 @@
 import type { Metadata } from "next";
 
 import { env } from "@/lib/consts";
+import { buildTagUrl } from "@/lib/utils/urls";
 
 /** Soft SERP limit used when fitting `title | brand` document titles. */
 export const DOCUMENT_TITLE_MAX_LENGTH = 65;
 
 /** Tag archives below this post count are noindex and omitted from sitemaps. */
 export const MIN_INDEXABLE_TAG_POSTS = 3;
+
+/**
+ * Resolve a tag chip's link target in the given locale.
+ * Returns null when the tag is not indexable there (fewer than
+ * MIN_INDEXABLE_TAG_POSTS posts), so templates can render the chip as a
+ * non-link badge instead of linking to a noindex archive.
+ * Without an indexable set the tag is treated as linkable.
+ */
+export function resolveTagLinkHref(
+  tag: string,
+  locale: string,
+  indexableTags?: string[]
+): string | null {
+  if (indexableTags && !indexableTags.includes(tag)) {
+    return null;
+  }
+  return buildTagUrl(locale, tag);
+}
 
 type OpenGraphImages = NonNullable<
   NonNullable<Metadata["openGraph"]>["images"]
