@@ -65,7 +65,7 @@ export async function RequiredDocuments({
       <h4 className="text-foreground font-semibold">{t("title")}</h4>
 
       <div className="grid gap-3">
-        {defaultDocuments.map((documentKey: string, index: number) => {
+        {documents.map((documentKey: string, index: number) => {
           // Determine the translation key for the affiliate link based on document key
           const linkKeyMap: Record<string, string> = {
             passport: "passportlink",
@@ -93,6 +93,7 @@ export async function RequiredDocuments({
             partnerParams.set("passport_code", passportCode);
           }
           const partnerQuery = partnerParams.toString();
+          // TODO: Replace example.com with actual partner domain once configured
           const partnerHref = `https://example.com/partner/${documentKey}${partnerQuery ? `?${partnerQuery}` : ""}`;
 
           return (

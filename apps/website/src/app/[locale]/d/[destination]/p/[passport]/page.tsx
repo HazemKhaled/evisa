@@ -241,38 +241,49 @@ export default async function PassportDestinationPage({
       ? eligibilityInfo.visaTypes
       : destinationData.visaTypes;
 
+  const processingRange = visaRequirements?.processingTimeRange;
+  const destinationFeeRange = visaRequirements?.feeRange;
+
   const primaryVisaType: VisaTypeInfo = matchingVisaTypes[0] ?? {
     id: 0,
     type: eligibilityInfo.eligibilityStatus,
     name: statusLabel,
     duration: eligibilityInfo.maxStayDays ?? 30,
-    fee: visaRequirements?.feeRange.min ?? 0,
-    currency: visaRequirements?.feeRange.currency ?? "USD",
-    processingTime: visaRequirements?.processingTimeRange.min ?? 0,
+    fee: destinationFeeRange?.min ?? 0,
+    currency: destinationFeeRange?.currency ?? "USD",
+    processingTime:
+      processingRange && processingRange.max > 0 ? processingRange.min : 30, // Default fallback duration
     requiresInterview: false,
     isMultiEntry: false,
     documents: null,
     requirements: null,
   };
 
-  const maxStayDays =
-    eligibilityInfo.maxStayDays ?? matchingVisaTypes[0]?.duration ?? undefined;
+  // Permitted-stay limit: on the eligibility path prefer the matching visa
+  // type's maxStay (null = unknown) over duration, which is a validity period,
+  // not a permitted stay. The destination-type branch has no maxStay field, so
+  // it keeps the existing duration fallback.
+  const eligibilityVisaType = eligibilityInfo.visaTypes?.[0];
+  const maxStayDays = eligibilityVisaType
+    ? (eligibilityVisaType.maxStay ?? eligibilityInfo.maxStayDays ?? undefined)
+    : (eligibilityInfo.maxStayDays ??
+      matchingVisaTypes[0]?.duration ??
+      undefined);
 
   const processingSummary =
-    visaRequirements && visaRequirements.processingTimeRange.max > 0
-      ? visaRequirements.processingTimeRange.min ===
-        visaRequirements.processingTimeRange.max
-        ? `${visaRequirements.processingTimeRange.min} ${t("visaCard.days")}`
-        : `${visaRequirements.processingTimeRange.min}-${visaRequirements.processingTimeRange.max} ${t("visaCard.days")}`
+    processingRange && processingRange.max > 0
+      ? processingRange.min === processingRange.max
+        ? `${processingRange.min} ${t("visaCard.days")}`
+        : `${processingRange.min}-${processingRange.max} ${t("visaCard.days")}`
       : `${primaryVisaType.processingTime} ${t("visaCard.days")}`;
 
   const feeSummary =
     eligibilityInfo.eligibilityStatus === "visa_free"
       ? t("visaCard.free")
-      : visaRequirements && visaRequirements.feeRange.max > 0
-        ? visaRequirements.feeRange.min === visaRequirements.feeRange.max
-          ? `${visaRequirements.feeRange.min} ${visaRequirements.feeRange.currency}`
-          : `${visaRequirements.feeRange.min}-${visaRequirements.feeRange.max} ${visaRequirements.feeRange.currency}`
+      : destinationFeeRange && destinationFeeRange.max > 0
+        ? destinationFeeRange.min === destinationFeeRange.max
+          ? `${destinationFeeRange.min} ${destinationFeeRange.currency}`
+          : `${destinationFeeRange.min}-${destinationFeeRange.max} ${destinationFeeRange.currency}`
         : primaryVisaType.fee === 0
           ? t("visaCard.free")
           : `${primaryVisaType.fee} ${primaryVisaType.currency}`;
@@ -497,17 +508,22 @@ export default async function PassportDestinationPage({
 
               {/* Primary Affiliate CTA */}
               <div className="flex flex-wrap items-center gap-4">
-                <a
-                  data-testid="passport-primary-affiliate-cta"
-                  href={primaryAffiliateUrl}
-                  target="_blank"
-                  rel="sponsored noopener noreferrer"
-                >
-                  <Button size="lg" variant="default">
-                    {primaryCtaLabel}
-                    <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </a>
+                {eligibilityInfo.eligibilityStatus !== "not_allowed" && (
+                  <a
+                    data-testid="passport-primary-affiliate-cta"
+                    href={primaryAffiliateUrl}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                  >
+                    <Button size="lg" variant="default">
+                      {primaryCtaLabel}
+                      <ExternalLink
+                        className="ms-2 h-4 w-4"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </a>
+                )}
 
                 <Link
                   href={`/${locale}/d/${canonicalDest}`}
@@ -522,26 +538,31 @@ export default async function PassportDestinationPage({
           </div>
         </section>
 
-        {/* Matching Visa Options */}
-        <section className="container mx-auto px-4 py-12">
-          <div className="mb-8">
-            <h2 className="mb-4 text-3xl font-bold">
-              {t("visaOptions.title")}
-            </h2>
-            <p className="text-muted-foreground">
-              {t("visaOptions.description", {
-                destination: destinationData.localizedName,
-              })}
-            </p>
-          </div>
+        {/* Matching Visa Options — hidden for not_allowed passports: the
+            service returns no eligibility-path types for them, and the
+            destination-wide fallback types would not match an ineligible
+            passport */}
+        {eligibilityInfo.eligibilityStatus !== "not_allowed" && (
+          <section className="container mx-auto px-4 py-12">
+            <div className="mb-8">
+              <h2 className="mb-4 text-3xl font-bold">
+                {t("visaOptions.title")}
+              </h2>
+              <p className="text-muted-foreground">
+                {t("visaOptions.description", {
+                  destination: destinationData.localizedName,
+                })}
+              </p>
+            </div>
 
-          <VisaOptionsGrid
-            destination={destinationData}
-            visaRequirements={visaRequirements}
-            locale={locale}
-            passportCode={passportCode}
-          />
-        </section>
+            <VisaOptionsGrid
+              destination={destinationData}
+              visaRequirements={visaRequirements}
+              locale={locale}
+              passportCode={passportCode}
+            />
+          </section>
+        )}
 
         {/* Required Documents with Contextual Affiliate CTAs */}
         <section className="bg-muted/30 py-12">

@@ -707,8 +707,8 @@ export interface GovernmentServiceSchemaInput {
   passportCode: string;
   eligibilityStatus: string;
   maxStayDays?: number;
-  processingTimeRange?: { min: number; max: number };
-  feeRange?: { min: number; max: number; currency: string };
+  processingTimeRange?: { min: number; max: number } | null;
+  feeRange?: { min: number; max: number; currency: string } | null;
   providerName?: string;
   providerUrl?: string;
 }
