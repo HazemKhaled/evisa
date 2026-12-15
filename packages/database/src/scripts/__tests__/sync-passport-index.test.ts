@@ -315,21 +315,11 @@ describe("sync-passport-index", () => {
         eligibilities: [],
       };
 
-      let nextVisaTypeId = 200;
       let nextEligibilityId = 1;
 
       const mockStore: SyncDatabaseStore = {
         getActiveCountryCodes: jest.fn(async () => storeState.countries),
         getActiveVisaTypes: jest.fn(async () => storeState.visaTypes),
-        createDefaultTouristVisaTypes: jest.fn(async destinationCodes => {
-          for (const code of destinationCodes) {
-            storeState.visaTypes.push({
-              id: nextVisaTypeId++,
-              destinationCode: code,
-              type: "tourist",
-            });
-          }
-        }),
         getExistingEligibilities: jest.fn(async () => storeState.eligibilities),
         upsertEligibilities: jest.fn(async records => {
           for (const rec of records) {
@@ -391,6 +381,8 @@ describe("sync-passport-index", () => {
         skippedMissingCountry: 1,
         skippedMalformed: 0,
         skippedUnknownRequirement: 0,
+        missingTouristTypeDestinations: ["US", "EG"],
+        softDeleteConflicts: 0,
       });
       expect(storeState.eligibilities).toHaveLength(2);
       expect(storeState.eligibilities[0].lastUpdated).toEqual(t1);
@@ -455,7 +447,6 @@ describe("sync-passport-index", () => {
       const noopStore: SyncDatabaseStore = {
         getActiveCountryCodes: jest.fn(async () => []),
         getActiveVisaTypes: jest.fn(async () => []),
-        createDefaultTouristVisaTypes: jest.fn(async () => undefined),
         getExistingEligibilities: jest.fn(async () => []),
         upsertEligibilities: jest.fn(async () => undefined),
       };

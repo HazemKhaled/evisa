@@ -1,4 +1,4 @@
-import { isNull, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 export const PASSPORT_INDEX_CSV_URL =
   "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/master/passport-index-tidy-iso2.csv";
@@ -15,10 +15,10 @@ type EligibilityStatusValue =
   (typeof ELIGIBILITY_STATUSES)[keyof typeof ELIGIBILITY_STATUSES];
 
 /**
- * Maximum allowed stay days that fits in the `max_stay_days` column (SMALLINT range).
+ * Maximum allowed stay days that fits in the `max_stay_days` column (PostgreSQL INTEGER range).
  * Values exceeding this should be rejected to prevent overflow.
  */
-export const MAX_STAY_DAYS_LIMIT = 32767;
+export const MAX_STAY_DAYS_LIMIT = 2147483647;
 
 export interface MappedRequirement {
   eligibilityStatus: EligibilityStatusValue;
@@ -88,7 +88,6 @@ export interface VisaTypeRecord {
 export interface SyncDatabaseStore {
   getActiveCountryCodes: () => Promise<string[]>;
   getActiveVisaTypes: () => Promise<VisaTypeRecord[]>;
-  createDefaultTouristVisaTypes: (destinationCodes: string[]) => Promise<void>;
   getExistingEligibilities: () => Promise<ExistingEligibilityRecord[]>;
   upsertEligibilities: (
     records: EligibilityUpsertRecord[],
@@ -122,6 +121,8 @@ export interface SyncPassportIndexSummary {
   skippedMissingCountry: number;
   skippedMalformed: number;
   skippedUnknownRequirement: number;
+  missingTouristTypeDestinations: string[];
+  softDeleteConflicts: number;
 }
 
 const ISO2_REGEX = /^[A-Z]{2}$/;
@@ -393,7 +394,9 @@ export async function createNeonSyncStore(
       const rows = await db
         .select({ code: schema.countries.code })
         .from(schema.countries)
-        .where(isNull(schema.countries.deletedAt));
+        .where(
+          sql`${schema.countries.isActive} = true AND ${schema.countries.deletedAt} IS NULL`
+        );
       return rows.map((r: { code: string }) => r.code.trim().toUpperCase());
     },
 
@@ -405,37 +408,9 @@ export async function createNeonSyncStore(
           type: schema.visaTypes.type,
         })
         .from(schema.visaTypes)
-        .where(isNull(schema.visaTypes.deletedAt));
-    },
-
-    async createDefaultTouristVisaTypes(
-      destinationCodes: string[]
-    ): Promise<void> {
-      if (destinationCodes.length === 0) {
-        return;
-      }
-
-      // Do not publish placeholder visa fees, processing times, or stay limits.
-      // Only create the minimal tourist visa type record with neutral defaults.
-      const values = destinationCodes.map(destinationCode => ({
-        destinationCode,
-        type: "tourist",
-        duration: 0,
-        maxStay: 0,
-        processingTime: 0,
-        fee: 0,
-        currency: "USD",
-        requiresInterview: false,
-        isMultiEntry: false,
-        isActive: true,
-      }));
-
-      await db
-        .insert(schema.visaTypes)
-        .values(values)
-        .onConflictDoNothing({
-          target: [schema.visaTypes.destinationCode, schema.visaTypes.type],
-        });
+        .where(
+          sql`${schema.visaTypes.isActive} = true AND ${schema.visaTypes.deletedAt} IS NULL`
+        );
     },
 
     async getExistingEligibilities(): Promise<ExistingEligibilityRecord[]> {
@@ -475,13 +450,29 @@ export async function createNeonSyncStore(
               schema.visaEligibility.visaTypeId,
             ],
             set: {
-              eligibilityStatus: sql`excluded.eligibility_status`,
-              maxStayDays: sql`excluded.max_stay_days`,
-              lastUpdated: sql`excluded.last_updated`,
+              // Only update eligibilityStatus, maxStayDays, lastUpdated, updatedAt
+              // when the incoming values differ from stored values.
+              // Preserve admin-set isActive/deletedAt (handled in diffEligibilityRows).
+              eligibilityStatus: sql`CASE
+                WHEN ${schema.visaEligibility.eligibilityStatus} <> excluded.eligibility_status
+                THEN excluded.eligibility_status
+                ELSE ${schema.visaEligibility.eligibilityStatus}
+              END`,
+              maxStayDays: sql`CASE
+                WHEN ${schema.visaEligibility.maxStayDays} IS DISTINCT FROM excluded.max_stay_days
+                THEN excluded.max_stay_days
+                ELSE ${schema.visaEligibility.maxStayDays}
+              END`,
+              lastUpdated: sql`CASE
+                WHEN ${schema.visaEligibility.eligibilityStatus} <> excluded.eligibility_status
+                  OR ${schema.visaEligibility.maxStayDays} IS DISTINCT FROM excluded.max_stay_days
+                THEN excluded.last_updated
+                ELSE ${schema.visaEligibility.lastUpdated}
+              END`,
               updatedAt: sql`excluded.updated_at`,
-              isActive: true,
-              deletedAt: null,
             },
+            where: sql`${schema.visaEligibility.eligibilityStatus} <> excluded.eligibility_status
+              OR ${schema.visaEligibility.maxStayDays} IS DISTINCT FROM excluded.max_stay_days`,
           });
       }
     },
@@ -540,16 +531,18 @@ export async function syncPassportIndex(
   const countryCodes = await store.getActiveCountryCodes();
   const validCountryCodes = new Set(countryCodes);
 
-  let visaTypes = await store.getActiveVisaTypes();
-  let visaTypeIdByDestination = buildDestinationVisaTypeMap(visaTypes);
+  const visaTypes = await store.getActiveVisaTypes();
+  const visaTypeIdByDestination = buildDestinationVisaTypeMap(visaTypes);
 
-  const missingVisaTypeDestinations = countryCodes.filter(
+  const missingTouristTypeDestinations = countryCodes.filter(
     code => !visaTypeIdByDestination.has(code)
   );
-  if (missingVisaTypeDestinations.length > 0) {
-    await store.createDefaultTouristVisaTypes(missingVisaTypeDestinations);
-    visaTypes = await store.getActiveVisaTypes();
-    visaTypeIdByDestination = buildDestinationVisaTypeMap(visaTypes);
+  // Do not create placeholder tourist visa types. Report missing types
+  // so they can be provisioned manually with verified data.
+  if (missingTouristTypeDestinations.length > 0) {
+    logger.warn(
+      `Destinations missing active tourist visa type (cannot provision eligibility): ${missingTouristTypeDestinations.join(", ")}`
+    );
   }
 
   const existingRows = await store.getExistingEligibilities();
@@ -572,6 +565,8 @@ export async function syncPassportIndex(
     validPairs: diff.toInsert.length + diff.toUpdate.length + diff.unchanged,
     inserted: diff.toInsert.length,
     updated: diff.toUpdate.length,
+    missingTouristTypeDestinations,
+    softDeleteConflicts: diff.softDeleteConflicts,
     unchanged: diff.unchanged,
     skippedSelf: parsed.skippedSelf,
     skippedMissingCountry: diff.skippedMissingCountry,
