@@ -10,11 +10,17 @@ import PassportHubPage, {
 } from "../page";
 
 const mockGetPassportMobility = jest.fn();
+const mockGetDestinationsListWithMetadata = jest.fn();
 
 jest.mock("next/navigation", () => ({
   notFound: jest.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+}));
+
+jest.mock("../../../../../lib/services/country-service", () => ({
+  getDestinationsListWithMetadata: (...args: unknown[]) =>
+    mockGetDestinationsListWithMetadata(...args),
 }));
 
 jest.mock("../../../../../components/passports/passport-hub-client", () => ({
@@ -106,6 +112,7 @@ describe("PassportHubPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetPassportMobility.mockResolvedValue(mobilityFixture);
+    mockGetDestinationsListWithMetadata.mockResolvedValue([{ code: "AE" }]);
   });
 
   const makeParams = (locale = "en", passport = "us") => ({
@@ -119,6 +126,16 @@ describe("PassportHubPage", () => {
       expect(params).toHaveLength(languages.length * 15);
       const usPaths = params.filter(p => p.passport === "us");
       expect(usPaths.map(p => p.locale).sort()).toEqual([...languages].sort());
+    });
+
+    it("returns no params when the database is unreachable at build time", async () => {
+      mockGetDestinationsListWithMetadata.mockRejectedValue(
+        new Error("DATABASE_URL is not set")
+      );
+
+      const params = await generateStaticParams();
+
+      expect(params).toEqual([]);
     });
   });
 
