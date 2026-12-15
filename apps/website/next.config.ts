@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     // Unsplash CDN resize via apps/website/image-loader.ts (no /_next/image).
     loader: "custom",
     loaderFile: "./image-loader.ts",
+    // Cap srcset/fallback at 2048px: the default 3840 candidate made the
+    // <img src> fallback that crawlers fetch weigh ~2 MB per featured image.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     remotePatterns: [
       {
         protocol: "https",

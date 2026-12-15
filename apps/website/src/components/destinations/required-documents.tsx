@@ -1,6 +1,7 @@
 import { cn } from "@repo/utils";
 
 import { getTranslation } from "@/app/i18n";
+import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
 import type { VisaTypeInfo } from "@/lib/services/country-service";
 import { translateWithFallback } from "@/lib/utils/humanize-key";
 
@@ -9,6 +10,8 @@ interface RequiredDocumentsProps {
   compact?: boolean;
   locale: string;
   className?: string;
+  destinationCode?: string;
+  passportCode?: string;
 }
 
 export async function RequiredDocuments({
@@ -16,6 +19,8 @@ export async function RequiredDocuments({
   compact = false,
   locale,
   className,
+  destinationCode,
+  passportCode,
 }: RequiredDocumentsProps) {
   const { t } = await getTranslation(locale, "destination-page", {
     keyPrefix: "documents",
@@ -100,27 +105,39 @@ export async function RequiredDocuments({
                   {documentDescription}
                 </div>
                 <div className="mt-2 text-xs">
-                  <a
-                    href={`https://example.com/partner/${documentKey}`}
-                    className="text-primary inline-flex items-center gap-1 hover:underline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t(affiliateLinkKey)}
-                    <svg
-                      className="h-3 w-3"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+                  {destinationCode ? (
+                    <a
+                      href={generateAffiliateUrl({
+                        partnerSlug: "iVisa",
+                        destinationCode,
+                        passportCode,
+                        content: documentKey,
+                        locale,
+                      })}
+                      className="text-primary inline-flex items-center gap-1 hover:underline"
+                      target="_blank"
+                      rel="sponsored noopener noreferrer"
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 20"
-                      />
-                    </svg>
-                  </a>
+                      {t(affiliateLinkKey)}
+                      <svg
+                        className="h-3 w-3"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 20"
+                        />
+                      </svg>
+                    </a>
+                  ) : (
+                    <span className="text-primary inline-flex items-center gap-1">
+                      {t(affiliateLinkKey)}
+                    </span>
+                  )}
                 </div>
               </div>
 
