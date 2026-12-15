@@ -44,13 +44,16 @@ describe("sync-passport-index", () => {
       });
     });
 
-    it("maps 'eta' and 'e-visa' to eta with null maxStayDays", () => {
+    it("maps 'eta' to eta with null maxStayDays", () => {
       expect(mapRequirement("eta")).toEqual({
         eligibilityStatus: "eta",
         maxStayDays: null,
       });
+    });
+
+    it("maps 'e-visa' to required with null maxStayDays", () => {
       expect(mapRequirement("e-visa")).toEqual({
-        eligibilityStatus: "eta",
+        eligibilityStatus: "required",
         maxStayDays: null,
       });
     });
@@ -124,7 +127,7 @@ describe("sync-passport-index", () => {
         {
           passportCode: "IN",
           destinationCode: "SG",
-          eligibilityStatus: "eta",
+          eligibilityStatus: "required",
           maxStayDays: null,
         },
         {
@@ -468,11 +471,11 @@ describe("sync-passport-index", () => {
       );
     });
 
-    it("throws when createNeonSyncStore is called without DATABASE_URL", () => {
+    it("throws when createNeonSyncStore is called without DATABASE_URL", async () => {
       const originalEnv = process.env.DATABASE_URL;
       process.env.DATABASE_URL = "";
       try {
-        expect(() => createNeonSyncStore("")).toThrow(
+        await expect(createNeonSyncStore("")).rejects.toThrow(
           /DATABASE_URL is not set/
         );
       } finally {

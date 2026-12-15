@@ -1,8 +1,5 @@
 import { isNull, sql } from "drizzle-orm";
 
-import { getDb } from "../connection";
-import { countries, visaEligibility, visaTypes } from "../schema";
-
 export const PASSPORT_INDEX_CSV_URL =
   "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/master/passport-index-tidy-iso2.csv";
 
@@ -16,6 +13,12 @@ export const ELIGIBILITY_STATUSES = {
 
 type EligibilityStatusValue =
   (typeof ELIGIBILITY_STATUSES)[keyof typeof ELIGIBILITY_STATUSES];
+
+/**
+ * Maximum allowed stay days that fits in the `max_stay_days` column (SMALLINT range).
+ * Values exceeding this should be rejected to prevent overflow.
+ */
+export const MAX_STAY_DAYS_LIMIT = 32767;
 
 export interface MappedRequirement {
   eligibilityStatus: EligibilityStatusValue;
@@ -73,6 +76,7 @@ export interface DiffEligibilityResult {
   toUpdate: EligibilityUpsertRecord[];
   unchanged: number;
   skippedMissingCountry: number;
+  softDeleteConflicts: number;
 }
 
 export interface VisaTypeRecord {
@@ -139,7 +143,7 @@ export function mapRequirement(
 
   if (POSITIVE_INTEGER_REGEX.test(normalized)) {
     const stayDays = Number.parseInt(normalized, 10);
-    if (stayDays > 0) {
+    if (stayDays > 0 && stayDays <= MAX_STAY_DAYS_LIMIT) {
       return {
         eligibilityStatus: ELIGIBILITY_STATUSES.VISA_FREE,
         maxStayDays: stayDays,
@@ -161,9 +165,13 @@ export function mapRequirement(
         maxStayDays: null,
       };
     case "eta":
-    case "e-visa":
       return {
         eligibilityStatus: ELIGIBILITY_STATUSES.ETA,
+        maxStayDays: null,
+      };
+    case "e-visa":
+      return {
+        eligibilityStatus: ELIGIBILITY_STATUSES.REQUIRED,
         maxStayDays: null,
       };
     case "visa required":
@@ -203,6 +211,10 @@ export function parsePassportIndexCsv(
     throw new Error(
       `Invalid CSV header: expected "Passport,Destination,Requirement", received "${lines[0]}"`
     );
+  }
+
+  if (lines.length === 1) {
+    throw new Error("CSV contains only header, no data rows");
   }
 
   const dedupedRows = new Map<string, ParsedEligibilityRow>();
@@ -261,6 +273,7 @@ export function parsePassportIndexCsv(
  * Filter parsed CSV rows against existing `countries` codes and diff against
  * current `visa_eligibility` rows so `lastUpdated` only changes when eligibility
  * data actually changes or on newly inserted rows.
+ * Preserves admin deactivation/deletion: does not reactivate soft-deleted records.
  */
 export function diffEligibilityRows({
   rows,
@@ -279,6 +292,7 @@ export function diffEligibilityRows({
   const toUpdate: EligibilityUpsertRecord[] = [];
   let unchanged = 0;
   let skippedMissingCountry = 0;
+  let softDeleteConflicts = 0;
 
   for (const row of rows) {
     if (
@@ -313,12 +327,16 @@ export function diffEligibilityRows({
       continue;
     }
 
+    // Preserve admin deactivation/deletion: do not reactivate soft-deleted records
+    if (!existing.isActive || existing.deletedAt !== null) {
+      softDeleteConflicts++;
+      continue;
+    }
+
     const existingMaxStay = existing.maxStayDays ?? null;
     const hasChanged =
       existing.eligibilityStatus !== row.eligibilityStatus ||
-      existingMaxStay !== row.maxStayDays ||
-      !existing.isActive ||
-      existing.deletedAt !== null;
+      existingMaxStay !== row.maxStayDays;
 
     if (hasChanged) {
       toUpdate.push({
@@ -342,13 +360,17 @@ export function diffEligibilityRows({
     toUpdate,
     unchanged,
     skippedMissingCountry,
+    softDeleteConflicts,
   };
 }
 
 /**
  * Create a Neon Drizzle-backed store for `syncPassportIndex`.
+ * Uses an explicit database URL to avoid sharing the application's pooled connection.
  */
-export function createNeonSyncStore(databaseUrl?: string): SyncDatabaseStore {
+export async function createNeonSyncStore(
+  databaseUrl?: string
+): Promise<SyncDatabaseStore> {
   const resolvedUrl = databaseUrl ?? process.env.DATABASE_URL;
   if (!resolvedUrl) {
     throw new Error(
@@ -356,29 +378,34 @@ export function createNeonSyncStore(databaseUrl?: string): SyncDatabaseStore {
     );
   }
 
-  // Delegate to the shared singleton connection (reads DATABASE_URL internally)
-  // so this script uses the same pooled client and real schema as the rest
-  // of the codebase instead of opening a bespoke connection.
-  const db = getDb();
+  // Dynamic imports to avoid circular deps and satisfy lint rule
+  const [{ neon }, { drizzle }, schema] = await Promise.all([
+    import("@neondatabase/serverless"),
+    import("drizzle-orm/neon-http"),
+    import("../schema"),
+  ]);
+
+  const sqlClient = neon(resolvedUrl);
+  const db = drizzle(sqlClient, { schema });
 
   return {
     async getActiveCountryCodes(): Promise<string[]> {
       const rows = await db
-        .select({ code: countries.code })
-        .from(countries)
-        .where(isNull(countries.deletedAt));
-      return rows.map(r => r.code.trim().toUpperCase());
+        .select({ code: schema.countries.code })
+        .from(schema.countries)
+        .where(isNull(schema.countries.deletedAt));
+      return rows.map((r: { code: string }) => r.code.trim().toUpperCase());
     },
 
     async getActiveVisaTypes(): Promise<VisaTypeRecord[]> {
       return db
         .select({
-          id: visaTypes.id,
-          destinationCode: visaTypes.destinationCode,
-          type: visaTypes.type,
+          id: schema.visaTypes.id,
+          destinationCode: schema.visaTypes.destinationCode,
+          type: schema.visaTypes.type,
         })
-        .from(visaTypes)
-        .where(isNull(visaTypes.deletedAt));
+        .from(schema.visaTypes)
+        .where(isNull(schema.visaTypes.deletedAt));
     },
 
     async createDefaultTouristVisaTypes(
@@ -388,12 +415,14 @@ export function createNeonSyncStore(databaseUrl?: string): SyncDatabaseStore {
         return;
       }
 
+      // Do not publish placeholder visa fees, processing times, or stay limits.
+      // Only create the minimal tourist visa type record with neutral defaults.
       const values = destinationCodes.map(destinationCode => ({
         destinationCode,
         type: "tourist",
-        duration: 90,
-        maxStay: 90,
-        processingTime: 5,
+        duration: 0,
+        maxStay: 0,
+        processingTime: 0,
         fee: 0,
         currency: "USD",
         requiresInterview: false,
@@ -402,42 +431,48 @@ export function createNeonSyncStore(databaseUrl?: string): SyncDatabaseStore {
       }));
 
       await db
-        .insert(visaTypes)
+        .insert(schema.visaTypes)
         .values(values)
         .onConflictDoNothing({
-          target: [visaTypes.destinationCode, visaTypes.type],
+          target: [schema.visaTypes.destinationCode, schema.visaTypes.type],
         });
     },
 
     async getExistingEligibilities(): Promise<ExistingEligibilityRecord[]> {
       return db
         .select({
-          id: visaEligibility.id,
-          destinationCode: visaEligibility.destinationCode,
-          passportCode: visaEligibility.passportCode,
-          visaTypeId: visaEligibility.visaTypeId,
-          eligibilityStatus: visaEligibility.eligibilityStatus,
-          maxStayDays: visaEligibility.maxStayDays,
-          isActive: visaEligibility.isActive,
-          deletedAt: visaEligibility.deletedAt,
+          id: schema.visaEligibility.id,
+          destinationCode: schema.visaEligibility.destinationCode,
+          passportCode: schema.visaEligibility.passportCode,
+          visaTypeId: schema.visaEligibility.visaTypeId,
+          eligibilityStatus: schema.visaEligibility.eligibilityStatus,
+          maxStayDays: schema.visaEligibility.maxStayDays,
+          isActive: schema.visaEligibility.isActive,
+          deletedAt: schema.visaEligibility.deletedAt,
         })
-        .from(visaEligibility);
+        .from(schema.visaEligibility);
     },
 
     async upsertEligibilities(
       records: EligibilityUpsertRecord[],
       batchSize: number
     ): Promise<void> {
+      if (!Number.isInteger(batchSize) || batchSize < 1) {
+        throw new Error(
+          `batchSize must be a positive integer, received ${batchSize}`
+        );
+      }
+
       for (let i = 0; i < records.length; i += batchSize) {
         const batch = records.slice(i, i + batchSize);
         await db
-          .insert(visaEligibility)
+          .insert(schema.visaEligibility)
           .values(batch)
           .onConflictDoUpdate({
             target: [
-              visaEligibility.destinationCode,
-              visaEligibility.passportCode,
-              visaEligibility.visaTypeId,
+              schema.visaEligibility.destinationCode,
+              schema.visaEligibility.passportCode,
+              schema.visaEligibility.visaTypeId,
             ],
             set: {
               eligibilityStatus: sql`excluded.eligibility_status`,
@@ -458,8 +493,14 @@ function buildDestinationVisaTypeMap(
 ): Map<string, number> {
   const map = new Map<string, number>();
   for (const vt of visaTypes) {
+    // Only attach imported rules to tourist visa types.
+    // Non-tourist visa types are managed separately and should not receive
+    // eligibility rules from the passport-index dataset.
+    if (vt.type.toLowerCase() !== "tourist") {
+      continue;
+    }
     const dest = vt.destinationCode.trim().toUpperCase();
-    if (!map.has(dest) || vt.type.toLowerCase() === "tourist") {
+    if (!map.has(dest)) {
       map.set(dest, vt.id);
     }
   }
@@ -477,11 +518,13 @@ export async function syncPassportIndex(
     csvUrl = PASSPORT_INDEX_CSV_URL,
     fetchFn = globalThis.fetch,
     databaseUrl,
-    store = createNeonSyncStore(databaseUrl),
+    store: providedStore,
     now = new Date(),
     batchSize = 500,
     logger = console,
   } = options;
+
+  const store = providedStore ?? (await createNeonSyncStore(databaseUrl));
 
   logger.info(`Fetching passport index dataset from ${csvUrl}...`);
   const response = await fetchFn(csvUrl);
