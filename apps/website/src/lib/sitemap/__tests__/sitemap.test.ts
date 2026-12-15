@@ -4,7 +4,10 @@
 import type { BlogPostData } from "@/lib/types/blog";
 
 import { buildBlogSitemapEntries } from "../build-blog-sitemap";
-import { buildDestinationSitemapEntries } from "../build-destination-sitemap";
+import {
+  buildDestinationSitemapEntries,
+  HIGH_PRIORITY_PASSPORTS,
+} from "../build-destination-sitemap";
 import { escapeXml, sitemapEntriesToXml } from "../xml";
 
 jest.mock("@/lib/consts", () => ({
@@ -199,6 +202,28 @@ describe("sitemap builders", () => {
       await expect(buildDestinationSitemapEntries("en")).rejects.toThrow(
         "db unavailable"
       );
+    });
+
+    it("includes high-priority passport-destination URLs with localized alternates", async () => {
+      mockGetDestinationsForSitemap.mockResolvedValue(["AE", "US"]);
+      mockGetActiveVisaTypesForSitemap.mockResolvedValue([]);
+      mockGetBlogPostsForSitemap.mockResolvedValue([]);
+
+      const entries = await buildDestinationSitemapEntries("en");
+
+      expect(HIGH_PRIORITY_PASSPORTS.length).toBeGreaterThan(0);
+
+      const usToAe = entries.find(e => e.loc.endsWith("/en/d/ae/p/us"));
+      expect(usToAe).toBeDefined();
+      for (const lang of ["en", "es", "ar"]) {
+        expect(usToAe?.alternates?.[lang]).toBe(
+          `${mockBaseUrl}/${lang}/d/ae/p/us`
+        );
+      }
+
+      // Should not generate self-pair (ae -> ae or us -> us)
+      const selfPair = entries.find(e => e.loc.endsWith("/en/d/ae/p/ae"));
+      expect(selfPair).toBeUndefined();
     });
   });
 

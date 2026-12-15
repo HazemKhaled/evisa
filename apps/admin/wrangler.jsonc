@@ -69,6 +69,10 @@
       "database_name": "gtv-opennext-cache",
     },
   ],
+  "vars": {
+    "CACHE_PURGE_SECRET": "dev-secret-change-in-production",
+    "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com"
+  },
   // "images": {
   //   "binding": "IMAGES",
   // },
@@ -100,5 +104,9 @@
         "bucket_name": "gtv-admin-cache-preview",
       },
     ],
+    "vars": {
+      "CACHE_PURGE_SECRET": "dev-secret-change-in-production",
+      "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com"
+    },
   },
 }

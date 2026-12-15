@@ -1,45 +1,55 @@
 {
-  "version": 1,
   "skills": {
     "add-neon-docs": {
+      "commit": "1ceaf89a4e0acfbaf152ac2e85d45afd55f49c0f",
+      "computedHash": "cbb16c110c5c7f356766ed3b67194b77454a017aadcf77345570d0b9b6f66fc4",
+      "skillPath": "neon-plugin/skills/add-neon-docs/SKILL.md",
       "source": "neondatabase/ai-rules",
-      "sourceType": "github",
-      "computedHash": "967db951c7716b8e362f1f91631bb041a3369bd277af3e706ded6a39dd0eae98"
+      "sourceType": "github"
     },
     "clerk": {
+      "commit": "f25dff657c833aba94556b4b117272c1975e04f5",
+      "computedHash": "1ce4e78b0b8c48cab3ffc5777e499970176e0ef6a9f2ebf4539bf1ba7ea3cdcf",
+      "skillPath": "skills/clerk/SKILL.md",
       "source": "clerk/skills",
-      "sourceType": "github",
-      "computedHash": "912205692b6c1db07d6933f0584af27c6582484e5d6fac1c13fec4b6a963a528"
+      "sourceType": "github"
     },
     "neon-drizzle": {
+      "commit": "1ceaf89a4e0acfbaf152ac2e85d45afd55f49c0f",
+      "computedHash": "de8b157bf296904d6ad5ce956a208b8d22ad37f03f178ee1e37973a545b9d5a8",
+      "skillPath": "neon-plugin/skills/neon-drizzle/SKILL.md",
       "source": "neondatabase/ai-rules",
-      "sourceType": "github",
-      "computedHash": "3dc145538f2ffe9b69adc6c6b4f5afa4f1dd2e5910cb2b4d812b05969f8b2fb6"
+      "sourceType": "github"
     },
     "neon-postgres": {
+      "commit": "3faff9e76a5ef018aaed8812585f89daebd266ca",
+      "computedHash": "ea84da6b1d3e2bf5c469fbbff8f3ceea0db9c0f64a4c4db25d206c99b5399c1c",
+      "skillPath": "skills/neon-postgres/SKILL.md",
       "source": "neondatabase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "391693eee67001639ab65474df185da3ea5cf9ee4b99badecfd64561113edbb4"
+      "sourceType": "github"
     },
     "next-best-practices": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "github",
-      "computedHash": "515ba75178bd44875812d9a560bdf14651f86709f89cf1d4f209638e879807f3"
+      "sourceType": "github"
     },
     "next-cache-components": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "github",
-      "computedHash": "a94b83ddcd2ff1c30722577f693b1bfe32f2e1a83abdd6c08c2d6cc6753b53c8"
+      "sourceType": "github"
     },
     "next-upgrade": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "github",
-      "computedHash": "be6bbf6ab1dc2cc6f2505cea52d497920c04f5b532c0846ee201f6029b803fb0"
+      "sourceType": "github"
     },
     "shadcn": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn/ui",
-      "sourceType": "github",
-      "computedHash": "507f011a70e8b3ae242bdc0bb5b39fd91a1d4049a0f3c281991ccf84973d591c"
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

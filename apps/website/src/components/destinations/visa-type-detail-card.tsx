@@ -23,6 +23,7 @@ interface VisaTypeDetailCardProps {
   visaType: VisaTypeInfo;
   destination: DestinationWithVisaTypes;
   locale: string;
+  passportCode?: string;
   className?: string;
 }
 
@@ -30,6 +31,7 @@ export async function VisaTypeDetailCard({
   visaType,
   destination,
   locale,
+  passportCode,
   className,
 }: VisaTypeDetailCardProps) {
   const [{ t }, { t: tPage }] = await Promise.all([
@@ -180,6 +182,8 @@ export async function VisaTypeDetailCard({
                 visaType={visaType}
                 compact={true}
                 locale={locale}
+                destinationCode={destination.code}
+                passportCode={passportCode}
               />
             </div>
           </div>
@@ -217,6 +221,7 @@ export async function VisaTypeDetailCard({
           label={t("applyNow")}
           destinationCode={destination.code}
           locale={locale}
+          passportCode={passportCode}
           visaType={visaType.name}
           size="sm"
           variant="default"

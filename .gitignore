@@ -55,3 +55,7 @@ private/
 
 .playwright-mcp/
 apps/**/coverage/*
+.agents/skills/
+.claude/skills/
+.devin/skills/
+.mcpjam/skills/

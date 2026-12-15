@@ -12,6 +12,28 @@ import {
 } from "./loaders";
 import type { SitemapUrlEntry } from "./xml";
 
+/**
+ * High-priority passport-destination combinations served at
+ * /d/{destination}/p/{passport} (lowercase, matching the page canonical).
+ */
+export const HIGH_PRIORITY_PASSPORTS = [
+  "US",
+  "GB",
+  "DE",
+  "FR",
+  "ES",
+  "IT",
+  "PT",
+  "RU",
+  "AE",
+  "SA",
+  "EG",
+  "IN",
+  "CA",
+  "AU",
+  "BR",
+] as const;
+
 function destinationsWithPublishedPosts(
   posts: { destinations?: string[] }[]
 ): Set<string> {
@@ -102,6 +124,26 @@ export async function buildDestinationSitemapEntries(
         changeFrequency: "weekly",
         priority: 0.7,
         alternates: blogAlternates,
+      });
+    }
+
+    // High-priority passport-destination combinations (/d/[destination]/p/[passport]);
+    // lowercase paths match the passport page's canonical URL
+    const destLower = code.toLowerCase();
+    for (const passportCode of HIGH_PRIORITY_PASSPORTS) {
+      if (passportCode.toLowerCase() === destLower) continue;
+
+      const passportAlternates: Record<string, string> = {};
+      languages.forEach(lang => {
+        passportAlternates[lang] =
+          `${base}/${lang}/d/${destLower}/p/${passportCode.toLowerCase()}`;
+      });
+
+      urls.push({
+        loc: `${base}/${locale}/d/${destLower}/p/${passportCode.toLowerCase()}`,
+        changeFrequency: "weekly",
+        priority: 0.8,
+        alternates: passportAlternates,
       });
     }
 

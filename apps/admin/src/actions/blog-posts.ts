@@ -22,7 +22,10 @@ import { revalidatePath } from "next/cache";
 
 import { assertAdminAuth } from "@/lib/auth";
 import { type ActionResult, handleActionError } from "@/lib/errors";
-import { invalidatePublicBlog } from "@/lib/public-site-cache";
+import {
+  invalidatePublicBlog,
+  purgeBlogPostIncrementalCache,
+} from "@/lib/public-site-cache";
 
 interface BlogPostI18nData {
   locale: string;
@@ -192,6 +195,12 @@ export async function createBlogPost(
       await db.insert(blogPostTags).values(tagRecords);
     }
 
+    // Purge incremental cache for published locales if the post is published
+    if (input.isPublished) {
+      const locales = input.i18n.map(item => item.locale);
+      await purgeBlogPostIncrementalCache(input.slug, locales);
+    }
+
     revalidatePath("/blog-posts");
     invalidatePublicBlog();
     return { success: true };
@@ -248,6 +257,12 @@ export async function updateBlogPost(
         tagId,
       }));
       await db.insert(blogPostTags).values(tagRecords);
+    }
+
+    // Purge incremental cache for published locales if the post is published
+    if (input.isPublished) {
+      const locales = input.i18n.map(item => item.locale);
+      await purgeBlogPostIncrementalCache(input.slug, locales);
     }
 
     revalidatePath("/blog-posts");
