@@ -1524,6 +1524,189 @@ async function updateTag(
   return audit(ctx, "update_tag", "tag", id, { ok: true, data: { id } });
 }
 
+async function revalidatePaths(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const postId = asNumber(args.postId);
+  const rawPaths = args.paths;
+  let paths: string[] = [];
+
+  // Validate paths parameter
+  if (rawPaths && Array.isArray(rawPaths)) {
+    for (const p of rawPaths) {
+      if (typeof p !== "string" || !p.trim()) {
+        return audit(ctx, "revalidate_paths", "cache", null, {
+          ok: false,
+          error: "All paths must be non-empty strings",
+        });
+      }
+    }
+    paths = rawPaths as string[];
+  } else if (rawPaths) {
+    return audit(ctx, "revalidate_paths", "cache", null, {
+      ok: false,
+      error: "paths must be an array of strings",
+    });
+  }
+
+  if (!postId && paths.length === 0) {
+    return audit(ctx, "revalidate_paths", "cache", null, {
+      ok: false,
+      error: "postId or non-empty paths[] is required",
+    });
+  }
+
+  let routesToInvalidate: string[] = [];
+
+  if (postId) {
+    const db = getDb();
+    const [post] = await db
+      .select({ slug: blogPosts.slug, destinations: blogPosts.destinations })
+      .from(blogPosts)
+      .where(eq(blogPosts.id, postId))
+      .limit(1);
+
+    if (!post) {
+      return audit(ctx, "revalidate_paths", "cache", postId, {
+        ok: false,
+        error: "Post not found",
+      });
+    }
+
+    const slug = post.slug;
+    const destinations = post.destinations
+      ? post.destinations.split(",").map(d => d.trim())
+      : [];
+
+    routesToInvalidate = [
+      "/[locale]",
+      "/[locale]/blog",
+      `/[locale]/blog/${slug}`,
+      ...destinations.flatMap(d => [
+        `/[locale]/d/${d}`,
+        `/[locale]/d/${d}/blog`,
+      ]),
+      "/sitemap.xml",
+      "/sitemap-index.xml",
+      "/[locale]/blog/sitemap.xml",
+      "/[locale]/d/sitemap.xml",
+    ];
+  } else if (paths) {
+    routesToInvalidate = paths;
+  }
+
+  const { revalidatePath, revalidateTag } = await import("next/cache");
+
+  for (const route of routesToInvalidate) {
+    // Only use "page" type for route patterns (dynamic segments like [locale], [slug], etc.)
+    // For concrete URLs, omit the type to use the default cache mode
+    const isDynamicRoute =
+      route.includes("[locale]") ||
+      route.includes("[slug]") ||
+      route.includes("[destination]") ||
+      route.includes("[visaType]");
+    revalidatePath(route, isDynamicRoute ? "page" : undefined);
+  }
+
+  revalidateTag("blog", { expire: 0 });
+  revalidateTag("countries", { expire: 0 });
+  revalidateTag("destinations", { expire: 0 });
+  revalidateTag("visas", { expire: 0 });
+  revalidateTag("continents", { expire: 0 });
+
+  return audit(ctx, "revalidate_paths", "cache", postId ?? "custom", {
+    ok: true,
+    data: { invalidatedRoutes: routesToInvalidate },
+  });
+}
+
+async function flushAllCaches(ctx: ToolCallContext): Promise<ToolCallResult> {
+  const db = getDb();
+
+  // Get all published blog posts
+  const posts = await db
+    .select({
+      id: blogPosts.id,
+      slug: blogPosts.slug,
+      destinations: blogPosts.destinations,
+    })
+    .from(blogPosts)
+    .where(and(eq(blogPosts.isPublished, true), isNull(blogPosts.deletedAt)));
+
+  const results: {
+    postId: number;
+    slug: string;
+    ok: boolean;
+    error?: string;
+  }[] = [];
+
+  // Revalidate each post
+  for (const post of posts) {
+    try {
+      const revalidateResult = await revalidatePaths(ctx, { postId: post.id });
+      results.push({
+        postId: post.id,
+        slug: post.slug,
+        ok: revalidateResult.ok,
+        error: revalidateResult.error,
+      });
+    } catch (error) {
+      results.push({
+        postId: post.id,
+        slug: post.slug,
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  }
+
+  // Also invalidate global routes (blog index, tag pages, sitemaps)
+  const { revalidatePath, revalidateTag } = await import("next/cache");
+
+  const globalRoutes = [
+    "/[locale]",
+    "/[locale]/blog",
+    "/[locale]/blog/t/[tag]",
+    "/[locale]/d/[destination]/blog",
+    "/sitemap.xml",
+    "/sitemap-index.xml",
+    "/[locale]/blog/sitemap.xml",
+    "/[locale]/d/sitemap.xml",
+  ];
+
+  for (const route of globalRoutes) {
+    const isDynamicRoute =
+      route.includes("[locale]") ||
+      route.includes("[slug]") ||
+      route.includes("[destination]") ||
+      route.includes("[visaType]");
+    revalidatePath(route, isDynamicRoute ? "page" : undefined);
+  }
+
+  revalidateTag("blog", { expire: 0 });
+  revalidateTag("countries", { expire: 0 });
+  revalidateTag("destinations", { expire: 0 });
+  revalidateTag("visas", { expire: 0 });
+  revalidateTag("continents", { expire: 0 });
+
+  const successCount = results.filter(r => r.ok).length;
+  const failCount = results.filter(r => !r.ok).length;
+
+  return audit(ctx, "flush_all_caches", "cache", null, {
+    ok: failCount === 0,
+    data: {
+      totalPosts: posts.length,
+      successCount,
+      failCount,
+      results,
+      globalRoutesInvalidated: globalRoutes,
+    },
+    error:
+      failCount > 0 ? `${failCount} posts failed to revalidate` : undefined,
+  });
+}
+
 export async function callMcpTool(
   name: string,
   args: Record<string, unknown>,
@@ -1576,6 +1759,10 @@ export async function callMcpTool(
       return createTag(ctx, args);
     case "update_tag":
       return updateTag(ctx, args);
+    case "revalidate_paths":
+      return revalidatePaths(ctx, args);
+    case "flush_all_caches":
+      return flushAllCaches(ctx);
     default:
       return { ok: false, error: `Tool '${name}' not found` };
   }

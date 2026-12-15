@@ -30,6 +30,15 @@ const PUBLIC_SITE_DESTINATION_TAGS = [
 /** Present on every entry `apps/website/src/lib/services/visa-service.ts` caches. */
 const PUBLIC_SITE_VISA_TAGS = ["visas"];
 
+/** Sitemaps depend on blog, destination, and visa data. */
+const PUBLIC_SITE_SITEMAP_TAGS = [
+  "blog",
+  "countries",
+  "destinations",
+  "visas",
+  "continents",
+];
+
 const PUBLIC_SITE_BLOG_ROUTES = [
   "/[locale]",
   "/[locale]/blog",
@@ -51,18 +60,35 @@ const PUBLIC_SITE_VISA_ROUTES = [
   "/[locale]/d/[destination]/v/[visaType]",
 ];
 
+const PUBLIC_SITE_SITEMAP_ROUTES = [
+  "/sitemap.xml",
+  "/sitemap-index.xml",
+  "/[locale]/blog/sitemap.xml",
+  "/[locale]/d/sitemap.xml",
+];
+
 /**
  * `revalidateTag` requires a profile on Next 16. `{ expire: 0 }` is the form
  * OpenNext treats as immediate expiration; a named cache-life profile such as
  * `"max"` would instead write a future expiry that the public site's tag cache
  * reads as "not revalidated yet".
+ *
+ * For revalidatePath: use "page" type only for route patterns with dynamic segments
+ * ([locale], [slug], [destination], [visaType]). For concrete URLs, omit the type.
  */
 function invalidate(tags: readonly string[], routes: readonly string[]): void {
   for (const tag of tags) {
     revalidateTag(tag, { expire: 0 });
   }
   for (const route of routes) {
-    revalidatePath(route, "page");
+    // Only use "page" type for route patterns with dynamic segments;
+    // for concrete URLs, omit the type so OpenNext applies its default behavior.
+    const isDynamicRoute =
+      route.includes("[locale]") ||
+      route.includes("[slug]") ||
+      route.includes("[destination]") ||
+      route.includes("[visaType]");
+    revalidatePath(route, isDynamicRoute ? "page" : undefined);
   }
 }
 
@@ -70,21 +96,30 @@ function invalidate(tags: readonly string[], routes: readonly string[]): void {
  * Call after creating, updating or deleting a blog post.
  */
 export function invalidatePublicBlog(): void {
-  invalidate(PUBLIC_SITE_BLOG_TAGS, PUBLIC_SITE_BLOG_ROUTES);
+  invalidate(
+    [...PUBLIC_SITE_BLOG_TAGS, ...PUBLIC_SITE_SITEMAP_TAGS],
+    [...PUBLIC_SITE_BLOG_ROUTES, ...PUBLIC_SITE_SITEMAP_ROUTES]
+  );
 }
 
 /**
  * Call after creating, updating or deleting a country.
  */
 export function invalidatePublicDestinations(): void {
-  invalidate(PUBLIC_SITE_DESTINATION_TAGS, PUBLIC_SITE_DESTINATION_ROUTES);
+  invalidate(
+    [...PUBLIC_SITE_DESTINATION_TAGS, ...PUBLIC_SITE_SITEMAP_TAGS],
+    [...PUBLIC_SITE_DESTINATION_ROUTES, ...PUBLIC_SITE_SITEMAP_ROUTES]
+  );
 }
 
 /**
  * Call after creating, updating or deleting a visa type.
  */
 export function invalidatePublicVisaTypes(): void {
-  invalidate(PUBLIC_SITE_VISA_TAGS, PUBLIC_SITE_VISA_ROUTES);
+  invalidate(
+    [...PUBLIC_SITE_VISA_TAGS, ...PUBLIC_SITE_SITEMAP_TAGS],
+    [...PUBLIC_SITE_VISA_ROUTES, ...PUBLIC_SITE_SITEMAP_ROUTES]
+  );
 }
 
 /**

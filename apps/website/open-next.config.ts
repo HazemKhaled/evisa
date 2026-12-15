@@ -8,6 +8,7 @@ import d1NextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-t
 export default defineCloudflareConfig({
   // `long-lived` reuses an ISR/SSG entry from the colo cache for up to 30 minutes
   // instead of reading the R2 bucket on every request.
+  // 404 entries will have short TTL via OPEN_NEXT_DANGEROUSLY_SET_ERROR_HEADERS env var.
   incrementalCache: withRegionalCache(r2IncrementalCache, {
     mode: "long-lived",
   }),
