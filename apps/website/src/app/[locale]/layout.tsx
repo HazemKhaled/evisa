@@ -125,9 +125,13 @@ export default async function LocaleLayout({
     <html lang={locale} dir={direction} suppressHydrationWarning>
       <head>
         {/* Performance: Early connection hints for third-party resources */}
+        {/* Impact.com uses the non-standard `value` attribute for its site-verification checker (reads raw HTML, ignores GTM-injected tags) */}
         <meta
           name="impact-site-verification"
-          value="e94653fe-5c75-4058-98f4-8275c3d9d90f"
+          {...({ value: "e94653fe-5c75-4058-98f4-8275c3d9d90f" } as Record<
+            string,
+            string
+          >)}
         />
         <script src="https://emrldtp.cc/NjE3ODA2.js?t=617806" async></script>
         <link
