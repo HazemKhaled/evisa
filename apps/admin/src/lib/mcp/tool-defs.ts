@@ -20,6 +20,7 @@ export const MCP_TOOL_NAMES = [
   "get_blog_post",
   "create_blog_post",
   "update_blog_post",
+  "upsert_blog_post_locale",
   "publish_blog_post",
   "unpublish_blog_post",
   "list_tags",
@@ -301,7 +302,8 @@ export const MCP_TOOLS = [
   },
   {
     name: "create_blog_post",
-    description: "Create a blog post (applied immediately).",
+    description:
+      "Create a blog post (applied immediately). Requires at least 'en' locale in i18n. Add other locales with upsert_blog_post_locale. Total i18n payload max ~100 KB (all 8 locales).",
     inputSchema: {
       type: "object",
       properties: {
@@ -339,8 +341,41 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "upsert_blog_post_locale",
+    description:
+      "Create or update a single locale for a blog post. Does not affect other locales. Triggers cache revalidation for that locale's URL. Max content size per locale: ~50 KB (title + description + content + metaKeywords).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        postId: { type: "number", description: "Blog post ID" },
+        locale: {
+          type: "string",
+          description: "Locale code (e.g., en, ar, es, fr, de, it, pt, ru)",
+        },
+        title: {
+          type: "string",
+          description: "Localized title, max 255 chars",
+        },
+        description: {
+          type: "string",
+          description: "Localized description, max 500 chars",
+        },
+        content: {
+          type: "string",
+          description: "Localized content (markdown/HTML), max ~50 KB",
+        },
+        metaKeywords: {
+          type: "string",
+          description: "Localized SEO keywords, max 500 chars",
+        },
+      },
+      required: ["postId", "locale", "title", "description", "content"],
+    },
+  },
+  {
     name: "publish_blog_post",
-    description: "Set isPublished=true for a blog post.",
+    description:
+      "Set isPublished=true for a blog post. Requires all 8 locales (en, es, ar, pt, ru, de, fr, it) to exist; otherwise returns a validation error.",
     inputSchema: {
       type: "object",
       properties: { id: { type: "number" } },
