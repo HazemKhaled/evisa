@@ -49,7 +49,23 @@ async function getDashboardStats() {
 }
 
 export default async function HomePage(): Promise<React.JSX.Element> {
-  const { userId } = await auth();
+  let userId: string | null | undefined;
+  try {
+    ({ userId } = await auth());
+  } catch (error) {
+    console.error("Dashboard auth failed", error);
+    return (
+      <div className="flex min-h-[400px] flex-col items-center justify-center">
+        <h2 className="mb-4 text-3xl font-bold">Admin preview unavailable</h2>
+        <p className="text-muted-foreground mb-4 max-w-lg text-center text-sm">
+          Clerk server auth failed in this environment. On Cloudflare Previews,
+          set Preview Base secrets (<code>CLERK_SECRET_KEY</code>,{" "}
+          <code>DATABASE_URL</code>) then redeploy. Probe:{" "}
+          <code>/api/health</code>. MCP remains at <code>/api/mcp</code>.
+        </p>
+      </div>
+    );
+  }
 
   if (!userId) {
     return (

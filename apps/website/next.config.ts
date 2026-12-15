@@ -6,7 +6,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   pageExtensions: ["ts", "tsx"],
   images: {
-    unoptimized: true,
+    // Unsplash CDN resize via apps/website/image-loader.ts (no /_next/image).
+    loader: "custom",
+    loaderFile: "./image-loader.ts",
     remotePatterns: [
       {
         protocol: "https",

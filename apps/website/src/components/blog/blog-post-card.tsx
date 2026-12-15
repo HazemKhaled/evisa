@@ -1,4 +1,4 @@
-import { BlurFade, Card, CardContent, MagicCard } from "@repo/ui";
+import { Card, CardContent } from "@repo/ui";
 import { cn } from "@repo/utils";
 
 import { getTranslation } from "@/app/i18n";
@@ -33,47 +33,48 @@ export async function BlogPostCard({
   const { t } = await getTranslation(locale, "blog");
 
   return (
-    <BlurFade delay={0.25} inView>
-      <MagicCard className="cursor-pointer transition-all duration-300 hover:scale-[1.01]">
-        <Card className={cn("overflow-hidden border-0 shadow-none", className)}>
-          <article
-            aria-labelledby={`post-title-${post.slug}`}
-            aria-describedby={`post-description-${post.slug}`}
-          >
-            <BlogCardImage
-              post={post}
-              locale={locale}
-              imageAspectRatio={imageAspectRatio}
-              ariaLabel={t("aria.readArticle", { title: post.title })}
-            />
+    <Card
+      className={cn(
+        "overflow-hidden border-0 shadow-none transition-transform duration-300 hover:scale-[1.01]",
+        className
+      )}
+    >
+      <article
+        aria-labelledby={`post-title-${post.slug}`}
+        aria-describedby={`post-description-${post.slug}`}
+      >
+        <BlogCardImage
+          post={post}
+          locale={locale}
+          imageAspectRatio={imageAspectRatio}
+          ariaLabel={t("aria.readArticle", { title: post.title })}
+        />
 
-            <CardContent className="p-4">
-              <BlogCardBadges
-                post={post}
-                locale={locale}
-                showDestinations={showDestinations}
-                showTags={showTags}
-                destinationAriaLabel={destination =>
-                  t("aria.viewPostsFor", { destination })
-                }
-                tagAriaLabel={tag => t("aria.viewPostsTagged", { tag })}
-              />
+        <CardContent className="p-4">
+          <BlogCardBadges
+            post={post}
+            locale={locale}
+            showDestinations={showDestinations}
+            showTags={showTags}
+            destinationAriaLabel={destination =>
+              t("aria.viewPostsFor", { destination })
+            }
+            tagAriaLabel={tag => t("aria.viewPostsTagged", { tag })}
+          />
 
-              <BlogCardTitle
-                post={post}
-                locale={locale}
-                ariaLabel={t("aria.readFullArticle", {
-                  title: post.title,
-                })}
-              />
+          <BlogCardTitle
+            post={post}
+            locale={locale}
+            ariaLabel={t("aria.readFullArticle", {
+              title: post.title,
+            })}
+          />
 
-              <BlogCardDescription post={post} />
+          <BlogCardDescription post={post} />
 
-              <BlogCardMeta post={post} locale={locale} />
-            </CardContent>
-          </article>
-        </Card>
-      </MagicCard>
-    </BlurFade>
+          <BlogCardMeta post={post} locale={locale} />
+        </CardContent>
+      </article>
+    </Card>
   );
 }

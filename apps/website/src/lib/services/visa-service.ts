@@ -17,6 +17,10 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
+
+export { generateAffiliateUrl } from "./affiliate-url";
+
 /**
  * Service for visa-related database operations
  * Provides testable, reusable database query abstractions
@@ -272,7 +276,7 @@ export async function checkVisaEligibility(
           `Failed to check visa eligibility for ${passportCode} -> ${destinationCode}:`,
           error
         );
-        return null;
+        throw error;
       }
     },
     ["visa-eligibility", passportCode, destinationCode, locale],
@@ -438,7 +442,7 @@ export async function getVisaRequirements(
           `Failed to get visa requirements for ${destinationCode}:`,
           error
         );
-        return null;
+        throw error;
       }
     },
     ["visa-requirements", destinationCode, locale],
@@ -525,7 +529,7 @@ export async function getRandomVisaTypes(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
@@ -535,7 +539,7 @@ export async function getRandomVisaTypes(
           `Failed to get random visa types for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["random-visa-types", locale, limit.toString()],
@@ -615,7 +619,7 @@ export async function getVisaTypesByDestination(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
@@ -625,7 +629,7 @@ export async function getVisaTypesByDestination(
           `Failed to get visa types for destination ${destinationCode}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["visa-types-destination", destinationCode, locale],
@@ -706,7 +710,7 @@ export async function getAllVisaTypes(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
@@ -716,7 +720,7 @@ export async function getAllVisaTypes(
           `Failed to get all visa types for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["all-visa-types", locale],
@@ -801,14 +805,14 @@ export async function getVisaTypeById(
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
           documents: result.documents,
-          name: result.name || result.type,
+          name: result.name || formatVisaTypeLabel(result.type),
           description: result.description,
           destinationCode: result.destinationCode,
           destinationName: result.destinationName || result.destinationCode,
         };
       } catch (error) {
         console.warn(`Failed to get visa type by ID ${visaTypeId}:`, error);
-        return null;
+        throw error;
       }
     },
     ["visa-type-by-id", visaTypeId.toString(), locale],
@@ -841,59 +845,6 @@ export interface AffiliatePartnerInfo {
 export interface AffiliateRoutingResult {
   primaryPartner: AffiliatePartnerInfo | null;
   fallbackPartners: AffiliatePartnerInfo[];
-}
-
-/**
- * Generate an affiliate routing URL for a specific visa type with UTM tracking
- *
- * @param partnerSlug - Affiliate partner slug (e.g., "iVisa", "veezaportal", "airalo")
- * @param destinationCode - ISO destination country code
- * @param passportCode - Optional passport country code
- * @param visaType - Visa type name
- * @param locale - Current locale for UTM parameters
- * @returns The affiliate URL with UTM parameters
- */
-export function generateAffiliateUrl({
-  partnerSlug,
-  destinationCode,
-  passportCode,
-  visaType,
-  locale,
-}: {
-  partnerSlug: string;
-  destinationCode: string;
-  passportCode?: string;
-  visaType?: string;
-  locale: string;
-}): string {
-  const utmParams = new URLSearchParams({
-    utm_source: "gettravelvisa.com",
-    utm_medium: "referral",
-    utm_campaign: "affiliate_cta",
-    utm_term: locale,
-    destination_code: destinationCode,
-  });
-
-  if (passportCode) {
-    utmParams.set("passport_code", passportCode);
-  }
-
-  if (visaType) {
-    utmParams.set("visa_type", visaType);
-  }
-
-  const utmString = utmParams.toString();
-
-  const partnerBaseUrls: Record<string, string> = {
-    iVisa: "https://www.ivisa.com",
-    veezaportal: "https://veezaportal.com",
-    airalo: "https://airalo.com",
-  };
-
-  const baseUrl = partnerBaseUrls[partnerSlug] || `https://${partnerSlug}.com`;
-
-  // Route to visa application page with destination/path
-  return `${baseUrl}/apply?${utmString}`;
 }
 
 /**
@@ -990,7 +941,7 @@ export async function getAffiliatePartnersForVisaType(
           `Failed to get affiliate partners for visa type ${visaTypeId}:`,
           error
         );
-        return { primaryPartner: null, fallbackPartners: [] };
+        throw error;
       }
     },
     ["affiliate-partners-visa-type", visaTypeId.toString()],

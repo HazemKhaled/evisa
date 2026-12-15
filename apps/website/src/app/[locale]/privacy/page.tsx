@@ -10,6 +10,7 @@ import {
   generateBreadcrumbListJsonLd,
   generateWebPageJsonLd,
 } from "@/lib/json-ld";
+import { defaultOpenGraphImages } from "@/lib/seo-metadata";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 interface PrivacyPageProps {
@@ -20,7 +21,10 @@ export async function generateMetadata({
   params,
 }: PrivacyPageProps): Promise<Metadata> {
   const { locale } = await params;
-  const { t } = await getTranslation(locale, "pages");
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "pages"),
+    getTranslation(locale, "common"),
+  ]);
   const alternates = generateAlternatesMetadata(env.baseUrl, "privacy", locale);
 
   return {
@@ -29,6 +33,7 @@ export async function generateMetadata({
     alternates,
     openGraph: {
       url: alternates.canonical,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
   };
 }
@@ -231,10 +236,12 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
                   <strong>{t("privacy.contact.email")}:</strong>{" "}
                   {t("privacy.contact.emailAddress")}
                 </p>
-                <p className="text-gray-600">
-                  <strong>{t("privacy.contact.address")}:</strong>{" "}
-                  {t("privacy.contact.addressValue")}
-                </p>
+                {t("privacy.contact.addressValue") && (
+                  <p className="text-gray-600">
+                    <strong>{t("privacy.contact.address")}:</strong>{" "}
+                    {t("privacy.contact.addressValue")}
+                  </p>
+                )}
               </div>
             </section>
           </div>

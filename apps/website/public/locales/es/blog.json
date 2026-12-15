@@ -9,7 +9,7 @@
   "metadata": {
     "updated": "Actualizado",
     "tag_title_template": "{{tag}} - {{title}}",
-    "tag_description_template": "Lee nuestras publicaciones de blog sobre {{tag}}.",
+    "tag_description_template": "Explora guías de viaje, consejos de visado e ideas de destinos sobre {{tag}}. Planifica tu próximo viaje con consejos de Get Travel Visa.",
     "tag_keywords_template": "{{tag}}, blog de viajes, guías de visa, consejos de viaje, guías de destinos, consejos de viaje"
   },
   "search": {

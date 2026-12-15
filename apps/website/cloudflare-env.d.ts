@@ -10,6 +10,7 @@ declare namespace Cloudflare {
 		NEXT_PUBLIC_SENTRY_DSN: "https://3b385ea99f6e37f235ec970a5e46cfad@o929566.ingest.us.sentry.io/4509917829005312";
 		DATABASE_URL: string;
 		NEXT_PUBLIC_GTM_ID: string;
+		NEXT_PUBLIC_ADSENSE_CLIENT: string;
 		CF_ACCOUNT_ID: string;
 		R2_ACCESS_KEY_ID: string;
 		R2_SECRET_ACCESS_KEY: string;
@@ -26,7 +27,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "NEXT_PUBLIC_SENTRY_DSN" | "DATABASE_URL" | "NEXT_PUBLIC_GTM_ID" | "CF_ACCOUNT_ID" | "R2_ACCESS_KEY_ID" | "R2_SECRET_ACCESS_KEY">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "NEXT_PUBLIC_SENTRY_DSN" | "DATABASE_URL" | "NEXT_PUBLIC_GTM_ID" | "NEXT_PUBLIC_ADSENSE_CLIENT" | "CF_ACCOUNT_ID" | "R2_ACCESS_KEY_ID" | "R2_SECRET_ACCESS_KEY">> {}
 }
 
 // Begin runtime types

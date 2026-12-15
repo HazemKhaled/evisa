@@ -1,60 +1,118 @@
 import { languages } from "@/app/i18n/settings";
 
-import { generateStaticParams } from "../page";
+import { generateMetadata, generateStaticParams } from "../page";
 
 const mockGetDestinationsListWithMetadata = jest.fn();
+const mockGetDestinationDetails = jest.fn();
+const mockGetTranslation = jest.fn();
 
 jest.mock("next/headers", () => ({
-  cookies: jest.fn(),
-  headers: jest.fn(),
+  cookies: jest.fn(async () => ({
+    get: jest.fn(),
+    set: jest.fn(),
+  })),
+  headers: jest.fn(async () => ({
+    get: jest.fn(),
+  })),
+}));
+
+jest.mock("next/navigation", () => ({
+  notFound: jest.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
 }));
 
 jest.mock("../../../../../lib/services/country-service", () => ({
   getDestinationsListWithMetadata: (...args: unknown[]) =>
     mockGetDestinationsListWithMetadata(...args),
-  getDestinationDetails: jest.fn(),
+  getDestinationDetails: (...args: unknown[]) =>
+    mockGetDestinationDetails(...args),
+  validateCountryCode: (code: string) =>
+    /^[A-Z]{2}$/.test(code.trim()) ? code.trim() : null,
 }));
 
 jest.mock("../../../../../lib/services/blog-service", () => ({
-  getBlogPostsByDestination: jest.fn(),
+  getBlogPostsByDestination: jest.fn(async () => []),
 }));
 
 jest.mock("../../../../../lib/services/visa-service", () => ({
   checkVisaEligibility: jest.fn(),
-  getVisaRequirements: jest.fn(),
+  getVisaRequirements: jest.fn(async () => null),
 }));
 
 jest.mock("../../../../i18n", () => ({
-  getTranslation: jest.fn(),
+  getTranslation: (...args: unknown[]) => mockGetTranslation(...args),
 }));
 
-describe("Destination page generateStaticParams", () => {
+describe("Destination page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetTranslation.mockResolvedValue({
+      t: (key: string) => key,
+    });
   });
 
-  it("returns plain { locale, destination } param objects (not Promises) for each locale and destination", async () => {
-    mockGetDestinationsListWithMetadata.mockResolvedValue([
-      { code: "US" },
-      { code: "TR" },
-    ]);
+  describe("generateStaticParams", () => {
+    it("returns plain { locale, destination } param objects for each locale and destination", async () => {
+      mockGetDestinationsListWithMetadata.mockResolvedValue([
+        { code: "US" },
+        { code: "TR" },
+      ]);
 
-    const params = await generateStaticParams();
+      const params = await generateStaticParams();
 
-    expect(mockGetDestinationsListWithMetadata).toHaveBeenCalledWith(
-      "en",
-      20,
-      "popular"
-    );
-    expect(params).toHaveLength(languages.length * 2);
+      expect(mockGetDestinationsListWithMetadata).toHaveBeenCalledWith(
+        "en",
+        20,
+        "popular"
+      );
+      expect(params).toHaveLength(languages.length * 2);
 
-    for (const entry of params) {
-      expect(entry).not.toBeInstanceOf(Promise);
-      expect(typeof (entry as { then?: unknown }).then).not.toBe("function");
-      expect(entry).toEqual({
-        locale: expect.any(String),
-        destination: expect.stringMatching(/^(US|TR)$/),
+      for (const entry of params) {
+        expect(entry).not.toBeInstanceOf(Promise);
+        expect(typeof (entry as { then?: unknown }).then).not.toBe("function");
+        expect(entry).toEqual({
+          locale: expect.any(String),
+          destination: expect.stringMatching(/^(US|TR)$/),
+        });
+      }
+    });
+
+    it("returns [] when destination loader fails during SSG", async () => {
+      mockGetDestinationsListWithMetadata.mockRejectedValue(
+        new Error("DATABASE_URL is not set")
+      );
+
+      await expect(generateStaticParams()).resolves.toEqual([]);
+    });
+  });
+
+  describe("generateMetadata", () => {
+    it("returns noindex metadata without /en canonical for invalid codes", async () => {
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "japan" }),
       });
-    }
+
+      expect(metadata).toMatchObject({
+        title: "notFound",
+        robots: { index: false, follow: false },
+        alternates: { canonical: null },
+      });
+      expect(mockGetDestinationDetails).not.toHaveBeenCalled();
+    });
+
+    it("returns noindex metadata when destination is missing", async () => {
+      mockGetDestinationDetails.mockResolvedValue(null);
+
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "ZZ" }),
+      });
+
+      expect(metadata).toMatchObject({
+        title: "notFound",
+        robots: { index: false, follow: false },
+        alternates: { canonical: null },
+      });
+    });
   });
 });

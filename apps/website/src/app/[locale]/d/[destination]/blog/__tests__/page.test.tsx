@@ -6,26 +6,49 @@ import DestinationBlog, {
   revalidate,
 } from "../page";
 
-const mockGetBlogPostsByDestinationPaginated = jest.fn();
+const mockGetBlogPostsByDestination = jest.fn();
+const mockGetLocalesWithDestinationBlogPosts = jest.fn();
 const mockGetDestinationsListWithMetadata = jest.fn();
+const mockGetDestinationDetails = jest.fn();
+const mockGenerateAlternatesMetadata = jest.fn();
+const mockNotFound = jest.fn(() => {
+  throw new Error("NEXT_NOT_FOUND");
+});
 
 let mockSearchParams = new URLSearchParams();
+const mockPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+  usePathname: () => "/en/d/US/blog",
   useSearchParams: () => mockSearchParams,
+  notFound: () => mockNotFound(),
 }));
 
-jest.mock("../../../../../../lib/services/blog-service", () => ({
-  getBlogPostsByDestinationPaginated: (...args: unknown[]) =>
-    mockGetBlogPostsByDestinationPaginated(...args),
+jest.mock("@/lib/services/blog-service", () => ({
+  getBlogPostsByDestination: (...args: unknown[]) =>
+    mockGetBlogPostsByDestination(...args),
+  getLocalesWithDestinationBlogPosts: (...args: unknown[]) =>
+    mockGetLocalesWithDestinationBlogPosts(...args),
+  getAllBlogPosts: jest.fn(async () => []),
+  getBlogPostsByTag: jest.fn(async () => []),
 }));
 
-jest.mock("../../../../../../lib/services/country-service", () => ({
+jest.mock("@/lib/utils", () => ({
+  generateAlternatesMetadata: (...args: unknown[]) =>
+    mockGenerateAlternatesMetadata(...args),
+}));
+
+jest.mock("@/lib/services/country-service", () => ({
   getDestinationsListWithMetadata: (...args: unknown[]) =>
     mockGetDestinationsListWithMetadata(...args),
+  getDestinationDetails: (...args: unknown[]) =>
+    mockGetDestinationDetails(...args),
+  validateCountryCode: (code: string) =>
+    /^[A-Z]{2}$/.test(code.trim()) ? code.trim() : null,
 }));
 
-jest.mock("../../../../../i18n", () => ({
+jest.mock("@/app/i18n", () => ({
   getTranslation: jest.fn(() =>
     Promise.resolve({
       t: (key: string, params?: Record<string, string>) => {
@@ -36,42 +59,17 @@ jest.mock("../../../../../i18n", () => ({
   ),
 }));
 
-jest.mock("../../../../../../components/blog/blog-post-list", () => ({
-  BlogPostList: ({
-    posts,
-    currentPage,
-    totalPages,
-    buildPaginationUrl,
-  }: {
-    posts: { slug: string; title: string }[];
-    currentPage: number;
-    totalPages: number;
-    buildPaginationUrl: (page: number) => string;
-  }) => (
-    <div
-      data-testid="blog-post-list"
-      data-current-page={currentPage}
-      data-total-pages={totalPages}
-      data-page-2-url={buildPaginationUrl(2)}
-    >
-      {posts.map(post => (
-        <div key={post.slug}>{post.title}</div>
-      ))}
-    </div>
-  ),
+jest.mock("@/app/i18n/client", () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+  }),
 }));
 
-jest.mock("../../../../../../components/blog/blog-search", () => ({
-  BlogSearch: ({ searchPlaceholder }: { searchPlaceholder?: string }) => (
-    <div data-testid="blog-search" data-placeholder={searchPlaceholder} />
-  ),
-}));
-
-jest.mock("../../../../../../components/json-ld", () => ({
+jest.mock("@/components/json-ld", () => ({
   MultipleJsonLd: () => <div data-testid="multiple-json-ld" />,
 }));
 
-jest.mock("../../../../../../components/ui/page-breadcrumb", () => ({
+jest.mock("@/components/ui/page-breadcrumb", () => ({
   PageBreadcrumb: ({
     items,
   }: {
@@ -85,35 +83,70 @@ jest.mock("../../../../../../components/ui/page-breadcrumb", () => ({
   ),
 }));
 
+const samplePost = {
+  slug: "us-visa-guide",
+  title: "US Visa Guide",
+  description: "Everything about US visas",
+  content: "Content",
+  author: "Author",
+  publishedAt: "2026-01-01T00:00:00.000Z",
+  image: "/img.jpg",
+  destinations: ["US"],
+  tags: ["visa"],
+  related_visas: [],
+  isPublished: true,
+};
+
 describe("DestinationBlog page", () => {
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockSearchParams = new URLSearchParams();
+    process.env.DATABASE_URL = "postgres://test";
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "US",
+      localizedName: "United States",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockResolvedValue(["en"]);
+    mockGenerateAlternatesMetadata.mockReturnValue({
+      canonical: "https://example.com/en/d/US/blog",
+      languages: { en: "https://example.com/en/d/US/blog" },
+    });
   });
 
-  it("renders destination blog posts without delegating to BlogHome module", async () => {
+  afterAll(() => {
+    process.env.DATABASE_URL = originalDatabaseUrl;
+  });
+
+  it("exports daily revalidate TTL", () => {
     expect(revalidate).toBe(86400);
-    mockGetBlogPostsByDestinationPaginated.mockResolvedValue({
-      posts: [
-        {
-          slug: "us-visa-guide",
-          title: "US Visa Guide",
-          description: "Everything about US visas",
-          content: "Content",
-          author: "Author",
-          publishedAt: "2026-01-01T00:00:00.000Z",
-          image: "/img.jpg",
-          destinations: ["US"],
-          tags: ["visa"],
-          related_visas: [],
-          isPublished: true,
-        },
-      ],
-      total: 1,
-      hasMore: false,
-      currentPage: 1,
-      totalPages: 2,
+  });
+
+  it("renders destination blog posts via BlogCatalogServer without awaiting searchParams", async () => {
+    const element = await DestinationBlog({
+      params: Promise.resolve({ locale: "en", destination: "US" }),
     });
+
+    render(element);
+
+    expect(mockGetBlogPostsByDestination).toHaveBeenCalledWith("US", "en");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "destination.title:United States"
+    );
+    expect(screen.getByText("US Visa Guide")).toBeInTheDocument();
+  });
+
+  it("renders the page requested by ?page= on the client without a dynamic server render", async () => {
+    mockSearchParams = new URLSearchParams("page=2");
+    mockGetBlogPostsByDestination.mockResolvedValue(
+      Array.from({ length: 10 }, (_, index) => ({
+        ...samplePost,
+        slug: `post-${index + 1}`,
+        title: `Post ${index + 1}`,
+      }))
+    );
 
     const element = await DestinationBlog({
       params: Promise.resolve({ locale: "en", destination: "US" }),
@@ -121,74 +154,53 @@ describe("DestinationBlog page", () => {
 
     render(element);
 
-    expect(mockGetBlogPostsByDestinationPaginated).toHaveBeenCalledWith(
-      "US",
-      "en",
-      expect.any(Number),
-      0
-    );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "destination.title:US"
-    );
-    expect(screen.getByText("US Visa Guide")).toBeInTheDocument();
-    expect(screen.getByTestId("blog-post-list")).toHaveAttribute(
-      "data-page-2-url",
-      "/en/d/US/blog?page=2&destination=US"
-    );
+    expect(screen.getByText("Post 10")).toBeInTheDocument();
+    expect(screen.queryByText("Post 1")).not.toBeInTheDocument();
   });
 
-  it("degrades to empty state without throwing when blog service rejects (e.g. DB 402)", async () => {
-    mockGetBlogPostsByDestinationPaginated.mockRejectedValue(
+  it("calls notFound for invalid destination codes", async () => {
+    await expect(
+      DestinationBlog({
+        params: Promise.resolve({ locale: "en", destination: "ZZZ" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
+    expect(mockGetDestinationDetails).not.toHaveBeenCalled();
+  });
+
+  it("calls notFound for unknown destinations", async () => {
+    mockGetDestinationDetails.mockResolvedValue(null);
+
+    await expect(
+      DestinationBlog({
+        params: Promise.resolve({ locale: "en", destination: "ZZ" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
+  });
+
+  it("calls notFound when a real destination has zero posts", async () => {
+    mockGetBlogPostsByDestination.mockResolvedValue([]);
+
+    await expect(
+      DestinationBlog({
+        params: Promise.resolve({ locale: "en", destination: "US" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
+  });
+
+  it("propagates production DB errors instead of treating them as empty", async () => {
+    mockGetBlogPostsByDestination.mockRejectedValue(
       new Error("Neon HTTP 402 quota exceeded")
     );
 
-    const element = await DestinationBlog({
-      params: Promise.resolve({ locale: "en", destination: "US" }),
-    });
-
-    render(element);
-
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "destination.title:US"
-    );
-    expect(screen.getByText("empty_state")).toBeInTheDocument();
-    expect(screen.queryByTestId("blog-post-list")).not.toBeInTheDocument();
-  });
-
-  it("renders the page requested by ?page= without a dynamic render", async () => {
-    mockSearchParams = new URLSearchParams("page=2");
-    mockGetBlogPostsByDestinationPaginated.mockResolvedValue({
-      posts: Array.from({ length: 10 }, (_, index) => ({
-        slug: `post-${index + 1}`,
-        title: `Post ${index + 1}`,
-        description: "Description",
-        content: "Content",
-        author: "Author",
-        publishedAt: "2026-01-01T00:00:00.000Z",
-        image: "/img.jpg",
-        destinations: ["US"],
-        tags: ["visa"],
-        related_visas: [],
-        isPublished: true,
-      })),
-      total: 10,
-      hasMore: false,
-      currentPage: 1,
-      totalPages: 2,
-    });
-
-    const element = await DestinationBlog({
-      params: Promise.resolve({ locale: "en", destination: "US" }),
-    });
-
-    render(element);
-
-    expect(screen.getByTestId("blog-post-list")).toHaveAttribute(
-      "data-current-page",
-      "2"
-    );
-    expect(screen.getByText("Post 10")).toBeInTheDocument();
-    expect(screen.queryByText("Post 1")).not.toBeInTheDocument();
+    await expect(
+      DestinationBlog({
+        params: Promise.resolve({ locale: "en", destination: "US" }),
+      })
+    ).rejects.toThrow("Neon HTTP 402 quota exceeded");
+    expect(mockNotFound).not.toHaveBeenCalled();
   });
 
   it("degrades generateStaticParams to empty list when country service rejects", async () => {
@@ -199,12 +211,127 @@ describe("DestinationBlog page", () => {
     await expect(generateStaticParams()).resolves.toEqual([]);
   });
 
-  it("generates metadata for destination blog route", async () => {
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ locale: "en", destination: "US" }),
+  it("generates localized metadata for destination blog route", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockResolvedValue(["en", "fr"]);
+
+    const saMetadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
     });
 
-    expect(metadata.title).toBe("title - US");
-    expect(metadata.description).toBe("subtitle for US");
+    expect(saMetadata.title).toBe("destination.title:Saudi Arabia");
+    expect(saMetadata.description).toBe("destination.subtitle:Saudi Arabia");
+    expect(saMetadata.robots).toBeUndefined();
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      expect.any(String),
+      "d/SA/blog",
+      "en",
+      ["en", "fr"]
+    );
+  });
+
+  it("falls back to the current locale when destination locales lookup fails without DATABASE_URL", async () => {
+    process.env.DATABASE_URL = "";
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockRejectedValue(
+      new Error("DATABASE_URL is not set")
+    );
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      expect.any(String),
+      "d/SA/blog",
+      "en",
+      ["en"]
+    );
+  });
+
+  it("falls back to the current locale when locales lookup returns empty", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockResolvedValue([]);
+
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      expect.any(String),
+      "d/SA/blog",
+      "en",
+      ["en"]
+    );
+  });
+
+  it("rethrows destination locales lookup failures when DATABASE_URL is set", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+    mockGetLocalesWithDestinationBlogPosts.mockRejectedValue(
+      new Error("Database connection failed")
+    );
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "SA" }),
+      })
+    ).rejects.toThrow("Database connection failed");
+  });
+
+  it("falls back to Intl country name when localizedName is the ISO code", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "SA",
+    });
+    mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "SA" }),
+    });
+
+    expect(metadata.title).toBe("destination.title:Saudi Arabia");
+    expect(metadata.description).toBe("destination.subtitle:Saudi Arabia");
+  });
+
+  it("returns noindex metadata without /en canonical for invalid destinations", async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "japan" }),
+    });
+
+    expect(metadata).toMatchObject({
+      title: "meta.post_not_found",
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
+  });
+
+  it("returns noindex metadata for unknown destinations", async () => {
+    mockGetDestinationDetails.mockResolvedValue(null);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", destination: "ZZ" }),
+    });
+
+    expect(metadata).toMatchObject({
+      title: "meta.post_not_found",
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
+    });
   });
 });

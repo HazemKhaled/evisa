@@ -34,21 +34,17 @@ export function buildBlogUrl(
   locale: string,
   searchParams?: BlogSearchParams
 ): string {
-  const basePath = buildLocalePath(locale, "blog");
+  const pageNum = searchParams?.page != null ? Number(searchParams.page) : 1;
+  const usePagePath = Number.isFinite(pageNum) && pageNum > 1;
+  const basePath = usePagePath
+    ? buildLocalePath(locale, `blog/page/${pageNum}`)
+    : buildLocalePath(locale, "blog");
 
   if (!searchParams || Object.keys(searchParams).length === 0) {
     return basePath;
   }
 
   const urlSearchParams = new URLSearchParams();
-
-  if (
-    searchParams.page &&
-    searchParams.page !== 1 &&
-    searchParams.page !== "1"
-  ) {
-    urlSearchParams.set("page", searchParams.page.toString());
-  }
 
   if (searchParams.tag) {
     urlSearchParams.set("tag", searchParams.tag);
@@ -58,6 +54,34 @@ export function buildBlogUrl(
     urlSearchParams.set("destination", searchParams.destination);
   }
 
+  const queryString = urlSearchParams.toString();
+  return queryString ? `${basePath}?${queryString}` : basePath;
+}
+
+/**
+ * Build URL for destinations catalog with path-based pagination
+ */
+export function buildDestinationsUrl(
+  locale: string,
+  options?: { page?: string | number; search?: string; continent?: string }
+): string {
+  const pageNum = options?.page != null ? Number(options.page) : 1;
+  const usePagePath = Number.isFinite(pageNum) && pageNum > 1;
+  const basePath = usePagePath
+    ? buildLocalePath(locale, `d/page/${pageNum}`)
+    : buildLocalePath(locale, "d");
+
+  if (!options) {
+    return basePath;
+  }
+
+  const urlSearchParams = new URLSearchParams();
+  if (options.search?.trim()) {
+    urlSearchParams.set("search", options.search.trim());
+  }
+  if (options.continent?.trim() && options.continent.trim() !== "all") {
+    urlSearchParams.set("continent", options.continent.trim());
+  }
   const queryString = urlSearchParams.toString();
   return queryString ? `${basePath}?${queryString}` : basePath;
 }

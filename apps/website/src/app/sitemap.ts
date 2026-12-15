@@ -22,24 +22,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Generate localized URLs for each static page
   staticPages.forEach(page => {
-    // Create the primary URL (English)
-    const primaryUrl = page === "" ? baseUrl : `${baseUrl}/en/${page}`;
+    // Home must be /en (not bare origin) so crawlers do not land on a redirect
+    const primaryUrl = page === "" ? `${baseUrl}/en` : `${baseUrl}/en/${page}`;
 
-    // Generate alternates for all languages
     const alternates: Record<string, string> = {};
     languages.forEach(lang => {
-      if (page === "") {
-        // Home page: English at root, others with locale prefix
-        alternates[lang] = lang === "en" ? baseUrl : `${baseUrl}/${lang}`;
-      } else {
-        // Other pages: all with locale prefix
-        alternates[lang] = `${baseUrl}/${lang}/${page}`;
-      }
+      alternates[lang] =
+        page === "" ? `${baseUrl}/${lang}` : `${baseUrl}/${lang}/${page}`;
     });
+    alternates["x-default"] =
+      page === "" ? `${baseUrl}/en` : `${baseUrl}/en/${page}`;
 
     urls.push({
       url: primaryUrl,
-      // Update monthly
       lastModified: new Date(
         new Date().getFullYear(),
         new Date().getMonth(),

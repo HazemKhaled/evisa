@@ -1,5 +1,6 @@
 import {
   createHeadingId,
+  demoteMarkdownHeadingTag,
   getHeadingData,
   getMarkdownLinkAttributes,
   parseExplicitHeadingAnchor,
@@ -184,6 +185,36 @@ describe("blog-markdown-helpers", () => {
         href: "#",
         isInternal: true,
       });
+    });
+
+    it("normalizes legacy internal hrefs when locale is provided", () => {
+      expect(getMarkdownLinkAttributes("/d/japan", "en")).toEqual({
+        href: "/en/d/JP",
+        isInternal: true,
+      });
+      expect(getMarkdownLinkAttributes("/blog/foo", "es")).toEqual({
+        href: "/es/blog/foo",
+        isInternal: true,
+      });
+    });
+
+    it("leaves external links alone even with locale", () => {
+      expect(
+        getMarkdownLinkAttributes("https://example.com/d/japan", "en")
+      ).toEqual({
+        href: "https://example.com/d/japan",
+        isInternal: false,
+        target: "_blank",
+        rel: "nofollow noopener noreferrer",
+      });
+    });
+  });
+
+  describe("demoteMarkdownHeadingTag", () => {
+    it("demotes h1 to h2 and leaves other levels unchanged", () => {
+      expect(demoteMarkdownHeadingTag("h1")).toBe("h2");
+      expect(demoteMarkdownHeadingTag("h2")).toBe("h2");
+      expect(demoteMarkdownHeadingTag("h3")).toBe("h3");
     });
   });
 });
