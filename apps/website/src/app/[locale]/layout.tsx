@@ -125,6 +125,11 @@ export default async function LocaleLayout({
     <html lang={locale} dir={direction} suppressHydrationWarning>
       <head>
         {/* Performance: Early connection hints for third-party resources */}
+        <meta
+          name="impact-site-verification"
+          value="e94653fe-5c75-4058-98f4-8275c3d9d90f"
+        />
+        <script src="https://emrldtp.cc/NjE3ODA2.js?t=617806" async></script>
         <link
           rel="preconnect"
           href="https://images.unsplash.com"
