@@ -86,3 +86,69 @@ export function invalidatePublicDestinations(): void {
 export function invalidatePublicVisaTypes(): void {
   invalidate(PUBLIC_SITE_VISA_TAGS, PUBLIC_SITE_VISA_ROUTES);
 }
+
+/**
+ * Purge the OpenNext incremental cache (R2) for a specific path on the public website.
+ * This is needed because the incremental cache stores full page responses (including 404s)
+ * separately from the tag cache. When a page is published, we need to purge any stale
+ * 404 entry from the incremental cache so the next request gets fresh content.
+ *
+ * @param paths - Array of paths to purge (e.g., ["/en/blog/my-post", "/es/blog/mi-post"])
+ * @param cacheTypes - Types of cache to purge (default: ["page"])
+ */
+export async function purgePublicSiteIncrementalCache(
+  paths: string[],
+  cacheTypes: string[] = ["page"]
+): Promise<{
+  success: boolean;
+  results: Record<string, Record<string, boolean>>;
+}> {
+  const websiteUrl = process.env.NEXT_PUBLIC_WEBSITE_URL;
+  const purgeSecret = process.env.CACHE_PURGE_SECRET;
+
+  if (!websiteUrl || !purgeSecret) {
+    console.warn(
+      "Cache purge not configured: missing NEXT_PUBLIC_WEBSITE_URL or CACHE_PURGE_SECRET"
+    );
+    return { success: false, results: {} };
+  }
+
+  try {
+    const response = await fetch(`${websiteUrl}/api/cache/purge`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${purgeSecret}`,
+      },
+      body: JSON.stringify({ paths, cacheTypes }),
+    });
+
+    if (!response.ok) {
+      const error = await response
+        .json()
+        .catch(() => ({ error: "Unknown error" }));
+      console.error("Cache purge failed:", error);
+      return { success: false, results: {} };
+    }
+
+    const data = (await response.json()) as {
+      results?: Record<string, Record<string, boolean>>;
+    };
+    return { success: true, results: data.results || {} };
+  } catch (error) {
+    console.error("Cache purge request failed:", error);
+    return { success: false, results: {} };
+  }
+}
+
+/**
+ * Purge the incremental cache for a specific blog post across all its published locales.
+ * Call this after publishing a blog post to ensure any stale 404 entries are cleared.
+ */
+export async function purgeBlogPostIncrementalCache(
+  slug: string,
+  locales: string[]
+): Promise<void> {
+  const paths = locales.map(locale => `/${locale}/blog/${slug}`);
+  await purgePublicSiteIncrementalCache(paths);
+}
