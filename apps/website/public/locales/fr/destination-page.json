@@ -56,7 +56,9 @@
     "interviewDescription": "Un entretien en personne ou virtuel peut être requis dans le cadre du processus de demande.",
     "lastUpdated": "Dernière mise à jour",
     "checkEligibility": "Vérifier l'éligibilité",
-    "free": "Gratuit"
+    "applyNow": "Demander maintenant",
+    "free": "Gratuit",
+    "visaType": "Visa {{type}}"
   },
   "documents": {
     "title": "Documents requis",
@@ -81,7 +83,15 @@
     "photolink": "Service de Photo de Passeport",
     "financialprooflink": "Service de Documentation Financière",
     "affiliatedisclosure": "Ceci est un lien d'affiliation. Nous pouvons gagner une commission si vous utilisez ces services.",
-    "affiliatedisclosureshort": "Divulgation de lien d'affiliation"
+    "affiliatedisclosureshort": "Divulgation de lien d'affiliation",
+    "passport_copy": "Copie du passeport",
+    "photos": "Photos d'identité",
+    "flight_booking": "Réservation de vol",
+    "hotel_reservation": "Réservation d'hôtel",
+    "invitation_letter": "Lettre d'invitation",
+    "company_registration": "Enregistrement de l'entreprise",
+    "bank_statement": "Relevé bancaire",
+    "insurance": "Assurance voyage"
   },
   "visaFree": {
     "title": "Sans visa et visa à l'arrivée",
@@ -101,7 +111,27 @@
   },
   "faq": {
     "question": "Ai-je besoin d'un visa pour voyager vers {{destination}} ?",
-    "answer": "Les informations sur les exigences du visa {{visaType}} pour {{destination}} sont disponibles sur cette page."
+    "answer": "Les informations sur les exigences du visa {{visaType}} pour {{destination}} sont disponibles sur cette page.",
+    "field": {
+      "fee": {
+        "question": "Combien coûte le visa {{visaType}} pour {{destination}} ?",
+        "answer": "Le visa {{visaType}} pour {{destination}} coûte {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Quel est le délai de traitement du visa {{visaType}} pour {{destination}} ?",
+        "answer": "Le délai de traitement du visa {{visaType}} pour {{destination}} est de {{days}} jours.",
+        "answer_one": "Le délai de traitement du visa {{visaType}} pour {{destination}} est de {{days}} jour."
+      },
+      "maxStay": {
+        "question": "Quelle est la durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} ?",
+        "answer": "La durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} est de {{days}} jours.",
+        "answer_one": "La durée maximale de séjour autorisée avec le visa {{visaType}} pour {{destination}} est de {{days}} jour."
+      },
+      "requirements": {
+        "question": "Quelles sont les conditions d'obtention du visa {{visaType}} pour {{destination}} ?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
@@ -123,5 +153,15 @@
   },
   "aria": {
     "breadcrumb": "Navigation du fil d'Ariane de la page de destination"
+  },
+  "visaTypes": {
+    "tourist": "touristique",
+    "business": "affaires",
+    "student": "étudiant",
+    "work": "travail",
+    "transit": "transit",
+    "residence": "résidence",
+    "medical": "médical",
+    "other": "autre"
   }
 }

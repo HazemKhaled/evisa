@@ -13,8 +13,14 @@ import {
   generateBreadcrumbListJsonLd,
 } from "@/lib/json-ld";
 import {
+  buildDocumentTitle,
+  resolveOpenGraphImages,
+  resolveTwitterImages,
+} from "@/lib/seo-metadata";
+import {
   getAllBlogPostSlugsLimited,
   getBlogPost,
+  getPublishedLocalesForBlogSlug,
   getRelatedBlogPostsOptimized,
 } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
@@ -44,54 +50,72 @@ export async function generateMetadata({
   params,
 }: BlogPostProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const { t } = await getTranslation(locale, "pages");
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "blog"),
+    getTranslation(locale, "common"),
+  ]);
 
-  try {
-    const blogPost = await getBlogPost(slug, locale);
+  const blogPost = await getBlogPost(slug, locale);
 
-    if (!blogPost) {
-      return {
-        title: t("blog.meta.post_not_found"),
-        description: t("blog.meta.post_not_found_description"),
-      };
-    }
-
-    const alternates = generateAlternatesMetadata(
-      env.baseUrl,
-      `blog/${slug}`,
-      locale
-    );
-
+  if (!blogPost) {
     return {
-      title: blogPost.title,
-      description: blogPost.description,
-      keywords: blogPost.tags?.join(", "),
-      authors: blogPost.author ? [{ name: blogPost.author }] : undefined,
-      alternates,
-      openGraph: {
-        title: blogPost.title,
-        description: blogPost.description,
-        images: blogPost.image ? [blogPost.image] : undefined,
-        type: "article",
-        publishedTime: blogPost.publishedAt,
-        modifiedTime: blogPost.lastUpdated,
-        tags: blogPost.tags,
-        url: alternates.canonical,
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: blogPost.title,
-        description: blogPost.description,
-        images: blogPost.image ? [blogPost.image] : undefined,
-      },
-    };
-  } catch {
-    const { t } = await getTranslation(locale, "pages");
-    return {
-      title: t("blog.meta.post_not_found"),
-      description: t("blog.meta.post_not_found_description"),
+      title: t("meta.post_not_found"),
+      description: t("meta.post_not_found_description"),
+      robots: { index: false, follow: false },
+      alternates: { canonical: null },
     };
   }
+
+  let availableLocales: string[];
+  try {
+    availableLocales = await getPublishedLocalesForBlogSlug(slug);
+  } catch (error) {
+    // Preview/CI omit DATABASE_URL; emit only the current locale rather than
+    // inventing alternates that 404. Production surfaces DB failures as 5xx.
+    if (!process.env.DATABASE_URL) {
+      availableLocales = [locale];
+    } else {
+      throw error;
+    }
+  }
+
+  if (availableLocales.length === 0) {
+    availableLocales = [locale];
+  }
+
+  const alternates = generateAlternatesMetadata(
+    env.baseUrl,
+    `blog/${slug}`,
+    locale,
+    availableLocales
+  );
+  const brandName = tCommon("site.name");
+  const documentTitle = buildDocumentTitle(blogPost.title, brandName);
+  const ogImages = resolveOpenGraphImages(blogPost.image, blogPost.title);
+
+  return {
+    title: { absolute: documentTitle },
+    description: blogPost.description,
+    keywords: blogPost.tags?.join(", "),
+    authors: blogPost.author ? [{ name: blogPost.author }] : undefined,
+    alternates,
+    openGraph: {
+      title: documentTitle,
+      description: blogPost.description,
+      images: ogImages,
+      type: "article",
+      publishedTime: blogPost.publishedAt,
+      modifiedTime: blogPost.lastUpdated,
+      tags: blogPost.tags,
+      url: alternates.canonical,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: documentTitle,
+      description: blogPost.description,
+      images: resolveTwitterImages(blogPost.image),
+    },
+  };
 }
 
 export default async function BlogPost({ params }: BlogPostProps) {

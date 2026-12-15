@@ -56,7 +56,9 @@
     "interviewDescription": "قد تكون هناك حاجة لمقابلة شخصية أو افتراضية كجزء من عملية التقديم.",
     "lastUpdated": "آخر تحديث",
     "checkEligibility": "تحقق من الأهلية",
-    "free": "مجاني"
+    "applyNow": "قدّم الآن",
+    "free": "مجاني",
+    "visaType": "تأشيرة {{type}}"
   },
   "documents": {
     "title": "الوثائق المطلوبة",
@@ -81,7 +83,15 @@
     "photolink": "خدمة صور جواز السفر",
     "financialprooflink": "خدمة الوثائق المالية",
     "affiliatedisclosure": "هذا رابط تابع. قد نكسب عمولة إذا استخدمت هذه الخدمات.",
-    "affiliatedisclosureshort": "إفادة الرابط التابع"
+    "affiliatedisclosureshort": "إفادة الرابط التابع",
+    "passport_copy": "نسخة جواز السفر",
+    "photos": "صور جواز السفر",
+    "flight_booking": "حجز الطيران",
+    "hotel_reservation": "حجز الفندق",
+    "invitation_letter": "خطاب الدعوة",
+    "company_registration": "سجل الشركة",
+    "bank_statement": "كشف حساب بنكي",
+    "insurance": "تأمين السفر"
   },
   "visaFree": {
     "title": "بدون تأشيرة وتأشيرة عند الوصول",
@@ -101,7 +111,33 @@
   },
   "faq": {
     "question": "هل أحتاج إلى تأشيرة للسفر إلى {{destination}}؟",
-    "answer": "معلومات حول متطلبات تأشيرة {{visaType}} لـ {{destination}} متاحة في هذه الصفحة."
+    "answer": "معلومات حول متطلبات تأشيرة {{visaType}} لـ {{destination}} متاحة في هذه الصفحة.",
+    "field": {
+      "fee": {
+        "question": "ما هي رسوم تأشيرة {{visaType}} إلى {{destination}}؟",
+        "answer": "رسوم تأشيرة {{visaType}} إلى {{destination}} هي {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "ما مدة معالجة تأشيرة {{visaType}} إلى {{destination}}؟",
+        "answer": "مدة معالجة تأشيرة {{visaType}} إلى {{destination}} هي {{days}} يوماً.",
+        "answer_one": "مدة معالجة تأشيرة {{visaType}} إلى {{destination}} هي يوم واحد.",
+        "answer_two": "مدة معالجة تأشيرة {{visaType}} إلى {{destination}} هي يومان.",
+        "answer_few": "مدة معالجة تأشيرة {{visaType}} إلى {{destination}} هي {{days}} أيام.",
+        "answer_many": "مدة معالجة تأشيرة {{visaType}} إلى {{destination}} هي {{days}} يوماً."
+      },
+      "maxStay": {
+        "question": "ما أقصى مدة إقامة مسموح بها بتأشيرة {{visaType}} إلى {{destination}}؟",
+        "answer": "أقصى مدة إقامة مسموح بها بتأشيرة {{visaType}} إلى {{destination}} هي {{days}} يوماً.",
+        "answer_one": "أقصى مدة إقامة مسموح بها بتأشيرة {{visaType}} إلى {{destination}} هي يوم واحد.",
+        "answer_two": "أقصى مدة إقامة مسموح بها بتأشيرة {{visaType}} إلى {{destination}} هي يومان.",
+        "answer_few": "أقصى مدة إقامة مسموح بها بتأشيرة {{visaType}} إلى {{destination}} هي {{days}} أيام.",
+        "answer_many": "أقصى مدة إقامة مسموح بها بتأشيرة {{visaType}} إلى {{destination}} هي {{days}} يوماً."
+      },
+      "requirements": {
+        "question": "ما هي متطلبات تأشيرة {{visaType}} إلى {{destination}}؟",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
@@ -123,5 +159,15 @@
   },
   "aria": {
     "breadcrumb": "تنقل مسار التنقل لصفحة الوجهة"
+  },
+  "visaTypes": {
+    "tourist": "سياحية",
+    "business": "عمل",
+    "student": "دراسية",
+    "work": "عمل",
+    "transit": "عبور",
+    "residence": "إقامة",
+    "medical": "طبية",
+    "other": "أخرى"
   }
 }

@@ -51,7 +51,9 @@
     "interviewDescription": "An in-person or virtual interview may be required as part of the application process.",
     "lastUpdated": "Last updated",
     "checkEligibility": "Check Eligibility",
-    "free": "Free"
+    "applyNow": "Apply Now",
+    "free": "Free",
+    "visaType": "{{type}} visa"
   },
   "documents": {
     "title": "Required Documents",
@@ -76,7 +78,15 @@
     "photolink": "Passport Photo Service",
     "financialprooflink": "Financial Documentation Service",
     "affiliatedisclosure": "This is an affiliate link. We may earn a commission if you use these services.",
-    "affiliatedisclosureshort": "Affiliate link disclosure"
+    "affiliatedisclosureshort": "Affiliate link disclosure",
+    "passport_copy": "Passport Copy",
+    "photos": "Passport Photos",
+    "flight_booking": "Flight Booking",
+    "hotel_reservation": "Hotel Reservation",
+    "invitation_letter": "Invitation Letter",
+    "company_registration": "Company Registration",
+    "bank_statement": "Bank Statement",
+    "insurance": "Travel Insurance"
   },
   "visaFree": {
     "title": "Visa-Free & Visa on Arrival",
@@ -96,7 +106,27 @@
   },
   "faq": {
     "question": "Do I need a visa to travel to {{destination}}?",
-    "answer": "Information about {{visaType}} visa requirements for {{destination}} is available on this page."
+    "answer": "Information about {{visaType}} visa requirements for {{destination}} is available on this page.",
+    "field": {
+      "fee": {
+        "question": "What is the fee for a {{visaType}} visa to {{destination}}?",
+        "answer": "The fee for a {{visaType}} visa to {{destination}} is {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "What is the processing time for a {{visaType}} visa to {{destination}}?",
+        "answer": "The processing time for a {{visaType}} visa to {{destination}} is {{days}} days.",
+        "answer_one": "The processing time for a {{visaType}} visa to {{destination}} is {{days}} day."
+      },
+      "maxStay": {
+        "question": "What is the maximum stay allowed with a {{visaType}} visa to {{destination}}?",
+        "answer": "The maximum stay allowed with a {{visaType}} visa to {{destination}} is {{days}} days.",
+        "answer_one": "The maximum stay allowed with a {{visaType}} visa to {{destination}} is {{days}} day."
+      },
+      "requirements": {
+        "question": "What are the requirements for a {{visaType}} visa to {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
@@ -118,5 +148,15 @@
   },
   "aria": {
     "breadcrumb": "Destination page breadcrumb navigation"
+  },
+  "visaTypes": {
+    "tourist": "Tourist",
+    "business": "Business",
+    "student": "Student",
+    "work": "Work",
+    "transit": "Transit",
+    "residence": "Residence",
+    "medical": "Medical",
+    "other": "Other"
   }
 }

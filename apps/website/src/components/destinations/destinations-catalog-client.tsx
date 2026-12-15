@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import type { DestinationMetadata } from "@/lib/services/country-service";
+import { buildDestinationsPagePath } from "@/lib/utils/catalog-pagination";
 import { paginateArray } from "@/lib/utils/pagination";
 
 import { SearchFilterForm } from "./search-filter-form";
@@ -46,6 +47,8 @@ export interface DestinationsCatalogProps {
   destinations: DestinationMetadata[];
   continents: string[];
   itemsPerPage?: number;
+  /** Server-provided page for path-based ISR routes (/d/page/N). */
+  pageParam?: string;
   translations: DestinationsCatalogTranslations;
 }
 
@@ -138,17 +141,15 @@ export function DestinationsCatalogView({
 
   const buildPaginationUrl = (targetPage: number): string => {
     const queryParams = new URLSearchParams();
-    if (targetPage > 1) {
-      queryParams.set("page", targetPage.toString());
-    }
     if (searchParam?.trim()) {
       queryParams.set("search", searchParam.trim());
     }
     if (continentParam?.trim() && continentParam.trim() !== "all") {
       queryParams.set("continent", continentParam.trim());
     }
+    const path = buildDestinationsPagePath(locale, targetPage);
     const queryString = queryParams.toString();
-    return queryString ? `/${locale}/d?${queryString}` : `/${locale}/d`;
+    return queryString ? `${path}?${queryString}` : path;
   };
 
   const pages = generatePageNumbers(currentPage, totalPages);
@@ -352,7 +353,7 @@ export function DestinationsCatalogClient(props: DestinationsCatalogProps) {
   const searchParams = useSearchParams();
   const searchParam = searchParams.get("search") || undefined;
   const continentParam = searchParams.get("continent") || undefined;
-  const pageParam = searchParams.get("page") || "1";
+  const pageParam = props.pageParam ?? searchParams.get("page") ?? "1";
 
   return (
     <DestinationsCatalogView

@@ -19,6 +19,8 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
+
 /**
  * Input validation and sanitization utilities
  */
@@ -169,6 +171,7 @@ export interface VisaTypeInfo {
   fee: number;
   currency: string;
   processingTime: number;
+  maxStay: number | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   documents: string[] | null;
@@ -290,7 +293,7 @@ export async function getAllCountries(
           `Failed to get all countries for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["all-countries", locale],
@@ -345,7 +348,7 @@ export async function getCountryByCode(
     };
   } catch (error) {
     console.warn(`Failed to get country by code ${countryCode}:`, error);
-    return null;
+    throw error;
   }
 }
 
@@ -401,7 +404,7 @@ export async function searchCountries(
     }));
   } catch (error) {
     console.warn(`Failed to search countries with query "${query}":`, error);
-    return [];
+    throw error;
   }
 }
 
@@ -541,7 +544,7 @@ export async function getDestinationsListWithMetadata(
           `Failed to get destinations list for locale ${locale}:`,
           error
         );
-        return [];
+        throw error;
       }
     },
     ["destinations", locale, limit.toString(), sortBy, continent ?? "all"],
@@ -759,13 +762,7 @@ export async function getDestinationsListWithMetadataPaginated(
       `Failed to get paginated destinations list for locale ${locale}:`,
       error
     );
-    return {
-      destinations: [],
-      total: 0,
-      hasMore: false,
-      currentPage: 1,
-      totalPages: 0,
-    };
+    throw error;
   }
 }
 
@@ -823,7 +820,7 @@ export const getDestinationContinents = unstable_cache(
         .filter(continent => continent && continent.trim().length > 0);
     } catch (error) {
       console.error("Failed to get destination continents:", error);
-      return [];
+      throw error;
     }
   },
   ["continents"], // Cache key: [continents] - continent list is global
@@ -915,6 +912,7 @@ export async function getDestinationDetails(
               fee: visaTypes.fee,
               currency: visaTypes.currency,
               processingTime: visaTypes.processingTime,
+              maxStay: visaTypes.maxStay,
               requiresInterview: visaTypes.requiresInterview,
               isMultiEntry: visaTypes.isMultiEntry,
               documents: visaTypes.documents,
@@ -958,11 +956,12 @@ export async function getDestinationDetails(
           vt => ({
             id: vt.id,
             type: vt.type,
-            name: vt.name || vt.type,
+            name: vt.name || formatVisaTypeLabel(vt.type),
             duration: vt.duration,
             fee: vt.fee,
             currency: vt.currency,
             processingTime: vt.processingTime,
+            maxStay: vt.maxStay,
             requiresInterview: vt.requiresInterview,
             isMultiEntry: vt.isMultiEntry,
             documents: vt.documents,
@@ -988,7 +987,7 @@ export async function getDestinationDetails(
           `Failed to get destination details for ${validatedDestinationCode}:`,
           error
         );
-        return null;
+        throw error;
       }
     },
     ["destination", destinationCode, locale],
@@ -1072,6 +1071,8 @@ export async function getCountriesByCodes(
       .map(code => countryMap.get(code))
       .filter((country): country is CountryWithI18n => country !== undefined);
   } catch (error) {
+    // Not wrapped in unstable_cache — degrade to [] so secondary UI
+    // (country pills) cannot 500 a destination page on a batch lookup miss.
     console.warn(
       `Failed to get countries by codes ${countryCodes.join(", ")}:`,
       error

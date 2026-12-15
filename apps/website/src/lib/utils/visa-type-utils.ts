@@ -253,3 +253,14 @@ export function getCountryFlagEmoji(code: string): string {
 export function toVisaSlug(visaType: string): string {
   return visaType.toLowerCase().replace(/\s+/g, "-");
 }
+
+/**
+ * Display label for a visa type slug when locale-specific i18n is missing.
+ * e.g. "tourist" → "Tourist", "work_permit" → "Work Permit"
+ */
+export function formatVisaTypeLabel(type: string): string {
+  return type
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .replace(/\b\w/g, char => char.toUpperCase());
+}
