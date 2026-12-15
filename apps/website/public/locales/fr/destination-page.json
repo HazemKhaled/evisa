@@ -1,4 +1,52 @@
 {
+  "passportHubPage": {
+    "meta": {
+      "title": "{{passport}} Passport Visa-Free Destinations ({{year}})",
+      "description": "Where can {{passport}} citizens travel without a visa in {{year}}? {{score}} visa-free, visa-on-arrival and e-Visa destinations out of {{total}}. Browse by status and region.",
+      "notFound": "Passport Not Found"
+    },
+    "hero": {
+      "heading": "Where Can {{passport}} Citizens Travel?",
+      "subheading": "Live visa requirements for {{passport}} passport holders across {{total}} destinations.",
+      "mobilityScoreLabel": "Mobility Score"
+    },
+    "tabs": {
+      "all": "All",
+      "visaFree": "Visa-Free",
+      "onArrival": "Visa on Arrival",
+      "eta": "e-Visa / eTA",
+      "required": "Visa Required",
+      "notAllowed": "Not Allowed"
+    },
+    "regions": {
+      "label": "Region",
+      "all": "All Regions",
+      "africa": "Africa",
+      "asia": "Asia",
+      "europe": "Europe",
+      "north_america": "North America",
+      "south_america": "South America",
+      "oceania": "Oceania",
+      "antarctica": "Antarctica"
+    },
+    "list": {
+      "empty": "No destinations match the selected filters.",
+      "resultsTemplate": "{{count}} destinations"
+    },
+    "card": {
+      "maxStayLabel": "Max stay",
+      "daysTemplate": "{{days}} days"
+    },
+    "faq": {
+      "title": "FAQ",
+      "mobilityQuestion": "What is the Mobility Score for a {{passport}} passport?",
+      "mobilityAnswer": "The Mobility Score counts the destinations {{passport}} citizens can access without a traditional embassy visa — visa-free, visa-on-arrival and e-Visa destinations combined. It currently stands at {{score}} of {{total}} destinations.",
+      "visaFreeQuestion": "How many countries can {{passport}} citizens visit visa-free?",
+      "visaFreeAnswer": "{{passport}} citizens can visit {{visaFree}} destinations visa-free, plus {{onArrival}} with visa on arrival and {{eta}} via e-Visa.",
+      "updatesQuestion": "How often is this information updated?",
+      "updatesAnswer": "Visa requirements change frequently. This page is refreshed daily from our visa catalog; always confirm entry conditions with the destination's authorities before travel."
+    }
+  },
   "meta": {
     "title": "Exigences de visa pour {{destination}}",
     "description": "Informations complètes sur les visas pour {{destination}}. Trouvez {{visaCount}} options de visa, délais de traitement, frais et exigences pour votre voyage vers {{destination}}.",
