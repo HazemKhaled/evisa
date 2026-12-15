@@ -91,14 +91,13 @@ export async function generateStaticParams(): Promise<
 
   return languages.flatMap(locale =>
     popularDestinations.flatMap(destination => {
-      const destLower = destination.code.toLowerCase();
+      const destCode = destination.code;
       return topPassports
-        .map(p => p.toLowerCase())
-        .filter(passLower => passLower !== destLower)
-        .map(passLower => ({
+        .filter(passportCode => passportCode !== destCode)
+        .map(passportCode => ({
           locale,
-          destination: destLower,
-          passport: passLower,
+          destination: destCode,
+          passport: passportCode,
         }));
     })
   );
@@ -130,7 +129,7 @@ export async function generateMetadata({
     };
   }
 
-  const canonicalPath = `d/${destinationCode.toLowerCase()}/p/${passportCode.toLowerCase()}`;
+  const canonicalPath = `d/${destinationCode}/p/${passportCode}`;
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     canonicalPath,
@@ -218,9 +217,7 @@ export default async function PassportDestinationPage({
   }
 
   const currentYear = new Date().getFullYear();
-  const canonicalDest = destinationCode.toLowerCase();
-  const canonicalPass = passportCode.toLowerCase();
-  const pageUrl = `${env.baseUrl}/${locale}/d/${canonicalDest}/p/${canonicalPass}`;
+  const pageUrl = `${env.baseUrl}/${locale}/d/${destinationCode}/p/${passportCode}`;
 
   const statusLabel = t(
     STATUS_META_KEY_MAP[eligibilityInfo.eligibilityStatus] ||
@@ -312,7 +309,7 @@ export default async function PassportDestinationPage({
       },
       {
         name: destinationData.localizedName,
-        url: `${env.baseUrl}/${locale}/d/${canonicalDest}`,
+        url: `${env.baseUrl}/${locale}/d/${destinationCode}`,
       },
       {
         name: eligibilityInfo.passportName,
@@ -413,7 +410,7 @@ export default async function PassportDestinationPage({
             { label: tNav("breadcrumb.destinations"), href: `/${locale}/d` },
             {
               label: destinationData.localizedName,
-              href: `/${locale}/d/${canonicalDest}`,
+              href: `/${locale}/d/${destinationCode}`,
             },
             { label: eligibilityInfo.passportName, isCurrentPage: true },
           ]}
@@ -526,7 +523,7 @@ export default async function PassportDestinationPage({
                 )}
 
                 <Link
-                  href={`/${locale}/d/${canonicalDest}`}
+                  href={`/${locale}/d/${destinationCode}`}
                   className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
                 >
                   {t("passportDestinationPage.hero.viewAllDestinationVisas", {

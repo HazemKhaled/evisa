@@ -124,7 +124,7 @@ describe("PassportHubPage", () => {
       const params = await generateStaticParams();
 
       expect(params).toHaveLength(languages.length * 15);
-      const usPaths = params.filter(p => p.passport === "us");
+      const usPaths = params.filter(p => p.passport === "US");
       expect(usPaths.map(p => p.locale).sort()).toEqual([...languages].sort());
     });
 
@@ -144,7 +144,7 @@ describe("PassportHubPage", () => {
       for (const locale of languages) {
         const metadata = await generateMetadata(makeParams(locale, "us"));
 
-        const expectedCanonical = `https://gettravelvisa.com/${locale}/p/us`;
+        const expectedCanonical = `https://gettravelvisa.com/${locale}/p/US`;
         expect(metadata.alternates?.canonical).toBe(expectedCanonical);
 
         const languageAlternates = metadata.alternates?.languages as Record<
@@ -153,11 +153,11 @@ describe("PassportHubPage", () => {
         >;
         for (const lang of languages) {
           expect(languageAlternates[lang]).toBe(
-            `https://gettravelvisa.com/${lang}/p/us`
+            `https://gettravelvisa.com/${lang}/p/US`
           );
         }
         expect(languageAlternates["x-default"]).toBe(
-          "https://gettravelvisa.com/en/p/us"
+          "https://gettravelvisa.com/en/p/US"
         );
 
         expect(metadata.title).toContain("passportHubPage.meta.title");
@@ -232,7 +232,7 @@ describe("PassportHubPage", () => {
       expect(collection.mainEntity.itemListElement).toHaveLength(4);
       // Cards link to P1-1 destination-passport pages
       expect(collection.mainEntity.itemListElement[0].url).toBe(
-        "https://gettravelvisa.com/en/d/ae/p/us"
+        "https://gettravelvisa.com/en/d/AE/p/US"
       );
     });
 
