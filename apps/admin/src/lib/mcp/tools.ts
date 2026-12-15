@@ -1300,6 +1300,47 @@ async function updateTag(
   return audit(ctx, "update_tag", "tag", id, { ok: true, data: { id } });
 }
 
+async function revalidatePaths(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const paths = args.paths;
+  if (!Array.isArray(paths) || paths.length === 0) {
+    return audit(ctx, "revalidate_paths", "cache", null, {
+      ok: false,
+      error: "paths array is required and must not be empty",
+    });
+  }
+
+  try {
+    // Use revalidatePath from next/cache to invalidate specific paths
+    // This works through the shared D1 tag cache with the public site
+    const { revalidatePath } = await import("next/cache");
+
+    for (const path of paths) {
+      if (typeof path === "string" && path.trim()) {
+        revalidatePath(path.trim(), "page");
+      }
+    }
+
+    // Also invalidate the main tags to ensure related content is refreshed
+    invalidatePublicBlog();
+    invalidatePublicDestinations();
+    invalidatePublicVisaTypes();
+
+    return audit(ctx, "revalidate_paths", "cache", null, {
+      ok: true,
+      data: { revalidated: paths },
+    });
+  } catch (error) {
+    return audit(ctx, "revalidate_paths", "cache", null, {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : "Failed to revalidate paths",
+    });
+  }
+}
+
 export async function callMcpTool(
   name: string,
   args: Record<string, unknown>,
@@ -1350,6 +1391,8 @@ export async function callMcpTool(
       return createTag(ctx, args);
     case "update_tag":
       return updateTag(ctx, args);
+    case "revalidate_paths":
+      return revalidatePaths(ctx, args);
     default:
       return { ok: false, error: `Tool '${name}' not found` };
   }

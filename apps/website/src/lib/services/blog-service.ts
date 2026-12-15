@@ -682,57 +682,46 @@ export async function getRelatedBlogPosts(
 /**
  * Get a single blog post by slug
  * Cached for 30 days (2592000 seconds) with ISR revalidation tag
+ * Does NOT cache 404 (null) results - avoids poisoning cache with stale not-found entries
  */
 export async function getBlogPostBySlug(
   slug: string,
   locale: string
 ): Promise<BlogPostData | null> {
-  const cachedFn = unstable_cache(
-    async (): Promise<BlogPostData | null> => {
-      try {
-        const db = getDb();
-        const results = await db
-          .select({
-            post: blogPosts,
-            i18n: blogPostsI18n,
-          })
-          .from(blogPosts)
-          .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
-          .where(
-            and(
-              eq(blogPosts.slug, slug),
-              eq(blogPostsI18n.locale, locale),
-              eq(blogPosts.isPublished, true),
-              isNull(blogPosts.deletedAt)
-            )
-          )
-          .limit(1);
+  // First check without caching to avoid caching 404s
+  const db = getDb();
+  const results = await db
+    .select({
+      post: blogPosts,
+      i18n: blogPostsI18n,
+    })
+    .from(blogPosts)
+    .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
+    .where(
+      and(
+        eq(blogPosts.slug, slug),
+        eq(blogPostsI18n.locale, locale),
+        eq(blogPosts.isPublished, true),
+        isNull(blogPosts.deletedAt)
+      )
+    )
+    .limit(1);
 
-        if (results.length === 0) {
-          return null;
-        }
+  if (results.length === 0) {
+    return null;
+  }
 
-        const result = results[0];
+  const result = results[0];
 
-        // Get tags for the post
-        const postTags = await getDb()
-          .select({ tagSlug: blogTags.slug })
-          .from(blogPostTags)
-          .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
-          .where(eq(blogPostTags.postId, result.post.id));
+  // Get tags for the post
+  const postTags = await getDb()
+    .select({ tagSlug: blogTags.slug })
+    .from(blogPostTags)
+    .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+    .where(eq(blogPostTags.postId, result.post.id));
 
-        const tags = postTags.map((tag: { tagSlug: string }) => tag.tagSlug);
-        return convertDbToBlogPostData(result.post, result.i18n, tags);
-      } catch (error) {
-        console.error("Error fetching blog post by slug:", error);
-        throw error;
-      }
-    },
-    ["blog-post-by-slug", slug, locale],
-    { tags: ["blog", `blog-${locale}`, `blog-${slug}`], revalidate: 2592000 }
-  );
-
-  return cachedFn();
+  const tags = postTags.map((tag: { tagSlug: string }) => tag.tagSlug);
+  return convertDbToBlogPostData(result.post, result.i18n, tags);
 }
 
 /**

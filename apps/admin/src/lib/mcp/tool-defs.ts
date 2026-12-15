@@ -26,6 +26,7 @@ export const MCP_TOOL_NAMES = [
   "get_tag",
   "create_tag",
   "update_tag",
+  "revalidate_paths",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -395,6 +396,23 @@ export const MCP_TOOLS = [
         slug: { type: "string" },
       },
       required: ["id"],
+    },
+  },
+  {
+    name: "revalidate_paths",
+    description:
+      "Revalidate (purge) specific paths on the public website cache. Use after content changes to ensure visitors see fresh data immediately.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        paths: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Array of path patterns to revalidate (e.g., ['/blog', '/en/blog/my-post']). Supports Next.js revalidatePath patterns including [locale] wildcards.",
+        },
+      },
+      required: ["paths"],
     },
   },
 ] as const;

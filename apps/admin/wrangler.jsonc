@@ -81,11 +81,15 @@
    * shared with the website's Preview so cross-worker invalidation still works
    * between the two Preview workers.
    */
+  "vars": {
+    "OPEN_NEXT_BUILD_ID": "gtv-admin",
+  },
   "previews": {
     // Explicit opt-in so middleware may soft-skip Clerk when Preview Base
     // secrets are not yet set. Never set this on production.
     "vars": {
       "ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW": "true",
+      "OPEN_NEXT_BUILD_ID": "gtv-admin",
     },
     "d1_databases": [
       {
