@@ -6,8 +6,8 @@ import type { SitemapUrlEntry } from "./xml";
 
 /**
  * Build passport hub sitemap entries for a single locale.
- * Hub URLs are served at /[locale]/p/[passport] (lowercase, matching the
- * page canonical) for the high-priority passports.
+ * Hub URLs are served at /[locale]/p/[passport] (UPPERCASE ISO-2,
+ * matching the page canonical and site convention).
  */
 export async function buildPassportSitemapEntries(
   locale: string
@@ -17,15 +17,13 @@ export async function buildPassportSitemapEntries(
   const urls: SitemapUrlEntry[] = [];
 
   for (const passportCode of HIGH_PRIORITY_PASSPORTS) {
-    const passLower = passportCode.toLowerCase();
-
     const alternates: Record<string, string> = {};
     languages.forEach(lang => {
-      alternates[lang] = `${base}/${lang}/p/${passLower}`;
+      alternates[lang] = `${base}/${lang}/p/${passportCode}`;
     });
 
     urls.push({
-      loc: `${base}/${locale}/p/${passLower}`,
+      loc: `${base}/${locale}/p/${passportCode}`,
       changeFrequency: "weekly",
       priority: 0.8,
       alternates,

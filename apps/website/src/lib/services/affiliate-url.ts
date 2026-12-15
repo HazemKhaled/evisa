@@ -35,12 +35,14 @@ export function generateAffiliateUrl({
   destinationCode,
   passportCode,
   visaType,
+  content,
   locale,
 }: {
   partnerSlug: string;
   destinationCode: string;
   passportCode?: string;
   visaType?: string;
+  content?: string;
   locale: string;
 }): string {
   const utmParams = new URLSearchParams({
@@ -57,6 +59,10 @@ export function generateAffiliateUrl({
 
   if (visaType) {
     utmParams.set("visa_type", visaType);
+  }
+
+  if (content) {
+    utmParams.set("utm_content", content);
   }
 
   // Only include when configured — never invent partner IDs.

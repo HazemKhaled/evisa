@@ -22,7 +22,7 @@ describe("buildPassportSitemapEntries", () => {
 
     const first = entries[0];
     expect(first.loc).toBe(
-      `https://gettravelvisa.com/en/p/${HIGH_PRIORITY_PASSPORTS[0].toLowerCase()}`
+      `https://gettravelvisa.com/en/p/${HIGH_PRIORITY_PASSPORTS[0]}`
     );
     expect(first.priority).toBe(0.8);
     expect(first.changeFrequency).toBe("weekly");
@@ -31,17 +31,17 @@ describe("buildPassportSitemapEntries", () => {
     // x-default lives in the page metadata, matching the destination sitemap)
     for (const lang of languages) {
       expect(first.alternates?.[lang]).toBe(
-        `https://gettravelvisa.com/${lang}/p/${HIGH_PRIORITY_PASSPORTS[0].toLowerCase()}`
+        `https://gettravelvisa.com/${lang}/p/${HIGH_PRIORITY_PASSPORTS[0]}`
       );
     }
   });
 
-  it("builds per-locale loc values that stay lowercase", async () => {
+  it("builds per-locale loc values that stay uppercase", async () => {
     const entries = await buildPassportSitemapEntries("ar");
 
     for (const [index, entry] of entries.entries()) {
       expect(entry.loc).toBe(
-        `https://gettravelvisa.com/ar/p/${HIGH_PRIORITY_PASSPORTS[index].toLowerCase()}`
+        `https://gettravelvisa.com/ar/p/${HIGH_PRIORITY_PASSPORTS[index]}`
       );
     }
   });
@@ -51,10 +51,10 @@ describe("buildPassportSitemapEntries", () => {
     const xml = sitemapEntriesToXml(entries);
 
     expect(xml).toContain(
-      `<loc>https://gettravelvisa.com/en/p/${HIGH_PRIORITY_PASSPORTS[0].toLowerCase()}</loc>`
+      `<loc>https://gettravelvisa.com/en/p/${HIGH_PRIORITY_PASSPORTS[0]}</loc>`
     );
     expect(xml).toContain(
-      `hreflang="en" href="https://gettravelvisa.com/en/p/${HIGH_PRIORITY_PASSPORTS[0].toLowerCase()}"`
+      `hreflang="en" href="https://gettravelvisa.com/en/p/${HIGH_PRIORITY_PASSPORTS[0]}"`
     );
   });
 });
