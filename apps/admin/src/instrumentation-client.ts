@@ -24,6 +24,15 @@ const clientEnvironment =
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
+// Helper to strip query strings from URLs to prevent PII leakage
+const sanitizeUrl = (url: string): string => {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url.split("?")[0];
+  }
+};
+
 if (dsn) {
   const isProduction = clientEnvironment === "production";
   const replayEnabled =
@@ -54,6 +63,24 @@ if (dsn) {
     dsn,
     environment: clientEnvironment,
     integrations,
+    // Strip query strings from breadcrumbs (click events, navigation) to prevent PII leakage
+    beforeBreadcrumb: breadcrumb => {
+      if (breadcrumb.category === "ui.click") {
+        if (breadcrumb.data?.url) {
+          breadcrumb.data.url = sanitizeUrl(breadcrumb.data.url);
+        }
+      }
+      if (breadcrumb.category === "navigation") {
+        if (breadcrumb.data?.to) {
+          breadcrumb.data.to = sanitizeUrl(breadcrumb.data.to);
+        }
+        if (breadcrumb.data?.from) {
+          breadcrumb.data.from = sanitizeUrl(breadcrumb.data.from);
+        }
+      }
+      return breadcrumb;
+    },
+
     tracesSampleRate: isProduction ? 0.05 : 1,
     enableLogs: !isProduction,
     replaysSessionSampleRate: replayEnabled ? 0.05 : 0,

@@ -20,8 +20,8 @@ import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 
-// Resolve paths relative to the website app
-const projectRoot = path.resolve(import.meta.dirname, "..", "..");
+// Resolve paths relative to the website app root (packages/website)
+const projectRoot = path.resolve(import.meta.dirname, "..");
 
 // Helper: run a command and pipe stderr to stdout so the caller sees logs
 function run(cmd) {
