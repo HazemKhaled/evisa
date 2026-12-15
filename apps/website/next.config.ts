@@ -49,6 +49,15 @@ const withBundleAnalyzer = WithBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
 
+/**
+ * Sentry source-map upload is enabled only when SENTRY_AUTH_TOKEN is present.
+ * When the token is absent, the build still passes and maps are not uploaded.
+ * The SENTRY_ORG and SENTRY_PROJECT default to the website project values.
+ */
+const sentrySourcemaps = process.env.SENTRY_AUTH_TOKEN
+  ? { enabled: true }
+  : { disable: true };
+
 export default withBundleAnalyzer(
   withSentryConfig(nextConfig, {
     // For all available options, see:
@@ -87,10 +96,7 @@ export default withBundleAnalyzer(
       },
     },
 
-    sourcemaps: {
-      // Disable Sentry's source maps feature
-      disable: true,
-    },
+    sourcemaps: sentrySourcemaps,
 
     telemetry: false,
   })

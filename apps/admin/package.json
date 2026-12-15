@@ -6,8 +6,8 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start --port 3001",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && pnpm sentry:upload-maps && opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare build && pnpm sentry:upload-maps && opennextjs-cloudflare preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv ./cloudflare-env.d.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -15,7 +15,9 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:ci": "jest --passWithNoTests --ci"
+    "test:ci": "jest --passWithNoTests --ci",
+    "sentry:upload-maps": "node ../website/scripts/sentry-upload-maps.js",
+    "sentry:upload": "pnpm sentry:upload-maps"
   },
   "dependencies": {
     "@hookform/resolvers": "5.4.0",
@@ -23,6 +25,7 @@
     "@repo/database": "workspace:*",
     "@repo/ui": "workspace:*",
     "@repo/utils": "workspace:*",
+    "@sentry/nextjs": "10.75.2",
     "@tanstack/react-table": "8.21.3",
     "date-fns": "4.4.0",
     "lucide-react": "1.23.0",
