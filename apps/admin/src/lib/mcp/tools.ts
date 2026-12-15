@@ -1558,6 +1558,7 @@ async function revalidatePaths(
   }
 
   let routesToInvalidate: string[] = [];
+  let slug: string | undefined;
 
   if (postId) {
     const db = getDb();
@@ -1574,7 +1575,7 @@ async function revalidatePaths(
       });
     }
 
-    const slug = post.slug;
+    slug = post.slug;
     const destinations = post.destinations
       ? post.destinations.split(",").map(d => d.trim())
       : [];
@@ -1582,7 +1583,7 @@ async function revalidatePaths(
     routesToInvalidate = [
       "/[locale]",
       "/[locale]/blog",
-      `/[locale]/blog/${slug}`,
+      "/[locale]/blog/[slug]",
       ...destinations.flatMap(d => [
         `/[locale]/d/${d}`,
         `/[locale]/d/${d}/blog`,
@@ -1609,11 +1610,17 @@ async function revalidatePaths(
     revalidatePath(route, isDynamicRoute ? "page" : undefined);
   }
 
+  // Invalidate blog tag and locale-specific blog tags
   revalidateTag("blog", { expire: 0 });
   revalidateTag("countries", { expire: 0 });
   revalidateTag("destinations", { expire: 0 });
   revalidateTag("visas", { expire: 0 });
   revalidateTag("continents", { expire: 0 });
+
+  // Also invalidate the specific slug tag for the published post (if postId provided)
+  if (slug) {
+    revalidateTag(`blog-${slug}`, { expire: 0 });
+  }
 
   // Invalidate locale-specific blog tags for all supported locales
   const locales = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"];
