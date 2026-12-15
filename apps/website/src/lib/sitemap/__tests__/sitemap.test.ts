@@ -213,16 +213,16 @@ describe("sitemap builders", () => {
 
       expect(HIGH_PRIORITY_PASSPORTS.length).toBeGreaterThan(0);
 
-      const usToAe = entries.find(e => e.loc.endsWith("/en/d/ae/p/us"));
+      const usToAe = entries.find(e => e.loc.endsWith("/en/d/AE/p/US"));
       expect(usToAe).toBeDefined();
       for (const lang of ["en", "es", "ar"]) {
         expect(usToAe?.alternates?.[lang]).toBe(
-          `${mockBaseUrl}/${lang}/d/ae/p/us`
+          `${mockBaseUrl}/${lang}/d/AE/p/US`
         );
       }
 
       // Should not generate self-pair (ae -> ae or us -> us)
-      const selfPair = entries.find(e => e.loc.endsWith("/en/d/ae/p/ae"));
+      const selfPair = entries.find(e => e.loc.endsWith("/en/d/AE/p/AE"));
       expect(selfPair).toBeUndefined();
     });
   });

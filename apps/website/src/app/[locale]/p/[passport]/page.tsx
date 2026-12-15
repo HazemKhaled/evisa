@@ -77,7 +77,7 @@ export async function generateStaticParams(): Promise<
   return languages.flatMap(locale =>
     HIGH_PRIORITY_PASSPORTS.map(passportCode => ({
       locale,
-      passport: passportCode.toLowerCase(),
+      passport: passportCode,
     }))
   );
 }
@@ -104,7 +104,7 @@ export async function generateMetadata({
     };
   }
 
-  const canonicalPath = `p/${passportCode.toLowerCase()}`;
+  const canonicalPath = `p/${passportCode}`;
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     canonicalPath,
@@ -163,8 +163,7 @@ export default async function PassportHubPage({
   }
 
   const currentYear = new Date().getFullYear();
-  const canonicalPass = passportCode.toLowerCase();
-  const pageUrl = `${env.baseUrl}/${locale}/p/${canonicalPass}`;
+  const pageUrl = `${env.baseUrl}/${locale}/p/${passportCode}`;
 
   const statusLabels = Object.fromEntries(
     STATUS_ORDER.map(status => [status, t(STATUS_META_KEY_MAP[status])])
@@ -224,7 +223,7 @@ export default async function PassportHubPage({
     url: pageUrl,
     items: mobility.destinations.map(destination => ({
       name: `${destination.destinationName} — ${statusLabels[destination.eligibilityStatus]}`,
-      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode.toLowerCase()}/p/${canonicalPass}`,
+      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/p/${passportCode}`,
     })),
   });
 
