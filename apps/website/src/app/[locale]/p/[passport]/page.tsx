@@ -16,6 +16,7 @@ import {
   generateCollectionPageJsonLd,
   generateFAQJsonLd,
 } from "@/lib/json-ld";
+import { getDestinationsListWithMetadata } from "@/lib/services/country-service";
 import {
   type EligibilityStatus,
   getPassportMobility,
@@ -61,6 +62,18 @@ export async function generateStaticParams(): Promise<
     passport: string;
   }[]
 > {
+  // Sentinel: when the database is unreachable at build time (CI, preview
+  // builds without DATABASE_URL), skip prerendering so the route falls back
+  // to dynamic rendering — the same graceful pattern the P1-1
+  // destination-passport pages use.
+  const destinations = await getDestinationsListWithMetadata("en", 1).catch(
+    () => []
+  );
+
+  if (destinations.length === 0) {
+    return [];
+  }
+
   return languages.flatMap(locale =>
     HIGH_PRIORITY_PASSPORTS.map(passportCode => ({
       locale,
