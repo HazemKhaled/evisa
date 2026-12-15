@@ -130,7 +130,10 @@ describe("PassportHubPage", () => {
         const expectedCanonical = `https://gettravelvisa.com/${locale}/p/us`;
         expect(metadata.alternates?.canonical).toBe(expectedCanonical);
 
-        const languageAlternates = metadata.alternates?.languages ?? {};
+        const languageAlternates = metadata.alternates?.languages as Record<
+          string,
+          string
+        >;
         for (const lang of languages) {
           expect(languageAlternates[lang]).toBe(
             `https://gettravelvisa.com/${lang}/p/us`
