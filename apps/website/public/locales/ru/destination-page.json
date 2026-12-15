@@ -56,7 +56,9 @@
     "interviewDescription": "Личное или виртуальное интервью может потребоваться как часть процесса подачи заявления.",
     "lastUpdated": "Обновлено",
     "checkEligibility": "Проверить право",
-    "free": "Бесплатно"
+    "applyNow": "Подать заявку",
+    "free": "Бесплатно",
+    "visaType": "{{type}} виза"
   },
   "documents": {
     "title": "Необходимые документы",
@@ -81,7 +83,15 @@
     "photolink": "Сервис фото для паспорта",
     "financialprooflink": "Сервис финансовой документации",
     "affiliatedisclosure": "Это партнерская ссылка. Мы можем получить комиссию, если вы используете эти услуги.",
-    "affiliatedisclosureshort": "Раскрытие партнерской ссылки"
+    "affiliatedisclosureshort": "Раскрытие партнерской ссылки",
+    "passport_copy": "Копия паспорта",
+    "photos": "Фотографии на паспорт",
+    "flight_booking": "Бронирование авиабилета",
+    "hotel_reservation": "Бронирование отеля",
+    "invitation_letter": "Пригласительное письмо",
+    "company_registration": "Регистрация компании",
+    "bank_statement": "Банковская выписка",
+    "insurance": "Туристическая страховка"
   },
   "visaFree": {
     "title": "Безвизовый режим и виза по прибытии",
@@ -101,7 +111,31 @@
   },
   "faq": {
     "question": "Нужна ли мне виза для поездки в {{destination}}?",
-    "answer": "Информация о требованиях к визе {{visaType}} для {{destination}} доступна на этой странице."
+    "answer": "Информация о требованиях к визе {{visaType}} для {{destination}} доступна на этой странице.",
+    "field": {
+      "fee": {
+        "question": "Сколько стоит {{visaType}} виза для {{destination}}?",
+        "answer": "{{visaType}} виза для {{destination}} стоит {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Сколько времени оформляется {{visaType}} виза для {{destination}}?",
+        "answer": "{{visaType}} виза для {{destination}} оформляется {{days}} дней.",
+        "answer_one": "{{visaType}} виза для {{destination}} оформляется {{days}} день.",
+        "answer_few": "{{visaType}} виза для {{destination}} оформляется {{days}} дня.",
+        "answer_many": "{{visaType}} виза для {{destination}} оформляется {{days}} дней."
+      },
+      "maxStay": {
+        "question": "Сколько дней действует {{visaType}} виза в {{destination}}?",
+        "answer": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней.",
+        "answer_one": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дня.",
+        "answer_few": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней.",
+        "answer_many": "{{visaType}} виза в {{destination}} позволяет находиться до {{days}} дней."
+      },
+      "requirements": {
+        "question": "{{visaType}} виза в {{destination}}: какие требования?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
@@ -123,6 +157,16 @@
   },
   "aria": {
     "breadcrumb": "Навигация хлебных крошек страницы назначения"
+  },
+  "visaTypes": {
+    "tourist": "Туристическая",
+    "business": "Деловая",
+    "student": "Студенческая",
+    "work": "Рабочая",
+    "transit": "Транзитная",
+    "residence": "Вид на жительство",
+    "medical": "Медицинская",
+    "other": "Другая"
   },
   "passportDestinationPage": {
     "meta": {

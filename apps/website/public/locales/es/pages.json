@@ -37,8 +37,8 @@
       "address_label": "Dirección",
       "hours_label": "Horarios",
       "email": "hello@gettravelvisa.com",
-      "phone": "+1 (555) 123-4567",
-      "address": "123 Calle del Viaje, Ciudad Visa, VC 12345",
+      "phone": "",
+      "address": "",
       "hours": "Lunes - Viernes: 9:00 AM - 6:00 PM (UTC)"
     },
     "questions": {
@@ -171,7 +171,7 @@
       "description": "Si tiene alguna pregunta sobre esta Política de Privacidad, por favor contáctenos:",
       "email": "Email",
       "address": "Dirección",
-      "addressValue": "123 Calle del Viaje, Ciudad Visa, VC 12345"
+      "addressValue": ""
     }
   },
   "terms": {
@@ -258,7 +258,7 @@
       "description": "Para preguntas sobre estos Términos de Servicio, por favor contáctenos:",
       "email": "Email",
       "address": "Dirección",
-      "addressValue": "123 Calle del Viaje, Ciudad Visa, VC 12345"
+      "addressValue": ""
     }
   },
   "jsonld": {

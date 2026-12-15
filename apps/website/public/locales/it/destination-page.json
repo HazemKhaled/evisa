@@ -56,7 +56,9 @@
     "interviewDescription": "Un colloquio di persona o virtuale potrebbe essere richiesto come parte del processo di richiesta.",
     "lastUpdated": "Ultimo aggiornamento",
     "checkEligibility": "Verifica idoneità",
-    "free": "Gratuito"
+    "applyNow": "Richiedi ora",
+    "free": "Gratuito",
+    "visaType": "Visto {{type}}"
   },
   "documents": {
     "title": "Documenti richiesti",
@@ -81,7 +83,15 @@
     "photolink": "Servizio Foto Passaporto",
     "financialprooflink": "Servizio Documentazione Finanziaria",
     "affiliatedisclosure": "Questo è un link di affiliazione. Potremmo guadagnare una commissione se utilizzi questi servizi.",
-    "affiliatedisclosureshort": "Divulgazione link di affiliazione"
+    "affiliatedisclosureshort": "Divulgazione link di affiliazione",
+    "passport_copy": "Copia del passaporto",
+    "photos": "Foto formato passaporto",
+    "flight_booking": "Prenotazione del volo",
+    "hotel_reservation": "Prenotazione dell'hotel",
+    "invitation_letter": "Lettera di invito",
+    "company_registration": "Registrazione aziendale",
+    "bank_statement": "Estratto conto bancario",
+    "insurance": "Assicurazione di viaggio"
   },
   "visaFree": {
     "title": "Senza visto e visto all'arrivo",
@@ -101,7 +111,27 @@
   },
   "faq": {
     "question": "Ho bisogno di un visto per viaggiare verso {{destination}}?",
-    "answer": "Le informazioni sui requisiti del visto {{visaType}} per {{destination}} sono disponibili in questa pagina."
+    "answer": "Le informazioni sui requisiti del visto {{visaType}} per {{destination}} sono disponibili in questa pagina.",
+    "field": {
+      "fee": {
+        "question": "Quanto costa il visto {{visaType}} per {{destination}}?",
+        "answer": "Il visto {{visaType}} per {{destination}} costa {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Qual è il tempo di elaborazione del visto {{visaType}} per {{destination}}?",
+        "answer": "Il tempo di elaborazione del visto {{visaType}} per {{destination}} è di {{days}} giorni.",
+        "answer_one": "Il tempo di elaborazione del visto {{visaType}} per {{destination}} è di {{days}} giorno."
+      },
+      "maxStay": {
+        "question": "Qual è la durata massima di soggiorno consentita con il visto {{visaType}} per {{destination}}?",
+        "answer": "La durata massima di soggiorno consentita con il visto {{visaType}} per {{destination}} è di {{days}} giorni.",
+        "answer_one": "La durata massima di soggiorno consentita con il visto {{visaType}} per {{destination}} è di {{days}} giorno."
+      },
+      "requirements": {
+        "question": "Quali sono i requisiti per il visto {{visaType}} per {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
@@ -123,6 +153,16 @@
   },
   "aria": {
     "breadcrumb": "Navigazione breadcrumb pagina destinazione"
+  },
+  "visaTypes": {
+    "tourist": "turistico",
+    "business": "affari",
+    "student": "studio",
+    "work": "lavoro",
+    "transit": "transito",
+    "residence": "residenza",
+    "medical": "medico",
+    "other": "altro"
   },
   "passportDestinationPage": {
     "meta": {

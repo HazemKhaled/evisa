@@ -1,0 +1,400 @@
+/**
+ * Admin entities managed via MCP (from `apps/admin/src/actions`):
+ * countries, visa_types, eligibility (passport rules), blog_posts, tags.
+ * No delete tools.
+ */
+export const MCP_TOOL_NAMES = [
+  "list_countries",
+  "get_country",
+  "create_country",
+  "update_country",
+  "list_visa_types",
+  "get_visa_type",
+  "create_visa_type",
+  "update_visa_type",
+  "list_eligibility",
+  "get_eligibility",
+  "create_eligibility",
+  "update_eligibility",
+  "list_blog_posts",
+  "get_blog_post",
+  "create_blog_post",
+  "update_blog_post",
+  "publish_blog_post",
+  "unpublish_blog_post",
+  "list_tags",
+  "get_tag",
+  "create_tag",
+  "update_tag",
+] as const;
+
+export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
+
+const i18nCountry = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      locale: { type: "string" },
+      name: { type: "string" },
+      name_long: { type: "string" },
+      about: { type: "string" },
+    },
+    required: ["locale", "name"],
+  },
+};
+
+const i18nVisa = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      locale: { type: "string" },
+      name: { type: "string" },
+      description: { type: "string" },
+    },
+    required: ["locale", "name"],
+  },
+};
+
+const i18nEligibility = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      locale: { type: "string" },
+      notes: { type: "string" },
+    },
+    required: ["locale"],
+  },
+};
+
+const i18nBlog = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      locale: { type: "string" },
+      title: { type: "string" },
+      description: { type: "string" },
+      content: { type: "string" },
+      metaKeywords: { type: "string" },
+    },
+    required: ["locale", "title", "description", "content"],
+  },
+};
+
+export const MCP_TOOLS = [
+  {
+    name: "list_countries",
+    description: "List countries (optional search, limit).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        search: { type: "string" },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "get_country",
+    description: "Get a country and its i18n rows by ISO alpha-2 code.",
+    inputSchema: {
+      type: "object",
+      properties: { code: { type: "string" } },
+      required: ["code"],
+    },
+  },
+  {
+    name: "create_country",
+    description:
+      "Create a country and optional i18n rows (applied immediately).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        continent: { type: "string" },
+        region: { type: "string" },
+        heroImage: { type: "string" },
+        isActive: { type: "boolean" },
+        i18n: i18nCountry,
+      },
+      required: ["code", "continent", "i18n"],
+    },
+  },
+  {
+    name: "update_country",
+    description: "Update a country by code (replaces i18n when provided).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        continent: { type: "string" },
+        region: { type: "string" },
+        heroImage: { type: "string" },
+        isActive: { type: "boolean" },
+        i18n: i18nCountry,
+      },
+      required: ["code"],
+    },
+  },
+  {
+    name: "list_visa_types",
+    description: "List visa types (optional search, destinationCode, limit).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        search: { type: "string" },
+        destinationCode: { type: "string" },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "get_visa_type",
+    description: "Get a visa type and its i18n rows by id.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "create_visa_type",
+    description: "Create a visa type with i18n (applied immediately).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        destinationCode: { type: "string" },
+        type: { type: "string" },
+        duration: { type: "number" },
+        maxStay: { type: "number" },
+        processingTime: { type: "number" },
+        fee: { type: "number" },
+        currency: { type: "string" },
+        requiresInterview: { type: "boolean" },
+        isMultiEntry: { type: "boolean" },
+        requirements: { type: "array", items: { type: "string" } },
+        documents: { type: "array", items: { type: "string" } },
+        isActive: { type: "boolean" },
+        i18n: i18nVisa,
+      },
+      required: [
+        "destinationCode",
+        "type",
+        "duration",
+        "processingTime",
+        "fee",
+        "i18n",
+      ],
+    },
+  },
+  {
+    name: "update_visa_type",
+    description: "Update a visa type by id (replaces i18n when provided).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        destinationCode: { type: "string" },
+        type: { type: "string" },
+        duration: { type: "number" },
+        maxStay: { type: "number" },
+        processingTime: { type: "number" },
+        fee: { type: "number" },
+        currency: { type: "string" },
+        requiresInterview: { type: "boolean" },
+        isMultiEntry: { type: "boolean" },
+        requirements: { type: "array", items: { type: "string" } },
+        documents: { type: "array", items: { type: "string" } },
+        isActive: { type: "boolean" },
+        i18n: i18nVisa,
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "list_eligibility",
+    description:
+      "List passport eligibility rules (optional destination/passport/search).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        destinationCode: { type: "string" },
+        passportCode: { type: "string" },
+        search: { type: "string" },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "get_eligibility",
+    description: "Get an eligibility rule and i18n notes by id.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "create_eligibility",
+    description: "Create a passport eligibility rule (applied immediately).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        destinationCode: { type: "string" },
+        passportCode: { type: "string" },
+        visaTypeId: { type: "number" },
+        eligibilityStatus: { type: "string" },
+        maxStayDays: { type: "number" },
+        isActive: { type: "boolean" },
+        i18n: i18nEligibility,
+      },
+      required: [
+        "destinationCode",
+        "passportCode",
+        "visaTypeId",
+        "eligibilityStatus",
+      ],
+    },
+  },
+  {
+    name: "update_eligibility",
+    description: "Update an eligibility rule by id.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        destinationCode: { type: "string" },
+        passportCode: { type: "string" },
+        visaTypeId: { type: "number" },
+        eligibilityStatus: { type: "string" },
+        maxStayDays: { type: "number" },
+        isActive: { type: "boolean" },
+        i18n: i18nEligibility,
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "list_blog_posts",
+    description: "List blog posts (optional published, search, limit).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        published: { type: "boolean" },
+        search: { type: "string" },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "get_blog_post",
+    description: "Get a blog post with i18n and tag ids (id or slug).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        slug: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "create_blog_post",
+    description: "Create a blog post (applied immediately).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string" },
+        author: { type: "string" },
+        destinations: { type: "string" },
+        passports: { type: "string" },
+        image: { type: "string" },
+        publishedAt: { type: "string" },
+        isPublished: { type: "boolean" },
+        i18n: i18nBlog,
+        tagIds: { type: "array", items: { type: "number" } },
+      },
+      required: ["slug", "author", "i18n"],
+    },
+  },
+  {
+    name: "update_blog_post",
+    description: "Update a blog post by id (replaces i18n/tags when provided).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        slug: { type: "string" },
+        author: { type: "string" },
+        destinations: { type: "string" },
+        passports: { type: "string" },
+        image: { type: "string" },
+        publishedAt: { type: "string" },
+        isPublished: { type: "boolean" },
+        i18n: i18nBlog,
+        tagIds: { type: "array", items: { type: "number" } },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "publish_blog_post",
+    description: "Set isPublished=true for a blog post.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "unpublish_blog_post",
+    description: "Set isPublished=false for a blog post.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "list_tags",
+    description: "List blog tags (categories).",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "get_tag",
+    description: "Get a blog tag by id or slug.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        slug: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "create_tag",
+    description: "Create a blog tag (applied immediately).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        slug: { type: "string" },
+      },
+      required: ["name", "slug"],
+    },
+  },
+  {
+    name: "update_tag",
+    description: "Update a blog tag by id.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        name: { type: "string" },
+        slug: { type: "string" },
+      },
+      required: ["id"],
+    },
+  },
+] as const;

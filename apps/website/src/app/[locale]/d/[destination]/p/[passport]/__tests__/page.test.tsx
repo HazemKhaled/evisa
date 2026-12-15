@@ -132,6 +132,7 @@ const sampleDestination = {
       type: "Tourist e-Visa",
       name: "30-Day Tourist e-Visa",
       duration: 60,
+      maxStay: 30,
       fee: 85,
       currency: "USD",
       processingTime: 3,

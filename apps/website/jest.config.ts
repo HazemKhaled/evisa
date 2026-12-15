@@ -29,13 +29,16 @@ const config: Config = {
   collectCoverageFrom: [
     "src/lib/**/*.{ts,tsx}",
     "src/app/i18n/settings.ts",
+    "src/middleware.ts",
+    "src/app/[locale]/d/page.tsx",
+    "src/app/[locale]/d/[destination]/page.tsx",
+    "src/app/[locale]/d/[destination]/v/[visaType]/page.tsx",
+    "src/app/[locale]/blog/[slug]/page.tsx",
     "!src/**/*.d.ts",
     "!src/lib/db/**/*", // Exclude database schemas and configs
     "!src/components/**/*", // Exclude UI components
-    "!src/app/**/*.tsx", // Exclude Next.js app router pages
     "!src/app/i18n/client.ts", // Exclude client-side i18n
     "!src/app/i18n/index.ts", // Exclude server-side i18n initialization
-    "!src/middleware.ts", // Exclude Next.js middleware
   ],
   coverageReporters: ["text", "lcov", "html"],
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],

@@ -164,14 +164,16 @@ export function generateCanonicalUrl(
 }
 
 /**
- * Generate language alternates for international SEO
- * Creates hreflang signals for all supported languages
+ * Generate language alternates for international SEO.
+ * When `availableLocales` is provided, emits hreflang only for those locales
+ * (intersected with supported languages). x-default prefers `en` when present,
+ * otherwise the first available locale; omitted when the list is empty.
  */
 export function generateLanguageAlternates(
   baseUrl: string,
-  path = ""
+  path = "",
+  availableLocales?: readonly string[]
 ): Record<string, string> {
-  // Default to the project's supported languages if not provided
   const standardBaseUrl = baseUrl
     .replace(/\/$/, "")
     .replace(/^https?:\/\/www\./, "https://")
@@ -179,14 +181,24 @@ export function generateLanguageAlternates(
 
   const normalizedPath = path && !path.startsWith("/") ? `/${path}` : path;
 
+  const localesToEmit =
+    availableLocales === undefined
+      ? languages
+      : languages.filter(lang => availableLocales.includes(lang));
+
   const alternates: Record<string, string> = {};
 
-  languages.forEach(lang => {
+  localesToEmit.forEach(lang => {
     alternates[lang] = `${standardBaseUrl}/${lang}${normalizedPath}`;
   });
 
-  // Add x-default for fallback language detection
-  alternates["x-default"] = `${standardBaseUrl}/en${normalizedPath}`;
+  if (localesToEmit.length > 0) {
+    const defaultLocale = localesToEmit.includes("en")
+      ? "en"
+      : localesToEmit[0];
+    alternates["x-default"] =
+      `${standardBaseUrl}/${defaultLocale}${normalizedPath}`;
+  }
 
   return alternates;
 }
@@ -198,13 +210,14 @@ export function generateLanguageAlternates(
 export function generateAlternatesMetadata(
   baseUrl: string,
   path = "",
-  currentLocale: string
+  currentLocale: string,
+  availableLocales?: readonly string[]
 ): {
   canonical: string;
   languages: Record<string, string>;
 } {
   const canonical = generateCanonicalUrl(baseUrl, path, currentLocale);
-  const languages = generateLanguageAlternates(baseUrl, path);
+  const languages = generateLanguageAlternates(baseUrl, path, availableLocales);
 
   return {
     canonical,

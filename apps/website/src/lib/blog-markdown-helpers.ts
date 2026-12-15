@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { normalizeInternalMarkdownHref } from "@/lib/legacy-destination";
+
 /**
  * Link metadata for markdown-rendered anchors.
  */
@@ -162,7 +164,8 @@ export function getHeadingData(
  * @returns Link attributes with internal/external classification and security metadata.
  */
 export function getMarkdownLinkAttributes(
-  href: string
+  href: string,
+  locale?: string
 ): BlogMarkdownLinkAttributes {
   const normalizedHref = href.trim();
 
@@ -182,8 +185,26 @@ export function getMarkdownLinkAttributes(
     isHash || isRootRelative || isDotRelative || isPlainRelative;
 
   if (isInternal) {
+    const hrefForRender =
+      locale && isRootRelative
+        ? normalizeInternalMarkdownHref(normalizedHref, locale)
+        : normalizedHref;
+
+    if (
+      process.env.NODE_ENV === "development" &&
+      locale &&
+      isRootRelative &&
+      hrefForRender === normalizedHref &&
+      (normalizedHref.startsWith("/d/") ||
+        /^\/[a-z]{2}\/d\/[a-z]/.test(normalizedHref))
+    ) {
+      console.warn(
+        `[blog-markdown] unresolved internal destination href: ${normalizedHref}`
+      );
+    }
+
     return {
-      href: normalizedHref,
+      href: hrefForRender,
       isInternal,
     };
   }
@@ -194,4 +215,16 @@ export function getMarkdownLinkAttributes(
     target: "_blank",
     rel: "nofollow noopener noreferrer",
   };
+}
+
+export type MarkdownHeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+
+/**
+ * Demote in-body `#` headings to h2 at render time so the post template keeps
+ * the single page H1. Stored markdown is left unchanged.
+ */
+export function demoteMarkdownHeadingTag(
+  level: MarkdownHeadingTag
+): MarkdownHeadingTag {
+  return level === "h1" ? "h2" : level;
 }

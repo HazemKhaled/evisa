@@ -1,8 +1,5 @@
-import {
-  generateAffiliateUrl,
-  getAffiliateCtaUrl,
-  getVisaEligibility,
-} from "../visa-service";
+import { generateAffiliateUrl } from "../affiliate-url";
+import { getAffiliateCtaUrl, getVisaEligibility } from "../visa-service";
 
 describe("generateAffiliateUrl", () => {
   const defaultArgs = {
@@ -10,6 +7,19 @@ describe("generateAffiliateUrl", () => {
     destinationCode: "AE",
     locale: "en",
   };
+
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+    delete process.env.NEXT_PUBLIC_IVISA_AFFILIATE_ID;
+    delete process.env.NEXT_PUBLIC_VEEZAPORTAL_AFFILIATE_ID;
+    delete process.env.NEXT_PUBLIC_AIRALO_AFFILIATE_ID;
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
 
   it("should generate iVisa URL with default UTM params", () => {
     const url = generateAffiliateUrl(defaultArgs);
@@ -20,6 +30,25 @@ describe("generateAffiliateUrl", () => {
     expect(url).toContain("utm_campaign=affiliate_cta");
     expect(url).toContain("utm_term=en");
     expect(url).toContain("destination_code=AE");
+  });
+
+  it("should use locale as utm_term, not destination code", () => {
+    const url = generateAffiliateUrl({
+      partnerSlug: "iVisa",
+      destinationCode: "SA",
+      visaType: "tourist",
+      locale: "es",
+    });
+
+    expect(url).toContain("utm_term=es");
+    expect(url).not.toContain("utm_term=SA");
+  });
+
+  it("should never return an empty URL", () => {
+    const url = generateAffiliateUrl(defaultArgs);
+
+    expect(url).toBeTruthy();
+    expect(url.startsWith("https://")).toBe(true);
   });
 
   it("should include passport_code when provided", () => {
@@ -40,7 +69,7 @@ describe("generateAffiliateUrl", () => {
     expect(url).toContain("visa_type=tourist");
   });
 
-  it("should generate Veeza.ai URL", () => {
+  it("should generate Veeza.ai URL with consistent host", () => {
     const url = generateAffiliateUrl({
       partnerSlug: "veezaportal",
       destinationCode: "AE",
@@ -48,10 +77,11 @@ describe("generateAffiliateUrl", () => {
     });
 
     expect(url).toContain("https://veezaportal.com/apply?");
+    expect(url).not.toContain("www.veezaportal.com");
     expect(url).not.toContain("passport_code=");
   });
 
-  it("should generate Airalo URL", () => {
+  it("should generate Airalo URL with consistent host", () => {
     const url = generateAffiliateUrl({
       partnerSlug: "airalo",
       destinationCode: "AE",
@@ -59,6 +89,7 @@ describe("generateAffiliateUrl", () => {
     });
 
     expect(url).toContain("https://airalo.com/apply?");
+    expect(url).not.toContain("www.airalo.com");
   });
 
   it("should fall back to slug-based domain for unknown partners", () => {
@@ -86,6 +117,33 @@ describe("generateAffiliateUrl", () => {
 
     expect(url).not.toContain("passport_code=");
     expect(url).not.toContain("visa_type=");
+    expect(url).not.toContain("affiliate_id=");
+  });
+
+  it("should omit affiliate_id when the partner env var is unset", () => {
+    const url = generateAffiliateUrl(defaultArgs);
+
+    expect(url).not.toContain("affiliate_id=");
+  });
+
+  it("should append affiliate_id only when the partner env var is set", () => {
+    process.env.NEXT_PUBLIC_IVISA_AFFILIATE_ID = "test-aff-123";
+
+    const url = generateAffiliateUrl(defaultArgs);
+
+    expect(url).toContain("affiliate_id=test-aff-123");
+  });
+
+  it("should not leak another partner's affiliate id", () => {
+    process.env.NEXT_PUBLIC_IVISA_AFFILIATE_ID = "ivisa-only";
+
+    const url = generateAffiliateUrl({
+      partnerSlug: "airalo",
+      destinationCode: "AE",
+      locale: "en",
+    });
+
+    expect(url).not.toContain("affiliate_id=");
   });
 });
 

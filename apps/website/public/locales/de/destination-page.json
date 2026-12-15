@@ -56,7 +56,9 @@
     "interviewDescription": "Ein persönliches oder virtuelles Interview kann als Teil des Antragsverfahrens erforderlich sein.",
     "lastUpdated": "Zuletzt aktualisiert",
     "checkEligibility": "Berechtigung prüfen",
-    "free": "Kostenlos"
+    "applyNow": "Jetzt beantragen",
+    "free": "Kostenlos",
+    "visaType": "{{type}}-Visum"
   },
   "documents": {
     "title": "Erforderliche Dokumente",
@@ -81,7 +83,15 @@
     "photolink": "Passbildservice",
     "financialprooflink": "Finanzdokumentationsservice",
     "affiliatedisclosure": "Dies ist ein Affiliate-Link. Wir können eine Provision verdienen, wenn Sie diese Dienste nutzen.",
-    "affiliatedisclosureshort": "Affiliate-Link-Offenlegung"
+    "affiliatedisclosureshort": "Affiliate-Link-Offenlegung",
+    "passport_copy": "Reisepasskopie",
+    "photos": "Passfotos",
+    "flight_booking": "Flugbuchung",
+    "hotel_reservation": "Hotelreservierung",
+    "invitation_letter": "Einladungsschreiben",
+    "company_registration": "Firmenregistrierung",
+    "bank_statement": "Kontoauszug",
+    "insurance": "Reiseversicherung"
   },
   "visaFree": {
     "title": "Visafrei und Visa bei Ankunft",
@@ -101,7 +111,27 @@
   },
   "faq": {
     "question": "Benötige ich ein Visum, um nach {{destination}} zu reisen?",
-    "answer": "Informationen zu den {{visaType}}-Visumanforderungen für {{destination}} finden Sie auf dieser Seite."
+    "answer": "Informationen zu den {{visaType}}-Visumanforderungen für {{destination}} finden Sie auf dieser Seite.",
+    "field": {
+      "fee": {
+        "question": "Was kostet das {{visaType}}-Visum für {{destination}}?",
+        "answer": "Das {{visaType}}-Visum für {{destination}} kostet {{fee}} {{currency}}."
+      },
+      "processingTime": {
+        "question": "Wie lange dauert die Bearbeitung des {{visaType}}-Visums für {{destination}}?",
+        "answer": "Die Bearbeitung des {{visaType}}-Visums für {{destination}} dauert {{days}} Tage.",
+        "answer_one": "Die Bearbeitung des {{visaType}}-Visums für {{destination}} dauert {{days}} Tag."
+      },
+      "maxStay": {
+        "question": "Wie lange darf man mit dem {{visaType}}-Visum für {{destination}} bleiben?",
+        "answer": "Die maximale Aufenthaltsdauer mit dem {{visaType}}-Visum für {{destination}} beträgt {{days}} Tage.",
+        "answer_one": "Die maximale Aufenthaltsdauer mit dem {{visaType}}-Visum für {{destination}} beträgt {{days}} Tag."
+      },
+      "requirements": {
+        "question": "Welche Anforderungen gelten für das {{visaType}}-Visum für {{destination}}?",
+        "answer": "{{requirements}}"
+      }
+    }
   },
   "visaDetailPage": {
     "meta": {
@@ -123,6 +153,16 @@
   },
   "aria": {
     "breadcrumb": "Zielseite-Breadcrumb-Navigation"
+  },
+  "visaTypes": {
+    "tourist": "Touristen",
+    "business": "Geschäfts",
+    "student": "Studenten",
+    "work": "Arbeits",
+    "transit": "Transit",
+    "residence": "Aufenthalts",
+    "medical": "Medizinisches",
+    "other": "Sonstiges"
   },
   "passportDestinationPage": {
     "meta": {

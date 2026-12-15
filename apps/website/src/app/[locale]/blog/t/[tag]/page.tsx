@@ -1,19 +1,30 @@
 import { type Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
+import {
+  BlogCatalogServer,
+  decodedOrOriginalTag,
+} from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
-import { getAllUniqueTagsAcrossLocales } from "@/lib/services/blog-service";
+import {
+  defaultOpenGraphImages,
+  MIN_INDEXABLE_TAG_POSTS,
+} from "@/lib/seo-metadata";
+import {
+  getAllTagsForLocale,
+  getAllUniqueTagsAcrossLocales,
+  getBlogPostsByTag,
+} from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
-
-import BlogHome from "../../page";
 
 export const revalidate = 86400;
 
 export async function generateStaticParams(): Promise<
   { locale: string; tag: string }[]
 > {
-  const allTags = await getAllUniqueTagsAcrossLocales();
+  const allTags = await getAllUniqueTagsAcrossLocales().catch(() => []);
 
   const params = [];
   for (const currentLocale of languages) {
@@ -29,12 +40,66 @@ interface TagPageProps {
   params: Promise<{ locale: string; tag: string }>;
 }
 
+async function resolveKnownTag(
+  locale: string,
+  tag: string
+): Promise<string | null> {
+  const decodedTag = decodedOrOriginalTag(tag);
+
+  let tags: string[];
+  try {
+    tags = await getAllTagsForLocale(locale);
+  } catch (error) {
+    // Preview/CI omit DATABASE_URL; cannot confirm the tag, so treat as a miss.
+    // Production must surface transient DB failures as 5xx (lesson from #155).
+    if (!process.env.DATABASE_URL) {
+      return null;
+    }
+    throw error;
+  }
+
+  return tags.includes(decodedTag) ? decodedTag : null;
+}
+
+async function countPostsForTag(
+  locale: string,
+  tag: string
+): Promise<number | null> {
+  try {
+    const posts = await getBlogPostsByTag(tag, locale, MIN_INDEXABLE_TAG_POSTS);
+    return posts.length;
+  } catch (error) {
+    if (!process.env.DATABASE_URL) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: TagPageProps): Promise<Metadata> {
   const { locale, tag } = await params;
-  const { t } = await getTranslation(locale, "blog");
-  const decodedTag = decodedOrOriginalTag(tag);
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "blog"),
+    getTranslation(locale, "common"),
+  ]);
+
+  const notFoundMetadata: Metadata = {
+    title: t("meta.post_not_found"),
+    description: t("meta.post_not_found_description"),
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
+  };
+
+  const knownTag = await resolveKnownTag(locale, tag);
+  if (!knownTag) {
+    return notFoundMetadata;
+  }
+
+  const postCount = await countPostsForTag(locale, knownTag);
+  const isThinTag = postCount !== null && postCount < MIN_INDEXABLE_TAG_POSTS;
+
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     `blog/t/${encodeURIComponent(tag)}`,
@@ -43,26 +108,27 @@ export async function generateMetadata({
 
   return {
     title: t("metadata.tag_title_template", {
-      tag: decodedTag,
+      tag: knownTag,
       title: t("title"),
     }),
-    description: t("metadata.tag_description_template", { tag: decodedTag }),
-    keywords: t("metadata.tag_keywords_template", { tag: decodedTag }),
+    description: t("metadata.tag_description_template", { tag: knownTag }),
+    keywords: t("metadata.tag_keywords_template", { tag: knownTag }),
+    ...(isThinTag ? { robots: { index: false, follow: true } } : {}),
     alternates,
     openGraph: {
       url: alternates.canonical,
+      images: defaultOpenGraphImages(tCommon("site.name")),
     },
   };
 }
 
 export default async function TagPage({ params }: TagPageProps) {
-  return BlogHome({ params });
-}
+  const { locale, tag } = await params;
+  const knownTag = await resolveKnownTag(locale, tag);
 
-function decodedOrOriginalTag(tag: string): string {
-  try {
-    return decodeURIComponent(tag);
-  } catch {
-    return tag;
+  if (!knownTag) {
+    notFound();
   }
+
+  return BlogCatalogServer({ locale, tag: knownTag });
 }
