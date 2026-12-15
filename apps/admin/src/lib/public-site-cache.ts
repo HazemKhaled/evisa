@@ -17,8 +17,21 @@ import { revalidatePath, revalidateTag } from "next/cache";
  * invalidates that route for every locale in a single call.
  */
 
+/** Supported locales for the travel visa platform */
+const LOCALES = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"] as const;
+
 /** Present on every entry `apps/website/src/lib/services/blog-service.ts` caches. */
-const PUBLIC_SITE_BLOG_TAGS = ["blog"];
+const PUBLIC_SITE_BLOG_TAGS = [
+  "blog",
+  "blog-tags",
+  "blog-featured",
+  "blog-destinations",
+];
+
+/** Locale-specific blog tags */
+const PUBLIC_SITE_BLOG_LOCALE_TAGS = LOCALES.flatMap(locale => [
+  `blog-${locale}`,
+]);
 
 /** Destination data is cached under both umbrellas. */
 const PUBLIC_SITE_DESTINATION_TAGS = [
@@ -27,7 +40,7 @@ const PUBLIC_SITE_DESTINATION_TAGS = [
   "continents",
 ];
 
-/** Present on every entry `apps/website/src/lib/services/visa-service.ts` caches. */
+/** Visa data tags */
 const PUBLIC_SITE_VISA_TAGS = ["visas"];
 
 /** Sitemaps depend on blog, destination, and visa data. */
@@ -97,7 +110,11 @@ function invalidate(tags: readonly string[], routes: readonly string[]): void {
  */
 export function invalidatePublicBlog(): void {
   invalidate(
-    [...PUBLIC_SITE_BLOG_TAGS, ...PUBLIC_SITE_SITEMAP_TAGS],
+    [
+      ...PUBLIC_SITE_BLOG_TAGS,
+      ...PUBLIC_SITE_BLOG_LOCALE_TAGS,
+      ...PUBLIC_SITE_SITEMAP_TAGS,
+    ],
     [...PUBLIC_SITE_BLOG_ROUTES, ...PUBLIC_SITE_SITEMAP_ROUTES]
   );
 }

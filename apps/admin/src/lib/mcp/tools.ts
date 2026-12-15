@@ -1615,6 +1615,12 @@ async function revalidatePaths(
   revalidateTag("visas", { expire: 0 });
   revalidateTag("continents", { expire: 0 });
 
+  // Invalidate locale-specific blog tags for all supported locales
+  const locales = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"];
+  for (const locale of locales) {
+    revalidateTag(`blog-${locale}`, { expire: 0 });
+  }
+
   return audit(ctx, "revalidate_paths", "cache", postId ?? "custom", {
     ok: true,
     data: { invalidatedRoutes: routesToInvalidate },
@@ -1689,6 +1695,12 @@ async function flushAllCaches(ctx: ToolCallContext): Promise<ToolCallResult> {
   revalidateTag("destinations", { expire: 0 });
   revalidateTag("visas", { expire: 0 });
   revalidateTag("continents", { expire: 0 });
+
+  // Invalidate locale-specific blog tags for all supported locales
+  const locales = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"];
+  for (const locale of locales) {
+    revalidateTag(`blog-${locale}`, { expire: 0 });
+  }
 
   const successCount = results.filter(r => r.ok).length;
   const failCount = results.filter(r => !r.ok).length;
