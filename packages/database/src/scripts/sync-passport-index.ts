@@ -515,6 +515,12 @@ export async function syncPassportIndex(
     logger = console,
   } = options;
 
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new Error(
+      `batchSize must be a positive integer, received ${batchSize}`
+    );
+  }
+
   const store = providedStore ?? (await createNeonSyncStore(databaseUrl));
 
   logger.info(`Fetching passport index dataset from ${csvUrl}...`);
