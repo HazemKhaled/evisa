@@ -3,6 +3,7 @@ import { cn } from "@repo/utils";
 import Image from "next/image";
 import Link from "next/link";
 
+import { resolveTagLinkHref } from "@/lib/seo-metadata";
 import type { BlogPostData } from "@/lib/services/blog-service";
 
 /**
@@ -92,6 +93,8 @@ interface TagBadgesProps {
   tags?: string[];
   locale: string;
   showTags: boolean;
+  /** Tag slugs indexable in this locale; non-indexable tags render as non-link badges. */
+  indexableTags?: string[];
   ariaLabelFunction?: (tag: string) => string;
 }
 
@@ -99,6 +102,7 @@ export function TagBadges({
   tags,
   locale,
   showTags,
+  indexableTags,
   ariaLabelFunction,
 }: TagBadgesProps) {
   if (!showTags || !tags || tags.length === 0) {
@@ -107,21 +111,32 @@ export function TagBadges({
 
   return (
     <>
-      {tags.slice(0, 3).map(tag => (
-        <Link
-          key={tag}
-          href={`/${locale}/blog/t/${encodeURIComponent(tag)}`}
-          aria-label={
-            ariaLabelFunction
-              ? ariaLabelFunction(tag)
-              : `View blog posts tagged with ${tag}`
-          }
-        >
+      {tags.slice(0, 3).map(tag => {
+        const href = resolveTagLinkHref(tag, locale, indexableTags);
+        const badge = (
           <Badge variant="outline" className="hover:bg-gray-100">
             #{tag}
           </Badge>
-        </Link>
-      ))}
+        );
+
+        if (!href) {
+          return <span key={tag}>{badge}</span>;
+        }
+
+        return (
+          <Link
+            key={tag}
+            href={href}
+            aria-label={
+              ariaLabelFunction
+                ? ariaLabelFunction(tag)
+                : `View blog posts tagged with ${tag}`
+            }
+          >
+            {badge}
+          </Link>
+        );
+      })}
     </>
   );
 }
@@ -243,6 +258,8 @@ interface BlogCardBadgesProps {
   locale: string;
   showDestinations: boolean;
   showTags: boolean;
+  /** Tag slugs indexable in this locale; non-indexable tags render as non-link badges. */
+  indexableTags?: string[];
   destinationAriaLabel?: (destination: string) => string;
   tagAriaLabel?: (tag: string) => string;
 }
@@ -252,6 +269,7 @@ export function BlogCardBadges({
   locale,
   showDestinations,
   showTags,
+  indexableTags,
   destinationAriaLabel,
   tagAriaLabel,
 }: BlogCardBadgesProps) {
@@ -267,6 +285,7 @@ export function BlogCardBadges({
         tags={post.tags}
         locale={locale}
         showTags={showTags}
+        indexableTags={indexableTags}
         ariaLabelFunction={tagAriaLabel}
       />
     </div>

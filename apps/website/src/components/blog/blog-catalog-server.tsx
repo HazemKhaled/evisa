@@ -20,6 +20,7 @@ import {
   getAllBlogPosts,
   getBlogPostsByDestination,
   getBlogPostsByTag,
+  getIndexableTagsForLocale,
 } from "@/lib/services/blog-service";
 import type { BlogPostData } from "@/lib/types/blog";
 import {
@@ -115,10 +116,11 @@ export async function BlogCatalogServer({
   const decodedRouteTag = routeTag ? decodedOrOriginalTag(routeTag) : undefined;
   const displayDestination = destinationLabel ?? routeDestination;
 
-  const [{ t }, { t: tNav }, posts] = await Promise.all([
+  const [{ t }, { t: tNav }, posts, indexableTags] = await Promise.all([
     getTranslation(locale, "blog"),
     getTranslation(locale, "navigation"),
     fetchRoutePosts(decodedRouteTag, routeDestination, locale),
+    getIndexableTagsForLocale(locale),
   ]);
 
   const catalogPosts = posts.map(post => ({
@@ -251,6 +253,7 @@ export async function BlogCatalogServer({
               routeTag={decodedRouteTag}
               postsPerPage={postsPerPage}
               pageParam={pathPageParam}
+              indexableTags={indexableTags}
               translations={catalogTranslations}
             />
           }
@@ -264,6 +267,7 @@ export async function BlogCatalogServer({
             routeTag={decodedRouteTag}
             postsPerPage={postsPerPage}
             pageParam={pathPageParam}
+            indexableTags={indexableTags}
             translations={catalogTranslations}
           />
         </Suspense>

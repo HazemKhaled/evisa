@@ -102,6 +102,7 @@ jest.mock("@/lib/services/blog-service", () => ({
   ),
   getAllTagsForLocale: jest.fn(async () => ["visa", "tips"]),
   getAllUniqueTagsAcrossLocales: jest.fn(async () => ["visa", "tips"]),
+  getIndexableTagsForLocale: jest.fn(async () => ["visa", "tips"]),
 }));
 
 jest.mock("@/lib/services/country-service", () => ({

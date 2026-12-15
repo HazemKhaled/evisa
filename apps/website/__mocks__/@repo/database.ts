@@ -41,6 +41,11 @@ export const count = jest.fn(() => ({ count: 0 }));
 export const avg = jest.fn((col: unknown) => ({ condition: "avg", col }));
 export const min = jest.fn((col: unknown) => ({ condition: "min", col }));
 export const max = jest.fn((col: unknown) => ({ condition: "max", col }));
+export const gte = jest.fn((col: unknown, val: unknown) => ({
+  condition: "gte",
+  col,
+  val,
+}));
 export const desc = jest.fn((col: unknown) => ({ order: "desc", col }));
 export const sql = jest.fn(
   (_strings: TemplateStringsArray, ..._values: readonly unknown[]) => ({

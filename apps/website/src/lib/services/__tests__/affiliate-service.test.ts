@@ -69,6 +69,21 @@ describe("generateAffiliateUrl", () => {
     expect(url).toContain("visa_type=tourist");
   });
 
+  it("should include utm_content when provided", () => {
+    const url = generateAffiliateUrl({
+      ...defaultArgs,
+      content: "passport",
+    });
+
+    expect(url).toContain("utm_content=passport");
+  });
+
+  it("should omit utm_content when not provided", () => {
+    const url = generateAffiliateUrl(defaultArgs);
+
+    expect(url).not.toContain("utm_content=");
+  });
+
   it("should generate Veeza.ai URL with consistent host", () => {
     const url = generateAffiliateUrl({
       partnerSlug: "veezaportal",

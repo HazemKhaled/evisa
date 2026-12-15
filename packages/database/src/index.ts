@@ -28,6 +28,7 @@ export {
   desc,
   eq,
   exists,
+  gte,
   inArray,
   isNotNull,
   isNull,

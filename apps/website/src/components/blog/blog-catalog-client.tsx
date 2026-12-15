@@ -69,6 +69,8 @@ export interface BlogCatalogProps {
   postsPerPage?: number;
   /** Server-provided page for path-based ISR routes (/blog/page/N). */
   pageParam?: string;
+  /** Tag slugs indexable in this locale; non-indexable tag chips render as non-link badges. */
+  indexableTags?: string[];
   translations: BlogCatalogTranslations;
 }
 
@@ -189,6 +191,7 @@ export function BlogCatalogView({
   destinationLabel,
   routeTag,
   postsPerPage = 9,
+  indexableTags,
   translations,
   pageParam = "1",
   tagParam,
@@ -370,6 +373,7 @@ export function BlogCatalogView({
                       locale={locale}
                       showDestinations
                       showTags
+                      indexableTags={indexableTags}
                     />
 
                     <BlogCardTitle post={post} locale={locale} />

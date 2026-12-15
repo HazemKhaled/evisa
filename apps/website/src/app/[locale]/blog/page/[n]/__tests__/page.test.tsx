@@ -82,6 +82,7 @@ jest.mock("@/lib/services/blog-service", () => ({
   getAllBlogPosts: jest.fn(async () => mockPosts),
   getBlogPostsByDestination: jest.fn(async () => []),
   getBlogPostsByTag: jest.fn(async () => []),
+  getIndexableTagsForLocale: jest.fn(async () => ["visa"]),
 }));
 
 describe("Blog path-based pagination page", () => {

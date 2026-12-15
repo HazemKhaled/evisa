@@ -1,6 +1,7 @@
 import { cn } from "@repo/utils";
 
 import { getTranslation } from "@/app/i18n";
+import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
 import type { VisaTypeInfo } from "@/lib/services/country-service";
 import { translateWithFallback } from "@/lib/utils/humanize-key";
 
@@ -65,7 +66,7 @@ export async function RequiredDocuments({
       <h4 className="text-foreground font-semibold">{t("title")}</h4>
 
       <div className="grid gap-3">
-        {documents.map((documentKey: string, index: number) => {
+        {defaultDocuments.map((documentKey: string, index: number) => {
           // Determine the translation key for the affiliate link based on document key
           const linkKeyMap: Record<string, string> = {
             passport: "passportlink",
@@ -84,17 +85,6 @@ export async function RequiredDocuments({
 
           // Get icon for the document
           const documentIcon = getDocumentIcon(documentKey);
-
-          const partnerParams = new URLSearchParams();
-          if (destinationCode) {
-            partnerParams.set("destination_code", destinationCode);
-          }
-          if (passportCode) {
-            partnerParams.set("passport_code", passportCode);
-          }
-          const partnerQuery = partnerParams.toString();
-          // TODO: Replace example.com with actual partner domain once configured
-          const partnerHref = `https://example.com/partner/${documentKey}${partnerQuery ? `?${partnerQuery}` : ""}`;
 
           return (
             <div
@@ -115,27 +105,39 @@ export async function RequiredDocuments({
                   {documentDescription}
                 </div>
                 <div className="mt-2 text-xs">
-                  <a
-                    href={partnerHref}
-                    className="text-primary inline-flex items-center gap-1 hover:underline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t(affiliateLinkKey)}
-                    <svg
-                      className="h-3 w-3"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+                  {destinationCode ? (
+                    <a
+                      href={generateAffiliateUrl({
+                        partnerSlug: "iVisa",
+                        destinationCode,
+                        passportCode,
+                        content: documentKey,
+                        locale,
+                      })}
+                      className="text-primary inline-flex items-center gap-1 hover:underline"
+                      target="_blank"
+                      rel="sponsored noopener noreferrer"
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 20"
-                      />
-                    </svg>
-                  </a>
+                      {t(affiliateLinkKey)}
+                      <svg
+                        className="h-3 w-3"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 20"
+                        />
+                      </svg>
+                    </a>
+                  ) : (
+                    <span className="text-primary inline-flex items-center gap-1">
+                      {t(affiliateLinkKey)}
+                    </span>
+                  )}
                 </div>
               </div>
 

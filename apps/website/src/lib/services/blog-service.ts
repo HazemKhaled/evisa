@@ -16,6 +16,7 @@ import {
   desc,
   eq,
   getDb,
+  gte,
   inArray,
   isNull,
   like,
@@ -25,6 +26,7 @@ import {
 import { unstable_cache } from "next/cache";
 
 import { languages } from "@/app/i18n/settings";
+import { MIN_INDEXABLE_TAG_POSTS } from "@/lib/seo-metadata";
 
 import type {
   BlogFilterOptions,
@@ -765,6 +767,50 @@ export async function getAllTagsForLocale(locale: string): Promise<string[]> {
       }
     },
     ["all-tags-for-locale", locale],
+    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+  );
+
+  return cachedFn();
+}
+
+/**
+ * Get tag slugs that reach the indexability threshold for a locale.
+ * Uses the same post conditions as getBlogPostsByTag, which drives the
+ * tag page's noindex decision, so chips and archives never disagree.
+ * Cached for 24 hours (86400 seconds) with ISR revalidation tag
+ */
+export async function getIndexableTagsForLocale(
+  locale: string
+): Promise<string[]> {
+  const cachedFn = unstable_cache(
+    async (): Promise<string[]> => {
+      try {
+        const results = await getDb()
+          .select({
+            tagSlug: blogTags.slug,
+            postCount: count(blogPostTags.postId),
+          })
+          .from(blogTags)
+          .innerJoin(blogPostTags, eq(blogTags.id, blogPostTags.tagId))
+          .innerJoin(blogPosts, eq(blogPostTags.postId, blogPosts.id))
+          .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
+          .where(
+            and(
+              eq(blogPostsI18n.locale, locale),
+              eq(blogPosts.isPublished, true),
+              isNull(blogPosts.deletedAt)
+            )
+          )
+          .groupBy(blogTags.slug)
+          .having(gte(count(blogPostTags.postId), MIN_INDEXABLE_TAG_POSTS));
+
+        return results.map((result: { tagSlug: string }) => result.tagSlug);
+      } catch (error) {
+        console.error("Error fetching indexable tags for locale:", error);
+        throw error;
+      }
+    },
+    ["indexable-tags-for-locale", locale],
     { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
   );
 

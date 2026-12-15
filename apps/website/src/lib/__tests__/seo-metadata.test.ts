@@ -5,6 +5,7 @@ import {
   fitPageTitleSegment,
   MIN_INDEXABLE_TAG_POSTS,
   resolveOpenGraphImages,
+  resolveTagLinkHref,
   resolveTwitterImages,
 } from "../seo-metadata";
 
@@ -15,6 +16,29 @@ jest.mock("@/lib/consts", () => ({
 describe("seo-metadata", () => {
   it("exports the thin-tag indexing threshold", () => {
     expect(MIN_INDEXABLE_TAG_POSTS).toBe(3);
+  });
+
+  describe("resolveTagLinkHref", () => {
+    it("links to indexable tags", () => {
+      expect(
+        resolveTagLinkHref("tourist-visa", "en", ["tourist-visa", "visa-fee"])
+      ).toBe("/en/blog/t/tourist-visa");
+    });
+
+    it("returns null for tags outside the indexable set", () => {
+      expect(resolveTagLinkHref("usa", "en", ["tourist-visa"])).toBeNull();
+    });
+
+    it("encodes the tag in the URL", () => {
+      expect(resolveTagLinkHref("saudi arabia", "en", ["saudi arabia"])).toBe(
+        "/en/blog/t/saudi%20arabia"
+      );
+    });
+
+    it("falls back to always-linkable when no set is provided", () => {
+      expect(resolveTagLinkHref("usa", "en")).toBe("/en/blog/t/usa");
+      expect(resolveTagLinkHref("usa", "en", undefined)).toBe("/en/blog/t/usa");
+    });
   });
 
   it("keeps short page titles unchanged", () => {

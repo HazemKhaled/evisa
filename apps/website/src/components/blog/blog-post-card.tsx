@@ -3,6 +3,7 @@ import { cn } from "@repo/utils";
 
 import { getTranslation } from "@/app/i18n";
 import type { BlogPostData } from "@/lib/services/blog-service";
+import { getIndexableTagsForLocale } from "@/lib/services/blog-service";
 
 import {
   BlogCardBadges,
@@ -30,7 +31,10 @@ export async function BlogPostCard({
   showTags = true,
   imageAspectRatio = "video",
 }: BlogPostCardProps) {
-  const { t } = await getTranslation(locale, "blog");
+  const [{ t }, indexableTags] = await Promise.all([
+    getTranslation(locale, "blog"),
+    getIndexableTagsForLocale(locale),
+  ]);
 
   return (
     <Card
@@ -56,6 +60,7 @@ export async function BlogPostCard({
             locale={locale}
             showDestinations={showDestinations}
             showTags={showTags}
+            indexableTags={indexableTags}
             destinationAriaLabel={destination =>
               t("aria.viewPostsFor", { destination })
             }
