@@ -986,6 +986,51 @@ async function createBlogPost(
     });
   }
 
+  // Require at least 'en' locale
+  const hasEnLocale = i18n.items.some(item => item.locale === "en");
+  if (!hasEnLocale) {
+    return audit(ctx, "create_blog_post", "blog_post", null, {
+      ok: false,
+      error:
+        "At least 'en' locale is required in i18n. Use upsert_blog_post_locale to add other locales.",
+    });
+  }
+
+  // Validate total payload size (~100 KB for all locales)
+  const totalSize = i18n.items.reduce((sum, item) => {
+    return (
+      sum +
+      (item.title?.length ?? 0) +
+      (item.description?.length ?? 0) +
+      (item.content?.length ?? 0) +
+      (item.metaKeywords?.length ?? 0)
+    );
+  }, 0);
+  // ~100 KB limit (102400 chars as rough estimate for UTF-8)
+  if (totalSize > 102400) {
+    return audit(ctx, "create_blog_post", "blog_post", null, {
+      ok: false,
+      error:
+        "Total i18n payload exceeds ~100 KB limit. Use upsert_blog_post_locale to add locales individually.",
+    });
+  }
+
+  // Validate each locale content size
+  for (const item of i18n.items) {
+    const contentCheck = validateLocaleContent(
+      item.title,
+      item.description,
+      item.content,
+      item.metaKeywords
+    );
+    if (!contentCheck.ok) {
+      return audit(ctx, "create_blog_post", "blog_post", null, {
+        ok: false,
+        error: `Locale '${item.locale}': ${contentCheck.error}`,
+      });
+    }
+  }
+
   const publishedAtRaw = asString(args.publishedAt);
   const publishedAt = publishedAtRaw ? new Date(publishedAtRaw) : new Date();
   const db = getDb();
@@ -1016,7 +1061,19 @@ async function createBlogPost(
     content: item.content,
     metaKeywords: item.metaKeywords ?? null,
   }));
-  await db.insert(blogPostsI18n).values(i18nRecords);
+  try {
+    await db.insert(blogPostsI18n).values(i18nRecords);
+  } catch (error) {
+    // Clean up the created post if i18n insert fails
+    await db.delete(blogPosts).where(eq(blogPosts.id, created.id));
+    return audit(ctx, "create_blog_post", "blog_post", created.id, {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to create blog post translations",
+    });
+  }
   if (Array.isArray(args.tagIds) && args.tagIds.length > 0) {
     const tagIds = [
       ...new Set(
@@ -1033,6 +1090,153 @@ async function createBlogPost(
   return audit(ctx, "create_blog_post", "blog_post", created.id, {
     ok: true,
     data: { id: created.id, isPublished: row.isPublished },
+  });
+}
+
+// Valid locales for blog posts
+const VALID_LOCALES = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"] as const;
+
+function validateLocale(
+  locale: string
+): { ok: true } | { ok: false; error: string } {
+  if (!VALID_LOCALES.includes(locale as (typeof VALID_LOCALES)[number])) {
+    return {
+      ok: false,
+      error: `Invalid locale: '${locale}'. Must be one of: ${VALID_LOCALES.join(", ")}`,
+    };
+  }
+  return { ok: true };
+}
+
+function validateLocaleContent(
+  title: string,
+  description: string,
+  content: string,
+  metaKeywords?: string
+): { ok: true } | { ok: false; error: string } {
+  if (title.length > 255) {
+    return { ok: false, error: "title exceeds 255 characters" };
+  }
+  if (description.length > 500) {
+    return { ok: false, error: "description exceeds 500 characters" };
+  }
+  // ~50 KB limit for content (51200 chars as rough estimate for UTF-8)
+  if (content.length > 51200) {
+    return { ok: false, error: "content exceeds ~50 KB limit" };
+  }
+  if (metaKeywords && metaKeywords.length > 500) {
+    return { ok: false, error: "metaKeywords exceeds 500 characters" };
+  }
+  return { ok: true };
+}
+
+async function upsertBlogPostLocale(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const postId = asNumber(args.postId);
+  const locale = asString(args.locale);
+  const title = asString(args.title);
+  const description = asString(args.description);
+  const content = asString(args.content);
+  const metaKeywords = asString(args.metaKeywords);
+
+  if (!postId) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", null, {
+      ok: false,
+      error: "postId is required",
+    });
+  }
+  if (!locale) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+      ok: false,
+      error: "locale is required",
+    });
+  }
+  if (!title || !description || !content) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+      ok: false,
+      error: "title, description, and content are required",
+    });
+  }
+
+  const localeCheck = validateLocale(locale);
+  if (!localeCheck.ok) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+      ok: false,
+      error: localeCheck.error,
+    });
+  }
+
+  const contentCheck = validateLocaleContent(
+    title,
+    description,
+    content,
+    metaKeywords
+  );
+  if (!contentCheck.ok) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+      ok: false,
+      error: contentCheck.error,
+    });
+  }
+
+  const db = getDb();
+
+  // Check if post exists
+  const [existingPost] = await db
+    .select()
+    .from(blogPosts)
+    .where(and(eq(blogPosts.id, postId), isNull(blogPosts.deletedAt)))
+    .limit(1);
+
+  if (!existingPost) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+      ok: false,
+      error: "Blog post not found",
+    });
+  }
+
+  // Upsert the locale
+  const i18nRecord: NewBlogPostI18n = {
+    postId,
+    locale,
+    title,
+    description,
+    content,
+    metaKeywords: metaKeywords ?? null,
+  };
+
+  try {
+    await db
+      .insert(blogPostsI18n)
+      .values(i18nRecord)
+      .onConflictDoUpdate({
+        target: [blogPostsI18n.postId, blogPostsI18n.locale],
+        set: {
+          title,
+          description,
+          content,
+          metaKeywords: metaKeywords ?? null,
+          updatedAt: new Date(),
+        },
+      });
+  } catch (error) {
+    return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to upsert blog post locale",
+    });
+  }
+
+  // Invalidate cache for this locale's routes
+  invalidatePublicBlog();
+
+  return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
+    ok: true,
+    data: { postId, locale },
   });
 }
 
@@ -1160,6 +1364,26 @@ async function setBlogPublished(
     });
   }
   const db = getDb();
+
+  if (isPublished) {
+    // Check that all 8 locales exist before publishing
+    const i18nRows = await db
+      .select({ locale: blogPostsI18n.locale })
+      .from(blogPostsI18n)
+      .where(eq(blogPostsI18n.postId, id));
+    const existingLocales = new Set(i18nRows.map(r => r.locale));
+    const missingLocales = VALID_LOCALES.filter(l => !existingLocales.has(l));
+    if (missingLocales.length > 0) {
+      return audit(ctx, tool, "blog_post", id, {
+        ok: false,
+        error:
+          `Cannot publish: missing ${missingLocales.length} locale(s): ${missingLocales.join(", ")}. ` +
+          `All 8 locales (${VALID_LOCALES.join(", ")}) are required. ` +
+          `Use upsert_blog_post_locale to add missing locales.`,
+      });
+    }
+  }
+
   const updated = await db
     .update(blogPosts)
     .set({ isPublished, updatedAt: new Date() })
@@ -1338,6 +1562,8 @@ export async function callMcpTool(
       return createBlogPost(ctx, args);
     case "update_blog_post":
       return updateBlogPost(ctx, args);
+    case "upsert_blog_post_locale":
+      return upsertBlogPostLocale(ctx, args);
     case "publish_blog_post":
       return setBlogPublished(ctx, "publish_blog_post", args, true);
     case "unpublish_blog_post":

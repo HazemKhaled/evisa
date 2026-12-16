@@ -303,17 +303,61 @@ export async function handleMcpPost(request: NextRequest) {
         });
     }
   } catch (error) {
-    console.error("Admin MCP endpoint error:", error);
+    // Log full stack trace for debugging
+    console.error("Admin MCP endpoint error:", {
+      method,
+      tool: params?.name,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+
+    // Return a more specific error based on error type
+    let code = -32603;
+    let message = "Internal server error";
+
+    if (error instanceof Error) {
+      // Database constraint errors
+      if (
+        error.message.includes("duplicate key") ||
+        error.message.includes("unique constraint")
+      ) {
+        code = -32602;
+        message = `Validation error: ${error.message}`;
+      } else if (error.message.includes("foreign key constraint")) {
+        code = -32602;
+        message = `Validation error: ${error.message}`;
+      } else if (error.message.includes("check constraint")) {
+        code = -32602;
+        message = `Validation error: ${error.message}`;
+      } else if (
+        error.message.includes("payload") ||
+        error.message.includes("size") ||
+        error.message.includes("too large")
+      ) {
+        code = -32602;
+        message = `Payload too large: ${error.message}`;
+      } else if (
+        error.message.includes("timeout") ||
+        error.message.includes("timed out")
+      ) {
+        code = -32603;
+        message = `Request timeout: ${error.message}`;
+      } else {
+        // Generic internal error - still -32603 but with message
+        message = `Internal server error: ${error.message}`;
+      }
+    }
+
     return NextResponse.json(
       {
         jsonrpc: "2.0",
         id: id ?? null,
         error: {
-          code: -32603,
-          message: "Internal server error during MCP request processing",
+          code,
+          message,
         },
       },
-      { status: 500 }
+      { status: code === -32603 ? 500 : 400 }
     );
   }
 }

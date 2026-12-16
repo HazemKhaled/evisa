@@ -4,6 +4,8 @@
 import { logMcpAudit } from "../audit";
 import { callMcpTool } from "../tools";
 
+const VALID_LOCALES = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"] as const;
+
 const insertValues = jest.fn();
 const updateSet = jest.fn();
 
@@ -457,8 +459,21 @@ describe("MCP direct-write tools", () => {
       expect(invalidatePublicBlog).toHaveBeenCalled();
     });
 
-    it("publish_blog_post sets isPublished true", async () => {
-      chain.returning = () => Promise.resolve([{ id: 9 }]);
+    it("publish_blog_post sets isPublished true when all 8 locales exist", async () => {
+      let n = 0;
+      (chain as { then: unknown }).then = (
+        onfulfilled?: ((v: unknown) => unknown) | null
+      ) => {
+        n += 1;
+        // First call: check locales (blogPostsI18n select)
+        if (n === 1) {
+          return Promise.resolve(
+            VALID_LOCALES.map(locale => ({ locale }))
+          ).then(onfulfilled);
+        }
+        // Second call: update returning
+        return Promise.resolve([{ id: 9 }]).then(onfulfilled);
+      };
       const result = await callMcpTool("publish_blog_post", { id: 9 }, ctx);
       expect(result.ok).toBe(true);
       expect(updateSet).toHaveBeenCalledWith(
@@ -475,6 +490,256 @@ describe("MCP direct-write tools", () => {
         expect.objectContaining({ isPublished: false })
       );
       expect(invalidatePublicBlog).toHaveBeenCalledTimes(1);
+    });
+
+    describe("upsert_blog_post_locale", () => {
+      it("requires postId, locale, title, description, content", async () => {
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          { postId: 1 },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/locale is required/i);
+      });
+
+      it("validates locale", async () => {
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 1,
+            locale: "invalid",
+            title: "T",
+            description: "D",
+            content: "C",
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/Invalid locale/i);
+      });
+
+      it("validates title length", async () => {
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 1,
+            locale: "en",
+            title: "x".repeat(256),
+            description: "D",
+            content: "C",
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/title exceeds 255/i);
+      });
+
+      it("validates description length", async () => {
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 1,
+            locale: "en",
+            title: "T",
+            description: "x".repeat(501),
+            content: "C",
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/description exceeds 500/i);
+      });
+
+      it("validates content length", async () => {
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 1,
+            locale: "en",
+            title: "T",
+            description: "D",
+            content: "x".repeat(51201),
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/content exceeds ~50 KB/i);
+      });
+
+      it("validates metaKeywords length", async () => {
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 1,
+            locale: "en",
+            title: "T",
+            description: "D",
+            content: "C",
+            metaKeywords: "x".repeat(501),
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/metaKeywords exceeds 500/i);
+      });
+
+      it("returns error when post not found", async () => {
+        resetChain([]); // post not found
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 999,
+            locale: "en",
+            title: "Title",
+            description: "Desc",
+            content: "Content",
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/Blog post not found/i);
+      });
+
+      it("upserts locale and invalidates cache", async () => {
+        // First call: post exists
+        // Second call: upsert succeeds (onConflictDoUpdate returns a promise)
+        let n = 0;
+        (chain as { then: unknown }).then = (
+          onfulfilled?: ((v: unknown) => unknown) | null
+        ) => {
+          n += 1;
+          if (n === 1) {
+            return Promise.resolve([{ id: 5, deletedAt: null }]).then(
+              onfulfilled
+            );
+          }
+          return Promise.resolve([{ id: 1 }]).then(onfulfilled);
+        };
+        // Mock onConflictDoUpdate to return a resolved promise
+        (chain as Record<string, unknown>).onConflictDoUpdate = () =>
+          Promise.resolve({});
+
+        const result = await callMcpTool(
+          "upsert_blog_post_locale",
+          {
+            postId: 5,
+            locale: "es",
+            title: "Título",
+            description: "Descripción",
+            content: "Contenido",
+            metaKeywords: "palabras, clave",
+          },
+          ctx
+        );
+        expect(result.ok).toBe(true);
+        expect(result.data).toMatchObject({ postId: 5, locale: "es" });
+        expect(invalidatePublicBlog).toHaveBeenCalled();
+        expect(logMcpAudit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tool: "upsert_blog_post_locale",
+            entity: "blog_post_locale",
+            id: 5,
+            result: "ok",
+          })
+        );
+      });
+    });
+
+    describe("create_blog_post validation", () => {
+      it("requires at least en locale", async () => {
+        const result = await callMcpTool(
+          "create_blog_post",
+          {
+            slug: "test",
+            author: "Author",
+            i18n: [
+              {
+                locale: "es",
+                title: "Título",
+                description: "Desc",
+                content: "Contenido",
+              },
+            ],
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/at least.*en.*locale/i);
+      });
+
+      it("validates total payload size", async () => {
+        const largeContent = "x".repeat(110000);
+        const result = await callMcpTool(
+          "create_blog_post",
+          {
+            slug: "test",
+            author: "Author",
+            i18n: [
+              {
+                locale: "en",
+                title: "Title",
+                description: "Desc",
+                content: largeContent,
+              },
+            ],
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/exceeds ~100 KB/i);
+      });
+
+      it("validates per-locale content size", async () => {
+        const result = await callMcpTool(
+          "create_blog_post",
+          {
+            slug: "test",
+            author: "Author",
+            i18n: [
+              {
+                locale: "en",
+                title: "x".repeat(256),
+                description: "Desc",
+                content: "Content",
+              },
+            ],
+          },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/title exceeds 255/i);
+      });
+    });
+
+    describe("publish_blog_post validation", () => {
+      it("rejects publish when locales missing", async () => {
+        let n = 0;
+        (chain as { then: unknown }).then = (
+          onfulfilled?: ((v: unknown) => unknown) | null
+        ) => {
+          n += 1;
+          if (n === 1) {
+            // Only en locale exists
+            return Promise.resolve([{ locale: "en" }]).then(onfulfilled);
+          }
+          return Promise.resolve([]).then(onfulfilled);
+        };
+
+        const result = await callMcpTool("publish_blog_post", { id: 9 }, ctx);
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(/missing 7 locale/i);
+        expect(result.error).toMatch(/es, ar, pt, ru, de, fr, it/i);
+      });
+
+      it("allows unpublish without locale check", async () => {
+        chain.returning = () => Promise.resolve([{ id: 9 }]);
+        const result = await callMcpTool("unpublish_blog_post", { id: 9 }, ctx);
+        expect(result.ok).toBe(true);
+        expect(updateSet).toHaveBeenCalledWith(
+          expect.objectContaining({ isPublished: false })
+        );
+      });
     });
   });
 
