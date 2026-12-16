@@ -49,7 +49,9 @@ jobs:
     name: opennext-build
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Use a mock DATABASE_URL for build to avoid connecting to real database
+      # Build only validates URL format, doesn't need actual connection
+      DATABASE_URL: postgresql://fake:fake@localhost:5432/fake
 
     steps:
       - name: Checkout code
