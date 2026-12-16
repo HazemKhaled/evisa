@@ -59,9 +59,12 @@ function createMockQueryBuilder() {
     values: async () => emptyResult,
     run: async () => ({ rowsAffected: 0 }),
     // Promise-like methods for await support
-    then: (onfulfilled: (value: unknown[]) => unknown) => Promise.resolve(emptyResult).then(onfulfilled),
-    catch: (onrejected: (reason: unknown) => unknown) => Promise.resolve(emptyResult).catch(onrejected),
-    finally: (onfinally: () => void) => Promise.resolve(emptyResult).finally(onfinally),
+    then: (onfulfilled: (value: unknown[]) => unknown) =>
+      Promise.resolve(emptyResult).then(onfulfilled),
+    catch: (onrejected: (reason: unknown) => unknown) =>
+      Promise.resolve(emptyResult).catch(onrejected),
+    finally: (onfinally: () => void) =>
+      Promise.resolve(emptyResult).finally(onfinally),
   };
 
   return chainableMethods;
