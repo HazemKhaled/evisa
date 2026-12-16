@@ -48,6 +48,8 @@ jobs:
   build:
     name: opennext-build
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
     steps:
       - name: Checkout code
