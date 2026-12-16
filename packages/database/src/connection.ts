@@ -30,25 +30,58 @@ function isBuildEnvironment(): boolean {
 }
 
 /**
- * Creates a mock database that returns empty results for all queries.
- * Used during build time to avoid requiring a real database connection.
+ * Creates a mock query builder that mimics Drizzle's chained API.
+ * Returns empty arrays for all queries to allow static generation to complete.
  */
-function createMockDatabase(): Database {
-  // Create a mock that returns empty arrays for any query
-  const mockQueryResult = {
-    execute: async () => [],
-    all: async () => [],
+function createMockQueryBuilder() {
+  const emptyResult: unknown[] = [];
+
+  // The query builder methods that can be chained
+  const chainableMethods = {
+    select: (_fields?: unknown) => chainableMethods,
+    from: (_table?: unknown) => chainableMethods,
+    where: (_conditions?: unknown) => chainableMethods,
+    innerJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    leftJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    rightJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    fullJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    groupBy: (..._args: unknown[]) => chainableMethods,
+    having: (_conditions?: unknown) => chainableMethods,
+    orderBy: (..._args: unknown[]) => chainableMethods,
+    limit: (_limit?: number) => chainableMethods,
+    offset: (_offset?: number) => chainableMethods,
+    distinct: () => chainableMethods,
+    distinctOn: (..._args: unknown[]) => chainableMethods,
+    // Execution methods
+    execute: async () => emptyResult,
+    all: async () => emptyResult,
     get: async () => undefined,
-    values: async () => [],
+    values: async () => emptyResult,
     run: async () => ({ rowsAffected: 0 }),
+    // Promise-like methods for await support
+    then: (onfulfilled: (value: unknown[]) => unknown) => Promise.resolve(emptyResult).then(onfulfilled),
+    catch: (onrejected: (reason: unknown) => unknown) => Promise.resolve(emptyResult).catch(onrejected),
+    finally: (onfinally: () => void) => Promise.resolve(emptyResult).finally(onfinally),
   };
 
-  // Return a proxy that returns empty results for any method call
+  return chainableMethods;
+}
+
+/**
+ * Creates a mock database that returns empty results for all queries.
+ * Used during build time to avoid requiring a real database connection.
+ * Properly mimics Drizzle's API: db.select({...}).from(table).where(...)
+ */
+function createMockDatabase(): Database {
+  const mockQueryBuilder = createMockQueryBuilder();
+
+  // Return a proxy that returns the mock query builder for any method access
   return new Proxy({} as Database, {
     get(_target, prop) {
-      // Return a function that returns empty results for any query method
       if (typeof prop === "string") {
-        return async () => mockQueryResult;
+        // Return a function that returns the mock query builder
+        // This handles db.select(...), db.insert(...), db.update(...), db.delete(...), etc.
+        return () => mockQueryBuilder;
       }
       return undefined;
     },
