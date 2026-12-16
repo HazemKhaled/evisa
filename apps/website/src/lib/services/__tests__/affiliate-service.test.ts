@@ -15,6 +15,8 @@ describe("generateAffiliateUrl", () => {
     delete process.env.NEXT_PUBLIC_IVISA_AFFILIATE_ID;
     delete process.env.NEXT_PUBLIC_VEEZAPORTAL_AFFILIATE_ID;
     delete process.env.NEXT_PUBLIC_AIRALO_AFFILIATE_ID;
+    delete process.env.NEXT_PUBLIC_SAFETYWING_AFFILIATE_ID;
+    delete process.env.NEXT_PUBLIC_WELCOMEPICKUPS_AFFILIATE_ID;
   });
 
   afterAll(() => {
@@ -156,6 +158,85 @@ describe("generateAffiliateUrl", () => {
       partnerSlug: "airalo",
       destinationCode: "AE",
       locale: "en",
+    });
+
+    expect(url).not.toContain("affiliate_id=");
+  });
+
+  it("should default to the partner apply path", () => {
+    const url = generateAffiliateUrl(defaultArgs);
+
+    expect(url).toContain("https://www.ivisa.com/apply?");
+  });
+
+  it("should use a custom landing path when provided", () => {
+    const url = generateAffiliateUrl({
+      ...defaultArgs,
+      path: "nomad-insurance",
+    });
+
+    expect(url).toContain("https://www.ivisa.com/nomad-insurance?");
+    expect(url).not.toContain("/apply");
+  });
+
+  it("should link the partner homepage when the path is empty", () => {
+    const url = generateAffiliateUrl({
+      ...defaultArgs,
+      path: "",
+    });
+
+    expect(url).toContain("https://www.ivisa.com?");
+    expect(url).not.toContain("https://www.ivisa.com/");
+  });
+
+  it("should trim surrounding slashes from a custom path", () => {
+    const url = generateAffiliateUrl({
+      ...defaultArgs,
+      path: "/en/travel-insurance/",
+    });
+
+    expect(url).toContain("https://www.ivisa.com/en/travel-insurance?");
+  });
+
+  it("should resolve registered sidebar partners to their canonical hosts", () => {
+    const safetywing = generateAffiliateUrl({
+      partnerSlug: "safetywing",
+      destinationCode: "AE",
+      locale: "en",
+      path: "",
+    });
+    const welcomepickups = generateAffiliateUrl({
+      partnerSlug: "welcomepickups",
+      destinationCode: "AE",
+      locale: "en",
+      path: "",
+    });
+
+    expect(safetywing).toContain("https://www.safetywing.com?");
+    expect(welcomepickups).toContain("https://www.welcomepickups.com?");
+  });
+
+  it("should append affiliate_id for sidebar partners when their env var is set", () => {
+    process.env.NEXT_PUBLIC_SAFETYWING_AFFILIATE_ID = "sw-123";
+
+    const url = generateAffiliateUrl({
+      partnerSlug: "safetywing",
+      destinationCode: "AE",
+      locale: "en",
+      path: "",
+    });
+
+    expect(url).toContain("affiliate_id=sw-123");
+  });
+
+  it("should not leak a safetywing id to another partner", () => {
+    process.env.NEXT_PUBLIC_SAFETYWING_AFFILIATE_ID = "sw-123";
+
+    const url = generateAffiliateUrl({
+      partnerSlug: "welcomepickups",
+      destinationCode: "AE",
+      locale: "en",
+      path: "",
     });
 
     expect(url).not.toContain("affiliate_id=");

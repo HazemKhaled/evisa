@@ -1,0 +1,15 @@
+{
+  "title": "Trip Essentials",
+  "esim": {
+    "label": "Travel eSIM",
+    "description": "Stay connected abroad — skip roaming fees"
+  },
+  "insurance": {
+    "label": "Travel Insurance",
+    "description": "Get covered before you fly"
+  },
+  "transfer": {
+    "label": "Airport Transfer",
+    "description": "Pre-book your ride from the airport"
+  }
+}

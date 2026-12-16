@@ -1,0 +1,15 @@
+{
+  "title": "Essentiels du voyage",
+  "esim": {
+    "label": "eSIM de voyage",
+    "description": "Restez connecté à l'étranger — évitez les frais d'itinérance"
+  },
+  "insurance": {
+    "label": "Assurance voyage",
+    "description": "Partez couvert avant de voyager"
+  },
+  "transfer": {
+    "label": "Transfert aéroport",
+    "description": "Réservez votre trajet depuis l'aéroport"
+  }
+}

@@ -1,4 +1,5 @@
-export type AffiliateCtaLocation = "destination_card" | "visa_detail";
+export type AffiliateCtaLocation =
+  "destination_card" | "visa_detail" | "trip_essentials_sidebar";
 
 export interface AffiliateClickPayload {
   event: "affiliate_click";

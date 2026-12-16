@@ -191,6 +191,5 @@
       "costVisaFreeAnswer": "Entry to {{destination}} is visa-free for {{passport}} citizens for short-term visits.",
       "costRangeAnswer": "Visa fees for {{destination}} range from {{feeSummary}} depending on the visa type and processing speed."
     }
-
   }
 }

@@ -2,6 +2,8 @@ const PARTNER_BASE_URLS: Record<string, string> = {
   iVisa: "https://www.ivisa.com",
   veezaportal: "https://veezaportal.com",
   airalo: "https://airalo.com",
+  safetywing: "https://www.safetywing.com",
+  welcomepickups: "https://www.welcomepickups.com",
 };
 
 function getPartnerAffiliateId(partnerSlug: string): string | undefined {
@@ -17,6 +19,12 @@ function getPartnerAffiliateId(partnerSlug: string): string | undefined {
     case "airalo":
       value = process.env.NEXT_PUBLIC_AIRALO_AFFILIATE_ID;
       break;
+    case "safetywing":
+      value = process.env.NEXT_PUBLIC_SAFETYWING_AFFILIATE_ID;
+      break;
+    case "welcomepickups":
+      value = process.env.NEXT_PUBLIC_WELCOMEPICKUPS_AFFILIATE_ID;
+      break;
     default:
       return undefined;
   }
@@ -29,6 +37,9 @@ function getPartnerAffiliateId(partnerSlug: string): string | undefined {
  * Generate an affiliate routing URL for a specific visa type with UTM tracking.
  * Pure helper — safe for client and server. Affiliate IDs are included only when
  * the matching NEXT_PUBLIC_* env var is set.
+ *
+ * `path` selects the landing path on the partner site; it defaults to "apply"
+ * for visa application funnels and may be set to "" for partner homepages.
  */
 export function generateAffiliateUrl({
   partnerSlug,
@@ -37,6 +48,7 @@ export function generateAffiliateUrl({
   visaType,
   content,
   locale,
+  path = "apply",
 }: {
   partnerSlug: string;
   destinationCode: string;
@@ -44,6 +56,8 @@ export function generateAffiliateUrl({
   visaType?: string;
   content?: string;
   locale: string;
+  /** Landing path on the partner site, without leading/trailing slashes. */
+  path?: string;
 }): string {
   const utmParams = new URLSearchParams({
     utm_source: "gettravelvisa.com",
@@ -74,5 +88,9 @@ export function generateAffiliateUrl({
   const baseUrl =
     PARTNER_BASE_URLS[partnerSlug] || `https://${partnerSlug}.com`;
 
-  return `${baseUrl}/apply?${utmParams.toString()}`;
+  const trimmedPath = path.replace(/^\/+|\/+$/g, "");
+
+  return trimmedPath
+    ? `${baseUrl}/${trimmedPath}?${utmParams.toString()}`
+    : `${baseUrl}?${utmParams.toString()}`;
 }

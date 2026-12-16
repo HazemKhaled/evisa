@@ -1,0 +1,15 @@
+{
+  "title": "Essenziali di viaggio",
+  "esim": {
+    "label": "eSIM di viaggio",
+    "description": "Resta connesso all'estero — evita i costi di roaming"
+  },
+  "insurance": {
+    "label": "Assicurazione di viaggio",
+    "description": "Viaggia coperto prima di partire"
+  },
+  "transfer": {
+    "label": "Transfer dall'aeroporto",
+    "description": "Prenota il tuo trasferimento dall'aeroporto"
+  }
+}

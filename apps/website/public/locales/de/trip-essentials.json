@@ -1,0 +1,15 @@
+{
+  "title": "Reise-Essentials",
+  "esim": {
+    "label": "Reise-eSIM",
+    "description": "Im Ausland verbunden — Roaming-Gebühren vermeiden"
+  },
+  "insurance": {
+    "label": "Reiseversicherung",
+    "description": "Vor dem Abflug absichern"
+  },
+  "transfer": {
+    "label": "Flughafentransfer",
+    "description": "Fahrt vom Flughafen im Voraus buchen"
+  }
+}
