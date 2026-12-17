@@ -137,6 +137,84 @@ describe("destination code validation", () => {
   });
 });
 
+describe("country code case normalization", () => {
+  it.each([
+    // Destination code lowercase -> uppercase
+    ["/ar/d/ad", "/ar/d/AD"],
+    ["/en/d/ad", "/en/d/AD"],
+    // Passport code lowercase -> uppercase
+    ["/ar/d/nl/p/us", "/ar/d/NL/p/US"],
+    ["/ar/d/nl/p/US", "/ar/d/NL/p/US"],
+    ["/ar/d/Nl/p/uS", "/ar/d/NL/p/US"],
+    // Mixed case destination + passport
+    ["/en/d/fr/p/us", "/en/d/FR/p/US"],
+    ["/es/d/de/p/ca", "/es/d/DE/p/CA"],
+    // Without locale prefix (should still work, locale will be added by locale middleware)
+    ["/d/ad", "/d/AD"],
+    ["/d/nl/p/us", "/d/NL/p/US"],
+  ])("301-redirects %s → %s", (from, to) => {
+    const response = middleware(request(from));
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      `https://gettravelvisa.com${to}`
+    );
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+  });
+
+  it("preserves query strings through the redirect", () => {
+    const response = middleware(request("/en/d/ad?foo=bar&baz=qux"));
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d/AD?foo=bar&baz=qux"
+    );
+  });
+
+  it("preserves query strings through passport redirect", () => {
+    const response = middleware(request("/en/d/nl/p/us?source=search"));
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d/NL/p/US?source=search"
+    );
+  });
+
+  it("does not redirect already-canonical uppercase destination", () => {
+    const response = middleware(request("/en/d/AD"));
+    expect(response.status).not.toBe(301);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("does not redirect already-canonical uppercase passport", () => {
+    const response = middleware(request("/en/d/NL/p/US"));
+    expect(response.status).not.toBe(301);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("does not create redirect loops on canonical paths", () => {
+    const first = middleware(request("/en/d/AD"));
+    expect(first.headers.get("location")).toBeNull();
+    const second = middleware(request("/en/d/NL/p/US"));
+    expect(second.headers.get("location")).toBeNull();
+  });
+
+  it("invalid (non-2-letter) destination codes still return 404", () => {
+    const response = middleware(request("/en/d/abc"));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("invalid (non-2-letter) passport codes still return 404", () => {
+    const response = middleware(request("/en/d/US/p/abc"));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("ZZ destination still returns 404 (not redirected)", () => {
+    const response = middleware(request("/en/d/zz"));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+});
+
 describe("root static files vs locale catch-all", () => {
   it.each([
     "/sitemap-index.xml",

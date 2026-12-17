@@ -20,6 +20,62 @@ function permanentRedirect(url: URL): NextResponse {
   return response;
 }
 
+/**
+ * Normalizes ISO 3166-1 alpha-2 country codes in URL paths to uppercase.
+ * Matches route segments that hold country codes (destination, passport, etc.)
+ * and redirects non-canonical case to the uppercase canonical URL.
+ * Returns a 301 redirect response if normalization is needed, null otherwise.
+ */
+function normalizeCountryCodes(
+  pathname: string,
+  url: URL
+): NextResponse | null {
+  // Patterns for route segments that contain ISO country codes:
+  // - /d/{code} or /{locale}/d/{code} - destination
+  // - /d/{dest}/p/{passport} or /{locale}/d/{dest}/p/{passport} - passport
+  // We match any 2-letter segment in these positions and normalize to uppercase.
+  const patterns = [
+    // /d/{code} or /{locale}/d/{code} - destination code
+    /^(\/[a-z]{2})?\/d\/([a-zA-Z]{2})(?:\/|$)/,
+    // /d/{dest}/p/{passport} or /{locale}/d/{dest}/p/{passport} - passport code
+    /^(\/[a-z]{2})?\/d\/[A-Z]{2}\/p\/([a-zA-Z]{2})(?:\/|$)/,
+  ];
+
+  let newPathname = pathname;
+  let hasChanges = false;
+
+  for (const pattern of patterns) {
+    const match = newPathname.match(pattern);
+    if (match) {
+      const fullMatch = match[0];
+      // For destination pattern: group 1 is locale (optional), group 2 is code
+      // For passport pattern: group 1 is locale (optional), group 2 is passport
+      const codeGroup = match[2];
+      if (codeGroup && codeGroup !== codeGroup.toUpperCase()) {
+        const upperCode = codeGroup.toUpperCase();
+        // Skip normalization if the result would be ZZ (explicitly invalid per ISO 3166)
+        if (upperCode === "ZZ") {
+          continue;
+        }
+        // Replace only the specific code segment in the matched portion
+        const replaced = fullMatch.replace(codeGroup, upperCode);
+        newPathname = newPathname.replace(fullMatch, replaced);
+        hasChanges = true;
+      }
+    }
+  }
+
+  if (hasChanges && newPathname !== pathname) {
+    const redirectUrl = new URL(url.href);
+    redirectUrl.pathname = newPathname;
+    const response = NextResponse.redirect(redirectUrl, 301);
+    response.headers.set("Cache-Control", "public, max-age=86400");
+    return response;
+  }
+
+  return null;
+}
+
 function resolveRequestLocale(request: NextRequest): string {
   const localeCookie = request.cookies.get(cookieName)?.value;
   if (localeCookie && languages.includes(localeCookie)) {
@@ -114,6 +170,14 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
+  // Normalize country codes in URL paths to uppercase (ISO 3166-1 alpha-2).
+  // Must run before the ISO2 404 gate so lowercase codes get redirected
+  // instead of returning 404.
+  const countryNormalization = normalizeCountryCodes(pathname, request.nextUrl);
+  if (countryNormalization) {
+    return countryNormalization;
+  }
+
   // Legacy destination / article paths → permanent redirect to ISO2 or blog.
   // Runs before the ISO2 404 gate and locale prefixing so one hop is enough.
   const requestLocale = resolveRequestLocale(request);
@@ -178,6 +242,24 @@ export function middleware(request: NextRequest) {
       (!/^[A-Z]{2}$/.test(destinationCode) || destinationCode === "ZZ")
     ) {
       // ZZ is ISO user-assigned / "Unknown Region" — never a real destination row.
+      return new NextResponse("Not Found", {
+        status: 404,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+  }
+
+  // Passport codes must be ISO 3166-1 alpha-2. Reject early with a real
+  // HTTP 404 for invalid passport codes in /d/{dest}/p/{passport} paths.
+  const passportMatch = pathname.match(
+    /^\/([a-z]{2})\/d\/[A-Z]{2}\/p\/([^/]+)(?:\/.*)?$/
+  );
+  if (passportMatch) {
+    const [, locale, passportCode] = passportMatch;
+    if (
+      languages.includes(locale) &&
+      (!/^[A-Z]{2}$/.test(passportCode) || passportCode === "ZZ")
+    ) {
       return new NextResponse("Not Found", {
         status: 404,
         headers: { "content-type": "text/plain; charset=utf-8" },
