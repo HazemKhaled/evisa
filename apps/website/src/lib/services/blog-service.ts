@@ -683,58 +683,65 @@ export async function getRelatedBlogPosts(
 
 /**
  * Get a single blog post by slug
- * Cached for 30 days (2592000 seconds) with ISR revalidation tag
+ *
+ * NOTE: This function does NOT cache null results. When a slug doesn't exist,
+ * it returns null immediately without caching, ensuring 404 responses are
+ * not cached for long periods. This allows newly published posts with new
+ * slugs to appear immediately without waiting for cache expiration.
+ *
+ * For found posts: cached for 30 days (2592000 seconds) with ISR revalidation tag.
  */
 export async function getBlogPostBySlug(
   slug: string,
   locale: string
 ): Promise<BlogPostData | null> {
-  const cachedFn = unstable_cache(
-    async (): Promise<BlogPostData | null> => {
-      try {
-        const db = getDb();
-        const results = await db
-          .select({
-            post: blogPosts,
-            i18n: blogPostsI18n,
-          })
-          .from(blogPosts)
-          .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
-          .where(
-            and(
-              eq(blogPosts.slug, slug),
-              eq(blogPostsI18n.locale, locale),
-              eq(blogPosts.isPublished, true),
-              isNull(blogPosts.deletedAt)
-            )
-          )
-          .limit(1);
+  try {
+    const db = getDb();
+    const results = await db
+      .select({
+        post: blogPosts,
+        i18n: blogPostsI18n,
+      })
+      .from(blogPosts)
+      .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
+      .where(
+        and(
+          eq(blogPosts.slug, slug),
+          eq(blogPostsI18n.locale, locale),
+          eq(blogPosts.isPublished, true),
+          isNull(blogPosts.deletedAt)
+        )
+      )
+      .limit(1);
 
-        if (results.length === 0) {
-          return null;
-        }
+    if (results.length === 0) {
+      // Don't cache null results - this prevents 404 poisoning
+      return null;
+    }
 
-        const result = results[0];
+    const result = results[0];
 
-        // Get tags for the post
-        const postTags = await getDb()
-          .select({ tagSlug: blogTags.slug })
-          .from(blogPostTags)
-          .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
-          .where(eq(blogPostTags.postId, result.post.id));
+    // Get tags for the post
+    const postTags = await getDb()
+      .select({ tagSlug: blogTags.slug })
+      .from(blogPostTags)
+      .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+      .where(eq(blogPostTags.postId, result.post.id));
 
-        const tags = postTags.map((tag: { tagSlug: string }) => tag.tagSlug);
-        return convertDbToBlogPostData(result.post, result.i18n, tags);
-      } catch (error) {
-        console.error("Error fetching blog post by slug:", error);
-        throw error;
-      }
-    },
-    ["blog-post-by-slug", slug, locale],
-    { tags: ["blog", `blog-${locale}`, `blog-${slug}`], revalidate: 2592000 }
-  );
+    const tags = postTags.map((tag: { tagSlug: string }) => tag.tagSlug);
 
-  return cachedFn();
+    // Cache the found result
+    const cachedFn = unstable_cache(
+      async () => convertDbToBlogPostData(result.post, result.i18n, tags),
+      ["blog-post-by-slug", slug, locale],
+      { tags: ["blog", `blog-${locale}`, `blog-${slug}`], revalidate: 2592000 }
+    );
+
+    return cachedFn();
+  } catch (error) {
+    console.error("Error fetching blog post by slug:", error);
+    throw error;
+  }
 }
 
 /**
