@@ -27,6 +27,8 @@ export const MCP_TOOL_NAMES = [
   "get_tag",
   "create_tag",
   "update_tag",
+  "revalidate_paths",
+  "flush_all_caches",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -430,6 +432,28 @@ export const MCP_TOOLS = [
         slug: { type: "string" },
       },
       required: ["id"],
+    },
+  },
+  {
+    name: "revalidate_paths",
+    description:
+      "On-demand revalidation of public site paths. Accepts a post ID to invalidate all related routes (post page, blog index, category pages, destination pages, sitemaps) across all 8 locales via revalidatePath/revalidateTag, or an explicit list of paths. Uses the shared tag cache (D1) and OpenNext ISR tag cache. Note: This invalidates Next page and tag caches only; Cloudflare CDN zone purge requires CACHE_PURGE_ZONE_ID + CACHE_PURGE_API_TOKEN in apps/admin/open-next.config.ts or explicit path purging via the /api/cache/purge MCP endpoint.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        postId: { type: "number" },
+        paths: { type: "array", items: { type: "string" } },
+      },
+      anyOf: [{ required: ["postId"] }, { required: ["paths"] }],
+    },
+  },
+  {
+    name: "flush_all_caches",
+    description:
+      "One-time full cache flush: revalidates all published blog posts across all 8 locales, blog index pages, tag pages, destination blog pages, and sitemaps. Use after deployment to ensure fresh content. Does not delete content.",
+    inputSchema: {
+      type: "object",
+      properties: {},
     },
   },
 ] as const;

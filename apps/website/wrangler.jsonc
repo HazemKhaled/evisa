@@ -105,6 +105,7 @@
     "NEXT_PUBLIC_GTM_ID": "GTM-5MVFP6KB",
     "NEXT_PUBLIC_ADSENSE_CLIENT": "ca-pub-0775499495751821",
     "CACHE_PURGE_SECRET": "dev-secret-change-in-production",
+    "OPEN_NEXT_BUILD_ID": "gtv-opennext-cache"
   },
   "images": {
     "binding": "IMAGES",
@@ -124,6 +125,7 @@
       "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",
       "NEXT_PUBLIC_GTM_ID": "GTM-5MVFP6KB",
       "NEXT_PUBLIC_ADSENSE_CLIENT": "ca-pub-0775499495751821",
+      "OPEN_NEXT_BUILD_ID": "gtv-opennext-cache"
     },
     "d1_databases": [
       {

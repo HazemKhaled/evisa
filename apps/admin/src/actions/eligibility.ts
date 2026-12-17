@@ -21,6 +21,7 @@ import { revalidatePath } from "next/cache";
 
 import { assertAdminAuth } from "@/lib/auth";
 import { type ActionResult, handleActionError } from "@/lib/errors";
+import { invalidatePublicVisaTypes } from "@/lib/public-site-cache";
 
 interface EligibilityI18nData {
   locale: string;
@@ -177,6 +178,11 @@ export async function createEligibility(
     }
 
     revalidatePath("/eligibility");
+    try {
+      invalidatePublicVisaTypes();
+    } catch (error) {
+      console.error("Failed to invalidate public visa types:", error);
+    }
     return { success: true };
   } catch (error) {
     return handleActionError(error, "Failed to create eligibility rule");
@@ -208,6 +214,11 @@ export async function bulkCreateEligibility(
     await db.insert(visaEligibility).values(records);
 
     revalidatePath("/eligibility");
+    try {
+      invalidatePublicVisaTypes();
+    } catch (error) {
+      console.error("Failed to invalidate public visa types:", error);
+    }
     return { success: true, created: records.length };
   } catch (error) {
     const result = handleActionError(
@@ -258,6 +269,11 @@ export async function updateEligibility(
     }
 
     revalidatePath("/eligibility");
+    try {
+      invalidatePublicVisaTypes();
+    } catch (error) {
+      console.error("Failed to invalidate public visa types:", error);
+    }
     return { success: true };
   } catch (error) {
     return handleActionError(error, "Failed to update eligibility rule");
@@ -282,6 +298,11 @@ export async function deleteEligibility(id: number): Promise<ActionResult> {
       .where(eq(visaEligibility.id, id));
 
     revalidatePath("/eligibility");
+    try {
+      invalidatePublicVisaTypes();
+    } catch (error) {
+      console.error("Failed to invalidate public visa types:", error);
+    }
     return { success: true };
   } catch (error) {
     return handleActionError(error, "Failed to delete eligibility rule");
@@ -308,6 +329,11 @@ export async function bulkDeleteEligibility(
       .where(inArray(visaEligibility.id, ids));
 
     revalidatePath("/eligibility");
+    try {
+      invalidatePublicVisaTypes();
+    } catch (error) {
+      console.error("Failed to invalidate public visa types:", error);
+    }
     return { success: true };
   } catch (error) {
     return handleActionError(error, "Failed to delete eligibility records");
