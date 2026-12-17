@@ -15,17 +15,21 @@ let dbInstance: Database | null = null;
 /**
  * Detects if we're running in a build/CI environment where a real database
  * connection is not available or should not be used.
+ *
+ * Only fall back to mock when DATABASE_URL is absent or explicitly a CI-mock URL.
+ * A real production/preview DB URL must always be honored, even during build phase.
  */
 function isBuildEnvironment(): boolean {
   // Check for CI environment
   if (process.env.CI === "true") return true;
   // Check for GitHub Actions
   if (process.env.GITHUB_ACTIONS === "true") return true;
-  // Check for Next.js build phase
-  if (process.env.NEXT_PHASE === "phase-production-build") return true;
-  // Check for fake/test database URL patterns
+  // Only fall back to mock if DATABASE_URL is absent or explicitly mocked
   const dbUrl = process.env.DATABASE_URL || "";
-  if (dbUrl.includes("fake") || dbUrl.includes("localhost")) return true;
+  // Mock only when no real DB URL is configured, or when explicitly using fake/localhost for CI
+  if (dbUrl === "" || dbUrl.includes("fake://") || dbUrl.includes("localhost"))
+    return true;
+  // Never mock when a real production/preview DB URL is set, even during build phase
   return false;
 }
 
