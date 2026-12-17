@@ -1,5 +1,5 @@
 import {
-  createNeonSyncStore,
+  createD1SyncStore,
   diffEligibilityRows,
   type ExistingEligibilityRecord,
   mapRequirement,
@@ -462,11 +462,11 @@ describe("sync-passport-index", () => {
       );
     });
 
-    it("throws when createNeonSyncStore is called without DATABASE_URL", async () => {
+    it("throws when createD1SyncStore is called without DATABASE_URL", async () => {
       const originalEnv = process.env.DATABASE_URL;
       process.env.DATABASE_URL = "";
       try {
-        await expect(createNeonSyncStore("")).rejects.toThrow(
+        await expect(createD1SyncStore("")).rejects.toThrow(
           /DATABASE_URL is not set/
         );
       } finally {
@@ -476,11 +476,11 @@ describe("sync-passport-index", () => {
       }
     });
 
-    it("throws when createNeonSyncStore is called with omitted URL and no DATABASE_URL", async () => {
+    it("throws when createD1SyncStore is called with omitted URL and no DATABASE_URL", async () => {
       const originalEnv = process.env.DATABASE_URL;
       Reflect.deleteProperty(process.env, "DATABASE_URL");
       try {
-        await expect(createNeonSyncStore()).rejects.toThrow(
+        await expect(createD1SyncStore()).rejects.toThrow(
           /DATABASE_URL is not set/
         );
       } finally {

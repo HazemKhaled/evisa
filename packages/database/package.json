@@ -18,8 +18,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@neondatabase/serverless": "1.2.2",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "@cloudflare/workers-types": "latest"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

@@ -67,6 +67,14 @@
       "binding": "NEXT_TAG_CACHE_D1",
       "database_id": "ee88ce2e-ccd0-4322-ad0d-5aad6446693f",
       "database_name": "gtv-opennext-cache",
+  // D1 Production Database
+  {
+    "binding": "DB",
+    "database_id": "212c10dd-e3db-4fca-85c5-97b9cdc8f1ec",
+    "database_name": "gtv",
+  },
+
+
     },
   ],
   "vars": {
@@ -95,8 +103,8 @@
     "d1_databases": [
       {
         "binding": "NEXT_TAG_CACHE_D1",
-        "database_name": "gtv-opennext-cache-preview",
-        "database_id": "27f97493-ed99-4b66-8cb8-22d7ba72098b",
+        "database_name": "gtv-app-preview",
+        "database_id": "82cbd402-8c92-4b26-a824-b8b472deaef4",
       },
     ],
     "r2_buckets": [

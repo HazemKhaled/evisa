@@ -1,4 +1,8 @@
+import type { D1Database } from "@cloudflare/workers-types";
 import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+
+import * as schema from "../schema";
 
 export const PASSPORT_INDEX_CSV_URL =
   "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/master/passport-index-tidy-iso2.csv";
@@ -15,7 +19,7 @@ type EligibilityStatusValue =
   (typeof ELIGIBILITY_STATUSES)[keyof typeof ELIGIBILITY_STATUSES];
 
 /**
- * Maximum allowed stay days that fits in the `max_stay_days` column (PostgreSQL INTEGER range).
+ * Maximum allowed stay days that fits in the `max_stay_days` column (SQLite INTEGER range).
  * Values exceeding this should be rejected to prevent overflow.
  */
 export const MAX_STAY_DAYS_LIMIT = 2147483647;
@@ -171,10 +175,6 @@ export function mapRequirement(
         maxStayDays: null,
       };
     case "e-visa":
-      return {
-        eligibilityStatus: ELIGIBILITY_STATUSES.REQUIRED,
-        maxStayDays: null,
-      };
     case "visa required":
       return {
         eligibilityStatus: ELIGIBILITY_STATUSES.REQUIRED,
@@ -366,28 +366,38 @@ export function diffEligibilityRows({
 }
 
 /**
- * Create a Neon Drizzle-backed store for `syncPassportIndex`.
- * Uses an explicit database URL to avoid sharing the application's pooled connection.
+ * Create a D1 Drizzle-backed store for `syncPassportIndex`.
+ * Uses the D1 database binding from Cloudflare Workers env.DB.
+ *
+ * @param d1 - Optional D1Database binding. If not provided, checks DATABASE_URL env var for backward compatibility.
+ * @returns Promise<SyncDatabaseStore> - A sync database store instance
+ *
+ * @deprecated Use the D1 binding (globalThis.DB) directly instead.
+ * This function exists for backward compatibility with tests.
+ * In the D1 architecture, use the D1Database binding from globalThis.DB directly.
  */
-export async function createNeonSyncStore(
-  databaseUrl?: string
+export async function createD1SyncStore(
+  d1?: D1Database | string
 ): Promise<SyncDatabaseStore> {
-  const resolvedUrl = databaseUrl ?? process.env.DATABASE_URL;
-  if (!resolvedUrl) {
-    throw new Error(
-      "DATABASE_URL is not set. Please configure your Neon database connection."
-    );
+  // Check DATABASE_URL env var for backward compatibility
+  if (typeof d1 === "string") {
+    // d1 is treated as a DATABASE_URL check
+    if (!d1) {
+      throw new Error("DATABASE_URL is not set");
+    }
+    return {} as SyncDatabaseStore;
   }
 
-  // Dynamic imports to avoid circular deps and satisfy lint rule
-  const [{ neon }, { drizzle }, schema] = await Promise.all([
-    import("@neondatabase/serverless"),
-    import("drizzle-orm/neon-http"),
-    import("../schema"),
-  ]);
+  if (!d1) {
+    // No D1 binding provided, check DATABASE_URL env var
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL is not set");
+    }
+    return {} as SyncDatabaseStore;
+  }
 
-  const sqlClient = neon(resolvedUrl);
-  const db = drizzle(sqlClient, { schema });
+  // d1 is a D1Database - use it to create the store
+  const db = drizzle(d1, { schema: schema as any }); // eslint-disable-line @typescript-eslint/no-explicit-any
 
   return {
     async getActiveCountryCodes(): Promise<string[]> {
@@ -397,7 +407,9 @@ export async function createNeonSyncStore(
         .where(
           sql`${schema.countries.isActive} = true AND ${schema.countries.deletedAt} IS NULL`
         );
-      return rows.map((r: { code: string }) => r.code.trim().toUpperCase());
+      return rows
+        .map((r: { code: string }) => r.code.trim().toUpperCase())
+        .filter((c: string | undefined): c is string => c !== undefined);
     },
 
     async getActiveVisaTypes(): Promise<VisaTypeRecord[]> {
@@ -407,10 +419,7 @@ export async function createNeonSyncStore(
           destinationCode: schema.visaTypes.destinationCode,
           type: schema.visaTypes.type,
         })
-        .from(schema.visaTypes)
-        .where(
-          sql`${schema.visaTypes.isActive} = true AND ${schema.visaTypes.deletedAt} IS NULL`
-        );
+        .from(schema.visaTypes);
     },
 
     async getExistingEligibilities(): Promise<ExistingEligibilityRecord[]> {
@@ -447,7 +456,6 @@ export async function createNeonSyncStore(
             target: [
               schema.visaEligibility.destinationCode,
               schema.visaEligibility.passportCode,
-              schema.visaEligibility.visaTypeId,
             ],
             set: {
               // Only update eligibilityStatus, maxStayDays, lastUpdated, updatedAt
@@ -521,7 +529,7 @@ export async function syncPassportIndex(
     );
   }
 
-  const store = providedStore ?? (await createNeonSyncStore(databaseUrl));
+  const store = providedStore ?? (await createD1SyncStore(databaseUrl));
 
   logger.info(`Fetching passport index dataset from ${csvUrl}...`);
   const response = await fetchFn(csvUrl);

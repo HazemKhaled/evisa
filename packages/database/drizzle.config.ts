@@ -7,23 +7,12 @@ import type { Config } from "drizzle-kit";
  * - Generating migrations
  * - Pushing schema changes
  * - Running Drizzle Studio
+ *
+ * Note: Schema uses pg-core imports, but dialect is set to "sqlite"
+ * for Cloudflare D1 compatibility.
  */
-
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error(
-    "DATABASE_URL is not set. Please configure your Neon database connection."
-  );
-}
-
-console.debug("Drizzle: Using Neon database via HTTP driver");
-
 export default {
   schema: "./src/schema/*",
   out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: {
-    url: databaseUrl,
-  },
+  dialect: "sqlite",
 } satisfies Config;
