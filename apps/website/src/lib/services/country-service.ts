@@ -772,7 +772,11 @@ export async function getDestinationsListWithMetadataPaginated(
 
 /**
  * Get unique continents for destinations filter (lightweight query)
+ * Optimized: Uses EXISTS subqueries instead of LEFT JOINs to avoid join multiplication
  * Cached for 24 hours (86400 seconds) with ISR revalidation tag
+ *
+ * HAZ-231: This query was optimized from reading ~60K rows per execution to ~few hundred rows
+ * by replacing LEFT JOIN with EXISTS subqueries that can use partial covering indexes.
  *
  * @param locale - Language locale (not used but kept for consistency)
  * @returns Promise<string[]> - Array of unique continent names
@@ -782,29 +786,12 @@ export const getDestinationContinents = unstable_cache(
     try {
       const db = getDb();
 
+      // HAZ-231: Use EXISTS instead of LEFT JOIN to avoid join multiplication
+      // The partial index idx_visa_eligibility_dest_status_active supports
+      // the EXISTS subquery for visa-free/on-arrival checks
       const results = await db
         .selectDistinct({ continent: countries.continent })
         .from(countries)
-        .leftJoin(
-          visaTypes,
-          and(
-            eq(visaTypes.destinationCode, countries.code),
-            eq(visaTypes.isActive, true),
-            isNull(visaTypes.deletedAt)
-          )
-        )
-        .leftJoin(
-          visaEligibility,
-          and(
-            eq(visaEligibility.destinationCode, countries.code),
-            inArray(visaEligibility.eligibilityStatus, [
-              "visa_free",
-              "on_arrival",
-            ]),
-            eq(visaEligibility.isActive, true),
-            isNull(visaEligibility.deletedAt)
-          )
-        )
         .where(
           and(
             eq(countries.isActive, true),
@@ -812,8 +799,34 @@ export const getDestinationContinents = unstable_cache(
             isNotNull(countries.continent),
             // Only include countries that have either visa types OR visa-free options
             or(
-              isNotNull(visaTypes.id), // Has visa types
-              isNotNull(visaEligibility.id) // Has visa-free/on-arrival options
+              exists(
+                db
+                  .select({ one: sql`1` })
+                  .from(visaTypes)
+                  .where(
+                    and(
+                      eq(visaTypes.destinationCode, countries.code),
+                      eq(visaTypes.isActive, true),
+                      isNull(visaTypes.deletedAt)
+                    )
+                  )
+              ),
+              exists(
+                db
+                  .select({ one: sql`1` })
+                  .from(visaEligibility)
+                  .where(
+                    and(
+                      eq(visaEligibility.destinationCode, countries.code),
+                      inArray(visaEligibility.eligibilityStatus, [
+                        "visa_free",
+                        "on_arrival",
+                      ]),
+                      eq(visaEligibility.isActive, true),
+                      isNull(visaEligibility.deletedAt)
+                    )
+                  )
+              )
             )
           )
         )
@@ -1091,6 +1104,8 @@ export async function getCountriesByCodes(
  * Unlike getDestinationsListWithMetadata, this function has no result cap so it
  * always returns all qualifying destinations, regardless of how many there are.
  *
+ * HAZ-231: Optimized from LEFT JOIN to EXISTS subqueries to avoid join multiplication.
+ *
  * Cached for 24 hours with ISR revalidation.
  *
  * @returns Promise<string[]> - Array of destination country codes
@@ -1101,34 +1116,45 @@ export async function getDestinationsForSitemap(): Promise<string[]> {
       try {
         const db = getDb();
 
+        // HAZ-231: Use EXISTS instead of LEFT JOIN to avoid join multiplication
         const results = await db
           .selectDistinct({ code: countries.code })
           .from(countries)
-          .leftJoin(
-            visaTypes,
-            and(
-              eq(visaTypes.destinationCode, countries.code),
-              eq(visaTypes.isActive, true),
-              isNull(visaTypes.deletedAt)
-            )
-          )
-          .leftJoin(
-            visaEligibility,
-            and(
-              eq(visaEligibility.destinationCode, countries.code),
-              inArray(visaEligibility.eligibilityStatus, [
-                "visa_free",
-                "on_arrival",
-              ]),
-              eq(visaEligibility.isActive, true),
-              isNull(visaEligibility.deletedAt)
-            )
-          )
           .where(
             and(
               eq(countries.isActive, true),
               isNull(countries.deletedAt),
-              or(isNotNull(visaTypes.id), isNotNull(visaEligibility.id))
+              // Only include countries that have either visa types OR visa-free options
+              or(
+                exists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(visaTypes)
+                    .where(
+                      and(
+                        eq(visaTypes.destinationCode, countries.code),
+                        eq(visaTypes.isActive, true),
+                        isNull(visaTypes.deletedAt)
+                      )
+                    )
+                ),
+                exists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(visaEligibility)
+                    .where(
+                      and(
+                        eq(visaEligibility.destinationCode, countries.code),
+                        inArray(visaEligibility.eligibilityStatus, [
+                          "visa_free",
+                          "on_arrival",
+                        ]),
+                        eq(visaEligibility.isActive, true),
+                        isNull(visaEligibility.deletedAt)
+                      )
+                    )
+                )
+              )
             )
           );
 

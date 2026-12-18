@@ -6,6 +6,7 @@ import {
   countriesI18n,
   desc,
   eq,
+  exists,
   getDb,
   isNull,
   sql,
@@ -390,55 +391,122 @@ export async function getVisaRequirements(
 
         const destination = destinationResult[0];
 
-        const [visaTypesForDestination, eligibilityResults] = await Promise.all(
-          [
-            getVisaTypesByDestination(destinationCode, locale),
-            db
-              .select({
-                eligibilityStatus: visaEligibility.eligibilityStatus,
-                passportCode: countries.code,
-              })
-              .from(visaEligibility)
-              .innerJoin(
-                countries,
-                eq(visaEligibility.passportCode, countries.code)
-              )
-              .where(
-                and(
-                  eq(visaEligibility.destinationCode, destination.code),
-                  eq(visaEligibility.isActive, true),
-                  isNull(visaEligibility.deletedAt),
-                  eq(countries.isActive, true),
-                  isNull(countries.deletedAt)
+        // HAZ-231: Split eligibility query into separate queries per status
+        // to leverage partial index idx_visa_eligibility_dest_status_active for visa_free/on_arrival.
+        // Each query reads far fewer rows than the original JOIN that read ~190 rows per destination.
+        const [
+          visaTypesForDestination,
+          visaFreeRows,
+          visaOnArrivalRows,
+          etaRows,
+          notAllowedRows,
+        ] = await Promise.all([
+          getVisaTypesByDestination(destinationCode, locale),
+          // visa_free - uses partial index
+          db
+            .selectDistinct({ passportCode: visaEligibility.passportCode })
+            .from(visaEligibility)
+            .where(
+              and(
+                eq(visaEligibility.destinationCode, destination.code),
+                eq(visaEligibility.eligibilityStatus, "visa_free"),
+                eq(visaEligibility.isActive, true),
+                isNull(visaEligibility.deletedAt),
+                exists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(countries)
+                    .where(
+                      and(
+                        eq(countries.code, visaEligibility.passportCode),
+                        eq(countries.isActive, true),
+                        isNull(countries.deletedAt)
+                      )
+                    )
                 )
-              ),
-          ]
+              )
+            ),
+          // on_arrival - uses partial index
+          db
+            .selectDistinct({ passportCode: visaEligibility.passportCode })
+            .from(visaEligibility)
+            .where(
+              and(
+                eq(visaEligibility.destinationCode, destination.code),
+                eq(visaEligibility.eligibilityStatus, "on_arrival"),
+                eq(visaEligibility.isActive, true),
+                isNull(visaEligibility.deletedAt),
+                exists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(countries)
+                    .where(
+                      and(
+                        eq(countries.code, visaEligibility.passportCode),
+                        eq(countries.isActive, true),
+                        isNull(countries.deletedAt)
+                      )
+                    )
+                )
+              )
+            ),
+          // eta - not covered by partial index, needs explicit filter
+          db
+            .selectDistinct({ passportCode: visaEligibility.passportCode })
+            .from(visaEligibility)
+            .where(
+              and(
+                eq(visaEligibility.destinationCode, destination.code),
+                eq(visaEligibility.eligibilityStatus, "eta"),
+                eq(visaEligibility.isActive, true),
+                isNull(visaEligibility.deletedAt),
+                exists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(countries)
+                    .where(
+                      and(
+                        eq(countries.code, visaEligibility.passportCode),
+                        eq(countries.isActive, true),
+                        isNull(countries.deletedAt)
+                      )
+                    )
+                )
+              )
+            ),
+          // not_allowed - not covered by partial index
+          db
+            .selectDistinct({ passportCode: visaEligibility.passportCode })
+            .from(visaEligibility)
+            .where(
+              and(
+                eq(visaEligibility.destinationCode, destination.code),
+                eq(visaEligibility.eligibilityStatus, "not_allowed"),
+                eq(visaEligibility.isActive, true),
+                isNull(visaEligibility.deletedAt),
+                exists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(countries)
+                    .where(
+                      and(
+                        eq(countries.code, visaEligibility.passportCode),
+                        eq(countries.isActive, true),
+                        isNull(countries.deletedAt)
+                      )
+                    )
+                )
+              )
+            ),
+        ]);
+
+        // Group countries by eligibility status (already deduplicated by DISTINCT)
+        const visaFreeCountries = visaFreeRows.map(r => r.passportCode);
+        const visaOnArrivalCountries = visaOnArrivalRows.map(
+          r => r.passportCode
         );
-
-        // Group countries by eligibility status
-        const visaFreeCountries = [
-          ...new Set(
-            eligibilityResults
-              .filter(er => er.eligibilityStatus === "visa_free")
-              .map(er => er.passportCode)
-          ),
-        ];
-
-        const visaOnArrivalCountries = [
-          ...new Set(
-            eligibilityResults
-              .filter(er => er.eligibilityStatus === "on_arrival")
-              .map(er => er.passportCode)
-          ),
-        ];
-
-        const etaCountries = eligibilityResults
-          .filter(er => er.eligibilityStatus === "eta")
-          .map(er => er.passportCode);
-
-        const notAllowedCountries = eligibilityResults
-          .filter(er => er.eligibilityStatus === "not_allowed")
-          .map(er => er.passportCode);
+        const etaCountries = etaRows.map(r => r.passportCode);
+        const notAllowedCountries = notAllowedRows.map(r => r.passportCode);
 
         // Calculate processing time and fee ranges. With no visa types,
         // represent the ranges as null (unavailable) instead of the Infinity /
