@@ -1,10 +1,7 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { computeCacheKey } from "@/lib/cache-purge";
-
-interface CloudflareEnv {
-  NEXT_INC_CACHE_R2_BUCKET: R2Bucket;
-}
 
 interface PurgeRequestBody {
   paths?: string[];
@@ -34,8 +31,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get R2 bucket from Cloudflare environment
-    const env = process.env as unknown as CloudflareEnv;
+    // Object bindings only exist on the Cloudflare context — they never show
+    // up in process.env. Use getCloudflareContext() for R2/D1 env bindings.
+    const { env } = getCloudflareContext();
     const r2 = env.NEXT_INC_CACHE_R2_BUCKET;
 
     if (!r2) {
@@ -45,21 +43,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Same build id the incremental cache writes entries under at runtime.
+    const buildId = process.env.OPEN_NEXT_BUILD_ID;
     const results: Record<string, Record<string, boolean>> = {};
 
     for (const path of paths) {
       results[path] = {};
       for (const cacheType of cacheTypes) {
-        const r2Key = computeCacheKey(path, { cacheType });
+        const r2Key = computeCacheKey(path, { cacheType, buildId });
         try {
           await r2.delete(r2Key);
-          results[path][cacheType] = true;
-        } catch (error) {
-          console.error(
-            `Failed to purge ${cacheType} cache for ${path}:`,
-            error
-          );
-          results[path][cacheType] = false;
+          results[path][r2Key] = true;
+        } catch (_error) {
+          console.error(`Failed to purge ${r2Key}:`, _error);
+          results[path][r2Key] = false;
         }
       }
     }
@@ -68,8 +65,7 @@ export async function POST(request: NextRequest) {
       success: true,
       results,
     });
-  } catch (error) {
-    console.error("Cache purge error:", error);
+  } catch {
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
