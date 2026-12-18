@@ -118,7 +118,7 @@ jest.mock("@/components/ui/page-breadcrumb", () => ({
 describe("DestinationPage body", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env.DATABASE_URL = "postgres://test";
+    (globalThis as { DB?: object }).DB = {};
     mockGetTranslation.mockResolvedValue({
       t: (key: string) => key,
     });

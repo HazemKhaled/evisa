@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { Suspense } from "react";
 
 import { getTranslation } from "@/app/i18n";
@@ -59,9 +60,9 @@ export async function DestinationsCatalogPage({
       getDestinationContinents(locale),
     ]);
   } catch (error) {
-    // CI/OpenNext builds may run without DATABASE_URL. Runtime with a DB
-    // configured must still surface failures as 5xx via error.tsx.
-    if (process.env.DATABASE_URL) {
+    // OpenNext builds have no D1 binding. A Worker with DB configured must
+    // still surface failures as 5xx via error.tsx.
+    if (isDatabaseConfigured()) {
       throw error;
     }
     console.error(
@@ -194,9 +195,9 @@ export async function getDestinationsTotalPages(
       Math.ceil(response.destinations.length / DESTINATIONS_PER_PAGE)
     );
   } catch (error) {
-    // softFail / no DATABASE_URL: used by generateStaticParams at build time.
+    // softFail / no D1 binding: used by generateStaticParams at build time.
     // Never invent a tiny totalPages that would 404 real pages after a DB blip.
-    if (options?.softFail || !process.env.DATABASE_URL) {
+    if (options?.softFail || !isDatabaseConfigured()) {
       return options?.softFail ? 1 : Number.POSITIVE_INFINITY;
     }
     throw error;

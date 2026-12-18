@@ -26,8 +26,9 @@ Edit `.env.local` and add your Clerk keys from [Clerk Dashboard](https://dashboa
 ```bash
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
-DATABASE_URL=postgresql://...
 ```
+
+Application data comes from the Cloudflare D1 binding `DB` in `wrangler.jsonc`.
 
 ### 3. Run Development Server
 
@@ -131,17 +132,16 @@ pnpm preview
 
 ## Environment Variables
 
-| Variable                            | Description                  | Required |
-| ----------------------------------- | ---------------------------- | -------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key        | Yes      |
-| `CLERK_SECRET_KEY`                  | Clerk secret key             | Yes      |
-| `DATABASE_URL`                      | PostgreSQL connection string | Yes      |
+| Variable                            | Description           | Required |
+| ----------------------------------- | --------------------- | -------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key | Yes      |
+| `CLERK_SECRET_KEY`                  | Clerk secret key      | Yes      |
 
 ## Tech Stack
 
 - **Framework**: Next.js 15 with App Router
 - **Authentication**: Clerk
-- **Database**: Neon PostgreSQL (via `@repo/database`)
+- **Database**: Cloudflare D1 (via `@repo/database`)
 - **UI**: Shadcn UI + Tailwind CSS
 - **Deployment**: Cloudflare Workers (via OpenNext.js)
 - **Language**: TypeScript

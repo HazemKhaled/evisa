@@ -1,5 +1,6 @@
 import {
   createD1SyncStore,
+  D1_MAX_ELIGIBILITY_BATCH,
   diffEligibilityRows,
   type ExistingEligibilityRecord,
   mapRequirement,
@@ -462,32 +463,15 @@ describe("sync-passport-index", () => {
       );
     });
 
-    it("throws when createD1SyncStore is called without DATABASE_URL", async () => {
-      const originalEnv = process.env.DATABASE_URL;
-      process.env.DATABASE_URL = "";
-      try {
-        await expect(createD1SyncStore("")).rejects.toThrow(
-          /DATABASE_URL is not set/
-        );
-      } finally {
-        if (originalEnv !== undefined) {
-          process.env.DATABASE_URL = originalEnv;
-        }
-      }
+    it("throws when createD1SyncStore is called without a D1 binding", async () => {
+      await expect(createD1SyncStore()).rejects.toThrow(
+        /D1 database binding is not available/
+      );
     });
 
-    it("throws when createD1SyncStore is called with omitted URL and no DATABASE_URL", async () => {
-      const originalEnv = process.env.DATABASE_URL;
-      Reflect.deleteProperty(process.env, "DATABASE_URL");
-      try {
-        await expect(createD1SyncStore()).rejects.toThrow(
-          /DATABASE_URL is not set/
-        );
-      } finally {
-        if (originalEnv !== undefined) {
-          process.env.DATABASE_URL = originalEnv;
-        }
-      }
+    it("caps eligibility upserts at D1's bound-parameter limit", () => {
+      expect(D1_MAX_ELIGIBILITY_BATCH).toBe(11);
+      expect(D1_MAX_ELIGIBILITY_BATCH * 9).toBeLessThanOrEqual(100);
     });
   });
 });

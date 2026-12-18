@@ -3,38 +3,137 @@ import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 
 import * as schema from "./schema";
 
-// Types for our database instances
 export type Database = DrizzleD1Database<typeof schema>;
 
-// Singleton instance
+interface CloudflareContextModule {
+  getCloudflareContext: () => { env?: { DB?: D1Database } };
+}
+
+declare function require(moduleName: string): unknown;
+
 let dbInstance: Database | null = null;
+let boundDatabase: D1Database | null = null;
 
 /**
- * Get D1 database connection with singleton caching for optimization
+ * Resolve the application D1 binding.
  *
- * This function provides a singleton D1 database connection that works in Cloudflare Workers.
+ * Order: explicit argument, `globalThis.DB`, then the OpenNext request
+ * context (`env.DB`). Returns undefined during `next build`, unit tests, and
+ * any other process that is not serving a Worker request.
+ */
+export function resolveD1Binding(d1?: D1Database): D1Database | undefined {
+  if (d1) {
+    return d1;
+  }
+
+  const globalBinding = (globalThis as { DB?: D1Database }).DB;
+  if (globalBinding) {
+    return globalBinding;
+  }
+
+  try {
+    const loaded = require("@opennextjs/cloudflare") as CloudflareContextModule;
+    return loaded.getCloudflareContext().env?.DB;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * True when a real D1 binding is available for this call.
+ * Build and CI have no binding, so pages treat database failures as a miss.
+ */
+export function isDatabaseConfigured(): boolean {
+  return resolveD1Binding() !== undefined;
+}
+
+/**
+ * Creates a mock query builder that mimics Drizzle's chained API.
+ * Returns empty arrays for all queries so static generation can finish
+ * without a Worker binding.
+ */
+function createMockQueryBuilder() {
+  const emptyResult: unknown[] = [];
+
+  const chainableMethods = {
+    select: (_fields?: unknown) => chainableMethods,
+    from: (_table?: unknown) => chainableMethods,
+    where: (_conditions?: unknown) => chainableMethods,
+    innerJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    leftJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    rightJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    fullJoin: (_table?: unknown, _on?: unknown) => chainableMethods,
+    groupBy: (..._args: unknown[]) => chainableMethods,
+    having: (_conditions?: unknown) => chainableMethods,
+    orderBy: (..._args: unknown[]) => chainableMethods,
+    limit: (_limit?: number) => chainableMethods,
+    offset: (_offset?: number) => chainableMethods,
+    distinct: () => chainableMethods,
+    returning: () => chainableMethods,
+    onConflictDoUpdate: () => chainableMethods,
+    onConflictDoNothing: () => chainableMethods,
+    execute: async () => emptyResult,
+    all: async () => emptyResult,
+    get: async () => undefined,
+    values: () => chainableMethods,
+    run: async () => ({ rowsAffected: 0 }),
+    then: (onfulfilled: (value: unknown[]) => unknown) =>
+      Promise.resolve(emptyResult).then(onfulfilled),
+    catch: (onrejected: (reason: unknown) => unknown) =>
+      Promise.resolve(emptyResult).catch(onrejected),
+    finally: (onfinally: () => void) =>
+      Promise.resolve(emptyResult).finally(onfinally),
+  };
+
+  return chainableMethods;
+}
+
+/**
+ * Mock database used when no D1 binding exists (OpenNext build, unit tests).
+ */
+function createMockDatabase(): Database {
+  const mockQueryBuilder = createMockQueryBuilder();
+
+  return new Proxy({} as Database, {
+    get(_target, prop) {
+      if (typeof prop === "string") {
+        return () => mockQueryBuilder;
+      }
+      return undefined;
+    },
+  }) as Database;
+}
+
+/**
+ * Drizzle database backed by the Cloudflare D1 `DB` binding.
  *
- * @param d1 - Optional D1Database binding. If not provided, uses globalThis.DB
- * @returns Database - A singleton Drizzle database instance with D1 driver
+ * When the binding is missing, returns an empty mock so builds and tests
+ * can render without a Worker. Call `isDatabaseConfigured()` to tell a real
+ * binding apart from that mock.
  *
- * @throws {Error} When D1 binding is not available
- *
- * @note This function is synchronous and does not need to be awaited
- * @note Uses drizzle-orm/d1 driver for Cloudflare Workers compatibility
+ * @param d1 - Optional D1 binding. Request handlers can pass `env.DB`.
  */
 export function getDb(d1?: D1Database): Database {
-  if (!dbInstance) {
-    const database = d1 ?? (globalThis as { DB?: D1Database }).DB;
-    if (!database) {
-      throw new Error(
-        "D1 database binding is not available. Please configure your Cloudflare D1 database."
-      );
-    }
-    dbInstance = drizzle(database, { schema });
+  const binding = resolveD1Binding(d1);
+  if (!binding) {
+    return createMockDatabase();
   }
+
+  if (!dbInstance || boundDatabase !== binding) {
+    dbInstance = drizzle(binding, { schema });
+    boundDatabase = binding;
+  }
+
   return dbInstance;
 }
 
-// Export schema for external use
+/**
+ * Drop the cached Drizzle instance. Tests use this when the binding changes.
+ */
+export function resetDb(): void {
+  dbInstance = null;
+  boundDatabase = null;
+}
+
 export * from "./schema";
 export { schema };

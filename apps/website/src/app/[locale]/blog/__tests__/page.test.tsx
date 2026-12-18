@@ -116,16 +116,9 @@ jest.mock("@/lib/services/country-service", () => ({
 }));
 
 describe("BlogHome ISR page", () => {
-  const originalDatabaseUrl = process.env.DATABASE_URL;
-
   beforeEach(() => {
     mockSearchParams = new URLSearchParams();
     mockPush.mockClear();
-    process.env.DATABASE_URL = "postgres://test";
-  });
-
-  afterAll(() => {
-    process.env.DATABASE_URL = originalDatabaseUrl;
   });
 
   it("exports daily revalidate TTL and static locale params", () => {

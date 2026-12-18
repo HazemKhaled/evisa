@@ -59,8 +59,8 @@ export default async function HomePage(): Promise<React.JSX.Element> {
         <h2 className="mb-4 text-3xl font-bold">Admin preview unavailable</h2>
         <p className="text-muted-foreground mb-4 max-w-lg text-center text-sm">
           Clerk server auth failed in this environment. On Cloudflare Previews,
-          set Preview Base secrets (<code>CLERK_SECRET_KEY</code>,{" "}
-          <code>DATABASE_URL</code>) then redeploy. Probe:{" "}
+          set Preview Base secrets (<code>CLERK_SECRET_KEY</code>) and the{" "}
+          <code>DB</code> D1 binding, then redeploy. Probe:{" "}
           <code>/api/health</code>. MCP remains at <code>/api/mcp</code>.
         </p>
       </div>

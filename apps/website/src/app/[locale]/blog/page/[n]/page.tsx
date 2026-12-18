@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -30,7 +31,7 @@ export async function generateStaticParams(): Promise<
         params.push({ locale, n: String(page) });
       }
     } catch {
-      // Build without DATABASE_URL — on-demand ISR still works at runtime.
+      // Build without a D1 binding — on-demand ISR still works at runtime.
     }
   }
 
@@ -42,7 +43,7 @@ interface BlogPageProps {
 }
 
 /**
- * Resolve published blog page count. DB failures with DATABASE_URL set must
+ * Resolve published blog page count. DB failures with a D1 binding must
  * throw (5xx via error.tsx) — never become a cached notFound for a valid page.
  */
 async function resolveBlogTotalPages(locale: string): Promise<number> {
@@ -50,7 +51,7 @@ async function resolveBlogTotalPages(locale: string): Promise<number> {
     const posts = await getAllBlogPosts(locale);
     return totalPagesFor(posts.length, BLOG_POSTS_PER_PAGE);
   } catch (error) {
-    if (process.env.DATABASE_URL) {
+    if (isDatabaseConfigured()) {
       throw error;
     }
     // Build / no-DB: skip the range gate rather than inventing totalPages=1.

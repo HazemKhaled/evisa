@@ -5,7 +5,7 @@ declare namespace Cloudflare {
 	interface Env {
 		NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: string;
 		CLERK_SECRET_KEY: string;
-		DATABASE_URL: string;
+		DB: D1Database;
 		NEXT_INC_CACHE_R2_BUCKET: R2Bucket;
 		WORKER_SELF_REFERENCE: Fetcher /* gtv-admin */;
 		ASSETS: Fetcher;
@@ -16,7 +16,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" | "CLERK_SECRET_KEY" | "DATABASE_URL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" | "CLERK_SECRET_KEY">> {}
 }
 
 // Begin runtime types

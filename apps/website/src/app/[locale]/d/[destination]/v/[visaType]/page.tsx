@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { Button } from "@repo/ui";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export async function generateStaticParams(): Promise<VisaDetailParams[]> {
       )
     );
   } catch (error) {
-    // Build/CI may run without DATABASE_URL; skip SSG params and ISR on demand.
+    // Build may run without a D1 binding; skip SSG params and ISR on demand.
     console.error("Error generating static params for visa pages:", error);
     return [];
   }
@@ -185,7 +186,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
     tDocs = documents.t;
     tJsonLd = jsonld.t;
   } catch (error) {
-    if (!process.env.DATABASE_URL) {
+    if (!isDatabaseConfigured()) {
       notFound();
     }
     throw error;
@@ -199,7 +200,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   try {
     visas = await getVisaTypesByDestination(destination, locale);
   } catch (error) {
-    if (!process.env.DATABASE_URL) {
+    if (!isDatabaseConfigured()) {
       notFound();
     }
     throw error;

@@ -53,17 +53,15 @@ jest.mock("@/app/i18n", () => ({
 }));
 
 describe("Tag blog page", () => {
-  const originalDatabaseUrl = process.env.DATABASE_URL;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env.DATABASE_URL = "postgres://test";
+    (globalThis as { DB?: object }).DB = {};
     mockGetAllTagsForLocale.mockResolvedValue(["visa", "travel"]);
     mockGetBlogPostsByTag.mockResolvedValue([{}, {}, {}]);
   });
 
   afterAll(() => {
-    process.env.DATABASE_URL = originalDatabaseUrl;
+    delete (globalThis as { DB?: object }).DB;
   });
 
   it("exports daily revalidate TTL", () => {

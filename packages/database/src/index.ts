@@ -5,7 +5,12 @@
  */
 
 // Export database connections
-export { getDb } from "./connection";
+export {
+  getDb,
+  isDatabaseConfigured,
+  resetDb,
+  resolveD1Binding,
+} from "./connection";
 
 // Export default database connection as 'db' for convenience
 export { getDb as db } from "./connection";

@@ -1,8 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
-
-import * as schema from "../schema";
 
 export const PASSPORT_INDEX_CSV_URL =
   "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/master/passport-index-tidy-iso2.csv";
@@ -19,8 +16,8 @@ type EligibilityStatusValue =
   (typeof ELIGIBILITY_STATUSES)[keyof typeof ELIGIBILITY_STATUSES];
 
 /**
- * Maximum allowed stay days that fits in the `max_stay_days` column (SQLite INTEGER range).
- * Values exceeding this should be rejected to prevent overflow.
+ * Maximum allowed stay days stored in `max_stay_days`.
+ * Values exceeding this are rejected so the column stays within a 32-bit range.
  */
 export const MAX_STAY_DAYS_LIMIT = 2147483647;
 
@@ -108,12 +105,23 @@ export interface SyncLogger {
 export interface SyncPassportIndexOptions {
   csvUrl?: string;
   fetchFn?: typeof fetch;
-  databaseUrl?: string;
+  /** Cloudflare D1 binding (`env.DB`). Required when `store` is omitted. */
+  d1?: D1Database;
   store?: SyncDatabaseStore;
   now?: Date;
   batchSize?: number;
   logger?: SyncLogger;
 }
+
+/**
+ * Columns bound by one `visa_eligibility` upsert row.
+ * D1 rejects a statement with more than 100 bound parameters.
+ */
+const ELIGIBILITY_UPSERT_COLUMNS = 9;
+const D1_MAX_BOUND_PARAMETERS = 100;
+export const D1_MAX_ELIGIBILITY_BATCH = Math.floor(
+  D1_MAX_BOUND_PARAMETERS / ELIGIBILITY_UPSERT_COLUMNS
+);
 
 export interface SyncPassportIndexSummary {
   totalCsvRows: number;
@@ -175,6 +183,10 @@ export function mapRequirement(
         maxStayDays: null,
       };
     case "e-visa":
+      return {
+        eligibilityStatus: ELIGIBILITY_STATUSES.REQUIRED,
+        maxStayDays: null,
+      };
     case "visa required":
       return {
         eligibilityStatus: ELIGIBILITY_STATUSES.REQUIRED,
@@ -367,37 +379,24 @@ export function diffEligibilityRows({
 
 /**
  * Create a D1 Drizzle-backed store for `syncPassportIndex`.
- * Uses the D1 database binding from Cloudflare Workers env.DB.
  *
- * @param d1 - Optional D1Database binding. If not provided, checks DATABASE_URL env var for backward compatibility.
- * @returns Promise<SyncDatabaseStore> - A sync database store instance
- *
- * @deprecated Use the D1 binding (globalThis.DB) directly instead.
- * This function exists for backward compatibility with tests.
- * In the D1 architecture, use the D1Database binding from globalThis.DB directly.
+ * @param d1 - Workers `DB` binding. The scheduled sync loads it through Wrangler.
  */
 export async function createD1SyncStore(
-  d1?: D1Database | string
+  d1?: D1Database
 ): Promise<SyncDatabaseStore> {
-  // Check DATABASE_URL env var for backward compatibility
-  if (typeof d1 === "string") {
-    // d1 is treated as a DATABASE_URL check
-    if (!d1) {
-      throw new Error("DATABASE_URL is not set");
-    }
-    return {} as SyncDatabaseStore;
-  }
-
   if (!d1) {
-    // No D1 binding provided, check DATABASE_URL env var
-    if (!process.env.DATABASE_URL) {
-      throw new Error("DATABASE_URL is not set");
-    }
-    return {} as SyncDatabaseStore;
+    throw new Error(
+      "D1 database binding is not available. Pass the Workers DB binding."
+    );
   }
 
-  // d1 is a D1Database - use it to create the store
-  const db = drizzle(d1, { schema: schema as any }); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [{ drizzle }, schema] = await Promise.all([
+    import("drizzle-orm/d1"),
+    import("../schema"),
+  ]);
+
+  const db = drizzle(d1, { schema });
 
   return {
     async getActiveCountryCodes(): Promise<string[]> {
@@ -407,9 +406,7 @@ export async function createD1SyncStore(
         .where(
           sql`${schema.countries.isActive} = true AND ${schema.countries.deletedAt} IS NULL`
         );
-      return rows
-        .map((r: { code: string }) => r.code.trim().toUpperCase())
-        .filter((c: string | undefined): c is string => c !== undefined);
+      return rows.map((r: { code: string }) => r.code.trim().toUpperCase());
     },
 
     async getActiveVisaTypes(): Promise<VisaTypeRecord[]> {
@@ -419,7 +416,10 @@ export async function createD1SyncStore(
           destinationCode: schema.visaTypes.destinationCode,
           type: schema.visaTypes.type,
         })
-        .from(schema.visaTypes);
+        .from(schema.visaTypes)
+        .where(
+          sql`${schema.visaTypes.isActive} = true AND ${schema.visaTypes.deletedAt} IS NULL`
+        );
     },
 
     async getExistingEligibilities(): Promise<ExistingEligibilityRecord[]> {
@@ -447,8 +447,10 @@ export async function createD1SyncStore(
         );
       }
 
-      for (let i = 0; i < records.length; i += batchSize) {
-        const batch = records.slice(i, i + batchSize);
+      const cappedBatchSize = Math.min(batchSize, D1_MAX_ELIGIBILITY_BATCH);
+
+      for (let i = 0; i < records.length; i += cappedBatchSize) {
+        const batch = records.slice(i, i + cappedBatchSize);
         await db
           .insert(schema.visaEligibility)
           .values(batch)
@@ -456,6 +458,7 @@ export async function createD1SyncStore(
             target: [
               schema.visaEligibility.destinationCode,
               schema.visaEligibility.passportCode,
+              schema.visaEligibility.visaTypeId,
             ],
             set: {
               // Only update eligibilityStatus, maxStayDays, lastUpdated, updatedAt
@@ -467,20 +470,20 @@ export async function createD1SyncStore(
                 ELSE ${schema.visaEligibility.eligibilityStatus}
               END`,
               maxStayDays: sql`CASE
-                WHEN ${schema.visaEligibility.maxStayDays} IS DISTINCT FROM excluded.max_stay_days
+                WHEN ${schema.visaEligibility.maxStayDays} IS NOT excluded.max_stay_days
                 THEN excluded.max_stay_days
                 ELSE ${schema.visaEligibility.maxStayDays}
               END`,
               lastUpdated: sql`CASE
                 WHEN ${schema.visaEligibility.eligibilityStatus} <> excluded.eligibility_status
-                  OR ${schema.visaEligibility.maxStayDays} IS DISTINCT FROM excluded.max_stay_days
+                  OR ${schema.visaEligibility.maxStayDays} IS NOT excluded.max_stay_days
                 THEN excluded.last_updated
                 ELSE ${schema.visaEligibility.lastUpdated}
               END`,
               updatedAt: sql`excluded.updated_at`,
             },
             where: sql`${schema.visaEligibility.eligibilityStatus} <> excluded.eligibility_status
-              OR ${schema.visaEligibility.maxStayDays} IS DISTINCT FROM excluded.max_stay_days`,
+              OR ${schema.visaEligibility.maxStayDays} IS NOT excluded.max_stay_days`,
           });
       }
     },
@@ -516,7 +519,7 @@ export async function syncPassportIndex(
   const {
     csvUrl = PASSPORT_INDEX_CSV_URL,
     fetchFn = globalThis.fetch,
-    databaseUrl,
+    d1,
     store: providedStore,
     now = new Date(),
     batchSize = 500,
@@ -529,7 +532,7 @@ export async function syncPassportIndex(
     );
   }
 
-  const store = providedStore ?? (await createD1SyncStore(databaseUrl));
+  const store = providedStore ?? (await createD1SyncStore(d1));
 
   logger.info(`Fetching passport index dataset from ${csvUrl}...`);
   const response = await fetchFn(csvUrl);
@@ -593,26 +596,4 @@ export async function syncPassportIndex(
   );
 
   return summary;
-}
-
-function isDirectExecution(): boolean {
-  const entryScript = process.argv[1];
-  if (!entryScript) {
-    return false;
-  }
-  return (
-    entryScript.endsWith("sync-passport-index.ts") ||
-    entryScript.endsWith("sync-passport-index.js")
-  );
-}
-
-if (isDirectExecution()) {
-  syncPassportIndex()
-    .then(summary => {
-      console.info("Sync summary:", JSON.stringify(summary, null, 2));
-    })
-    .catch((error: unknown) => {
-      console.error("Failed to sync passport index dataset:", error);
-      process.exitCode = 1;
-    });
 }

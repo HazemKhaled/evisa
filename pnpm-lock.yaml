@@ -225,13 +225,13 @@ importers:
 
   packages/database:
     dependencies:
-      '@cloudflare/workers-types':
-        specifier: latest
-        version: 5.20261216.1
       drizzle-orm:
         specifier: 0.45.4
-        version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(@neondatabase/serverless@1.2.2)(@opentelemetry/api@1.10.0)(@types/pg@8.15.6)
+        version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(@opentelemetry/api@1.10.0)(@types/pg@8.15.6)
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -241,6 +241,9 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      wrangler:
+        specifier: 4.169.0
+        version: 4.169.0(@cloudflare/workers-types@5.20261216.1)(@types/node@25.9.12)
 
   packages/typescript-config: {}
 
@@ -2068,10 +2071,6 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1
       '@emnapi/runtime': ^1.7.1
-
-  '@neondatabase/serverless@1.2.2':
-    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
-    engines: {node: '>=19.0.0'}
 
   '@next/bundle-analyzer@16.4.3':
     resolution: {integrity: sha512-FGcLziT2rqvGZTxZUjnCzwjCANnigN9vrbCm+1hQtzXbbtc1bXBTRmkXohVqyB/ReF5bOjpM2bNJQhz0PfLk9Q==}
@@ -10546,9 +10545,6 @@ snapshots:
       '@tybys/wasm-util': 0.10.3
     optional: true
 
-  '@neondatabase/serverless@1.2.2':
-    optional: true
-
   '@next/bundle-analyzer@16.4.3':
     dependencies:
       webpack-bundle-analyzer: 4.10.1
@@ -13540,10 +13536,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261216.1)(@neondatabase/serverless@1.2.2)(@opentelemetry/api@1.10.0)(@types/pg@8.15.6):
+  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261216.1)(@opentelemetry/api@1.10.0)(@types/pg@8.15.6):
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261216.1
-      '@neondatabase/serverless': 1.2.2
       '@opentelemetry/api': 1.10.0
       '@types/pg': 8.15.6
 

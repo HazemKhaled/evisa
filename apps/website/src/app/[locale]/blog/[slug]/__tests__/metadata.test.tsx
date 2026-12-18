@@ -39,7 +39,7 @@ jest.mock("../../../../../lib/utils", () => ({
 describe("Blog slug generateMetadata", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env.DATABASE_URL = "postgres://test";
+    (globalThis as { DB?: object }).DB = {};
     mockGetTranslation.mockResolvedValue({
       t: (key: string) => key,
     });
@@ -118,7 +118,7 @@ describe("Blog slug generateMetadata", () => {
     );
   });
 
-  it("rethrows locales lookup failures when DATABASE_URL is set", async () => {
+  it("rethrows locales lookup failures when a D1 binding is configured", async () => {
     mockGetBlogPost.mockResolvedValue({
       slug: "guide",
       title: "Guide",
@@ -141,8 +141,7 @@ describe("Blog slug generateMetadata", () => {
   });
 
   it("falls back to the current locale when preview has no database", async () => {
-    const previousDatabaseUrl = process.env.DATABASE_URL;
-    process.env.DATABASE_URL = "";
+    delete (globalThis as { DB?: object }).DB;
     mockGetBlogPost.mockResolvedValue({
       slug: "guide",
       title: "Guide",
@@ -154,7 +153,7 @@ describe("Blog slug generateMetadata", () => {
       lastUpdated: undefined,
     });
     mockGetPublishedLocalesForBlogSlug.mockRejectedValue(
-      new Error("DATABASE_URL is not set")
+      new Error("D1 binding is not available")
     );
     mockGenerateAlternatesMetadata.mockReturnValue({
       canonical: "https://example.com/en/blog/guide",
@@ -164,20 +163,16 @@ describe("Blog slug generateMetadata", () => {
       },
     });
 
-    try {
-      await generateMetadata({
-        params: Promise.resolve({ locale: "en", slug: "guide" }),
-      });
+    await generateMetadata({
+      params: Promise.resolve({ locale: "en", slug: "guide" }),
+    });
 
-      expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
-        "https://example.com",
-        "blog/guide",
-        "en",
-        ["en"]
-      );
-    } finally {
-      process.env.DATABASE_URL = previousDatabaseUrl;
-    }
+    expect(mockGenerateAlternatesMetadata).toHaveBeenCalledWith(
+      "https://example.com",
+      "blog/guide",
+      "en",
+      ["en"]
+    );
   });
 
   it("uses an absolute fitted title and default og:image when the post has none", async () => {

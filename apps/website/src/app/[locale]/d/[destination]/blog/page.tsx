@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -33,9 +34,9 @@ async function loadDestinationBlogContext(locale: string, destination: string) {
   try {
     destinationData = await getDestinationDetails(destination, locale);
   } catch (error) {
-    // Preview/CI omit DATABASE_URL; cannot confirm the row, so treat as a miss.
-    // Production must surface transient DB failures as 5xx (lesson from #155).
-    if (!process.env.DATABASE_URL) {
+    // Builds have no D1 binding, so an unknown row is a miss.
+    // A Worker with DB configured must surface transient failures as 5xx.
+    if (!isDatabaseConfigured()) {
       return null;
     }
     throw error;
@@ -49,7 +50,7 @@ async function loadDestinationBlogContext(locale: string, destination: string) {
   try {
     posts = await getBlogPostsByDestination(destination, locale);
   } catch (error) {
-    if (!process.env.DATABASE_URL) {
+    if (!isDatabaseConfigured()) {
       return null;
     }
     throw error;
@@ -110,7 +111,7 @@ export async function generateMetadata({
   try {
     availableLocales = await getLocalesWithDestinationBlogPosts(destination);
   } catch (error) {
-    if (!process.env.DATABASE_URL) {
+    if (!isDatabaseConfigured()) {
       availableLocales = [locale];
     } else {
       throw error;

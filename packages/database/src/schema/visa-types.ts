@@ -1,22 +1,19 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean,
+  index,
   integer,
-  json,
-  pgTable,
   real,
-  serial,
+  sqliteTable,
   text,
-  timestamp,
   unique,
-} from "drizzle-orm/pg-core";
+} from "drizzle-orm/sqlite-core";
 
 import { countries } from "./countries";
 
-export const visaTypes = pgTable(
+export const visaTypes = sqliteTable(
   "visa_types",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     destinationCode: text("destination_code")
       .references(() => countries.code)
       .notNull(),
@@ -26,42 +23,56 @@ export const visaTypes = pgTable(
     processingTime: integer("processing_time").notNull(), // Processing time in days
     fee: real("fee").notNull(), // Fee in USD
     currency: text("currency").default("USD").notNull(),
-    requiresInterview: boolean("requires_interview").default(false).notNull(),
-    isMultiEntry: boolean("is_multi_entry").default(false).notNull(),
-    requirements: json("requirements").$type<string[]>(), // JSON array of requirement strings
-    documents: json("documents").$type<string[]>(), // JSON array of document type strings
-    isActive: boolean("is_active").default(true).notNull(),
-    createdAt: timestamp("created_at")
-      .default(sql`now()`)
+    requiresInterview: integer("requires_interview", { mode: "boolean" })
+      .default(false)
       .notNull(),
-    updatedAt: timestamp("updated_at")
-      .default(sql`now()`)
-      .$onUpdate(() => new Date())
+    isMultiEntry: integer("is_multi_entry", { mode: "boolean" })
+      .default(false)
       .notNull(),
-    deletedAt: timestamp("deleted_at"),
+    requirements: text("requirements", { mode: "json" }).$type<string[]>(), // JSON array of requirement strings
+    documents: text("documents", { mode: "json" }).$type<string[]>(), // JSON array of document type strings
+    isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
+      .notNull(),
+    deletedAt: integer("deleted_at", { mode: "timestamp" }),
   },
-  table => [unique().on(table.destinationCode, table.type)]
+  table => [
+    unique().on(table.destinationCode, table.type),
+    // Hotspot: lookup by destination + type
+    index("idx_visa_types_destination_type").on(
+      table.destinationCode,
+      table.type
+    ),
+  ]
 );
 
-export const visaTypesI18n = pgTable(
+export const visaTypesI18n = sqliteTable(
   "visa_types_i18n",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     visaTypeId: integer("visa_type_id")
       .references(() => visaTypes.id)
       .notNull(),
     locale: text("locale").notNull(), // e.g., "en", "ar", "es"
     name: text("name").notNull(),
     description: text("description"),
-    createdAt: timestamp("created_at")
-      .default(sql`now()`)
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
-    updatedAt: timestamp("updated_at")
-      .default(sql`now()`)
-      .$onUpdate(() => new Date())
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
       .notNull(),
   },
-  table => [unique().on(table.visaTypeId, table.locale)]
+  table => [
+    unique().on(table.visaTypeId, table.locale),
+    index("idx_visa_types_i18n_type_locale").on(table.visaTypeId, table.locale),
+  ]
 );
 
 // Type definitions for JSON fields

@@ -80,7 +80,7 @@ describe("Destination page", () => {
 
     it("returns [] when destination loader fails during SSG", async () => {
       mockGetDestinationsListWithMetadata.mockRejectedValue(
-        new Error("DATABASE_URL is not set")
+        new Error("D1 binding is not available")
       );
 
       await expect(generateStaticParams()).resolves.toEqual([]);
