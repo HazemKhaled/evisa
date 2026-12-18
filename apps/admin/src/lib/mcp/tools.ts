@@ -31,6 +31,7 @@ import {
   invalidatePublicBlog,
   invalidatePublicDestinations,
   invalidatePublicVisaTypes,
+  purgeBlogPostIncrementalCache,
 } from "@/lib/public-site-cache";
 
 import { logMcpAudit } from "./audit";
@@ -1237,6 +1238,14 @@ async function upsertBlogPostLocale(
 
   // Invalidate cache for this locale's routes
   invalidatePublicBlog();
+
+  // Purge incremental cache for all locales of this blog post
+  const allLocales = await db
+    .select({ locale: blogPostsI18n.locale })
+    .from(blogPostsI18n)
+    .where(eq(blogPostsI18n.postId, postId))
+    .then(rows => rows.map(r => r.locale as string));
+  await purgeBlogPostIncrementalCache(existingPost.slug, allLocales);
 
   return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
     ok: true,
