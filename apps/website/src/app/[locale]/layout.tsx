@@ -128,12 +128,11 @@ export default async function LocaleLayout({
         {/* Impact.com uses the non-standard `value` attribute for its site-verification checker (reads raw HTML, ignores GTM-injected tags) */}
         <meta
           name="impact-site-verification"
-          {...({ value: "e94653fe-5c75-4058-98f4-8275c3d9d90f" } as Record<
+          {...({ value: "55c7e180-12ce-4d53-a631-58eedae02cd6" } as Record<
             string,
             string
           >)}
         />
-        <script src="https://emrldtp.cc/NjE3ODA2.js?t=617806" async></script>
         <link
           rel="preconnect"
           href="https://images.unsplash.com"
