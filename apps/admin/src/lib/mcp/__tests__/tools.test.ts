@@ -89,12 +89,15 @@ jest.mock("../audit", () => ({
 const invalidatePublicBlog = jest.fn();
 const invalidatePublicDestinations = jest.fn();
 const invalidatePublicVisaTypes = jest.fn();
+const purgeBlogPostIncrementalCache = jest.fn();
 jest.mock("../../public-site-cache", () => ({
   invalidatePublicBlog: (...args: unknown[]) => invalidatePublicBlog(...args),
   invalidatePublicDestinations: (...args: unknown[]) =>
     invalidatePublicDestinations(...args),
   invalidatePublicVisaTypes: (...args: unknown[]) =>
     invalidatePublicVisaTypes(...args),
+  purgeBlogPostIncrementalCache: (...args: unknown[]) =>
+    purgeBlogPostIncrementalCache(...args),
 }));
 
 describe("MCP direct-write tools", () => {
