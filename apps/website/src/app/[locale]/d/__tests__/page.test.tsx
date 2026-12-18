@@ -135,3 +135,50 @@ describe("DestinationsPage ISR page", () => {
     expect(screen.getByText("A")).toBeInTheDocument();
   });
 });
+
+describe("DestinationsPage D1 build fallback", () => {
+  it("rethrows service failures when D1 is configured", async () => {
+    const dbHandle = globalThis as { DB?: unknown };
+    dbHandle.DB = {};
+    const { getDestinationsListWithMetadata } =
+      await import("@/lib/services/country-service");
+    (getDestinationsListWithMetadata as jest.Mock).mockRejectedValueOnce(
+      new Error("D1 unavailable")
+    );
+
+    try {
+      await expect(
+        DestinationsPage({ params: Promise.resolve({ locale: "en" }) })
+      ).rejects.toThrow("D1 unavailable");
+    } finally {
+      delete dbHandle.DB;
+    }
+  });
+
+  it("renders an empty catalog when the service fails on a build without D1", async () => {
+    const dbHandle = globalThis as { DB?: unknown };
+    delete dbHandle.DB;
+    const { getDestinationsListWithMetadata } =
+      await import("@/lib/services/country-service");
+    (getDestinationsListWithMetadata as jest.Mock).mockRejectedValueOnce(
+      new Error("no binding during build")
+    );
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    try {
+      const ui = await DestinationsPage({
+        params: Promise.resolve({ locale: "en" }),
+      });
+
+      render(ui);
+
+      expect(
+        screen.getByText("Showing 0 of 0 destinations")
+      ).toBeInTheDocument();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+});
