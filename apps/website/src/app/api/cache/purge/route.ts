@@ -54,8 +54,8 @@ export async function POST(request: NextRequest) {
         try {
           await r2.delete(r2Key);
           results[path][r2Key] = true;
-        } catch (_error) {
-          console.error(`Failed to purge ${r2Key}:`, _error);
+        } catch (err) {
+          console.error(`Failed to purge ${r2Key}:`, err);
           results[path][r2Key] = false;
         }
       }
