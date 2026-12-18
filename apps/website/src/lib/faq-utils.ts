@@ -2,9 +2,9 @@ import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
 
 export interface VisaTypeFaqSource {
   type: string;
-  fee: number;
+  fee: number | null;
   currency: string;
-  processingTime: number;
+  processingTime: number | null;
   maxStay?: number | null;
   requirements?: string[] | null;
 }
@@ -107,11 +107,11 @@ export function generateFAQItems(
   };
 
   for (const visa of visaTypes) {
-    if (visa.fee > 0) {
+    if (visa.fee !== null && visa.fee > 0) {
       addEntry("fee", visa, { fee: visa.fee, currency: visa.currency });
     }
 
-    if (visa.processingTime > 0) {
+    if (visa.processingTime !== null && visa.processingTime > 0) {
       // `count` is what makes i18next pick the locale's plural day form
       addEntry("processingTime", visa, {
         days: visa.processingTime,

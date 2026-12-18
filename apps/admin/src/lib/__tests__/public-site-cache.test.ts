@@ -65,7 +65,9 @@ describe("public site invalidation", () => {
   it("revalidates the visa tags and the visa type route", () => {
     invalidatePublicVisaTypes();
 
-    expect(tagsWritten()).toEqual(expect.arrayContaining(["visas"]));
+    expect(tagsWritten()).toEqual(
+      expect.arrayContaining(["visas", "sitemap-visas"])
+    );
     expect(mockedRevalidatePath).toHaveBeenCalledWith(
       "/[locale]/d/[destination]/v/[visaType]",
       "page"

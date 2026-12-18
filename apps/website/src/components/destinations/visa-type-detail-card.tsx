@@ -11,6 +11,11 @@ import type {
 import { getAffiliatePartnersForVisaType } from "@/lib/services/visa-service";
 import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
 import {
+  formatVisaDaysLabel,
+  formatVisaFeeLabel,
+  visaVerifiedFromRecord,
+} from "@/lib/utils/visa-display";
+import {
   getCountryFlagEmoji,
   getVisaCategoryConfig,
   toVisaSlug,
@@ -48,6 +53,22 @@ export async function VisaTypeDetailCard({
     humanizeKey(visaType.type)
   );
   const visaDetailUrl = `/${locale}/d/${destination.code}/v/${toVisaSlug(visaType.type)}`;
+  const verified = visaVerifiedFromRecord(visaType);
+  const feeLabel = formatVisaFeeLabel(visaType, t, {
+    free: "free",
+    unknown: "notYetVerified",
+  });
+  const processingLabel = formatVisaDaysLabel(
+    visaType.processingTime,
+    verified,
+    t,
+    { day: "days", days: "days", unknown: "notYetVerified" }
+  );
+  const durationLabel = formatVisaDaysLabel(visaType.duration, verified, t, {
+    day: "days",
+    days: "days",
+    unknown: "notYetVerified",
+  });
 
   // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
   let affiliatePartners: Awaited<
@@ -116,11 +137,7 @@ export async function VisaTypeDetailCard({
               <DollarSign className="h-3 w-3" aria-hidden="true" />
               <span>{t("fee")}</span>
             </div>
-            <div className="text-lg font-bold">
-              {visaType.fee === 0
-                ? t("free")
-                : `${visaType.fee} ${visaType.currency}`}
-            </div>
+            <div className="text-lg font-bold">{feeLabel}</div>
           </div>
 
           {/* Processing Time */}
@@ -129,9 +146,7 @@ export async function VisaTypeDetailCard({
               <Clock className="h-3 w-3" aria-hidden="true" />
               <span>{t("processing")}</span>
             </div>
-            <div className="text-lg font-bold">
-              {visaType.processingTime} {t("days")}
-            </div>
+            <div className="text-lg font-bold">{processingLabel}</div>
           </div>
 
           {/* Duration */}
@@ -140,9 +155,7 @@ export async function VisaTypeDetailCard({
               <Calendar className="h-3 w-3" aria-hidden="true" />
               <span>{t("validFor")}</span>
             </div>
-            <div className="text-lg font-bold">
-              {visaType.duration} {t("days")}
-            </div>
+            <div className="text-lg font-bold">{durationLabel}</div>
           </div>
 
           {/* Entry Type */}

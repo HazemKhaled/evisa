@@ -57,6 +57,8 @@
     "lastUpdated": "Обновлено",
     "checkEligibility": "Проверить право",
     "applyNow": "Подать заявку",
+    "notYetVerified": "Ещё не проверено",
+    "checkOfficialSource": "Проверьте официальный источник",
     "free": "Бесплатно",
     "visaType": "{{type}} виза"
   },
@@ -200,6 +202,5 @@
       "costVisaFreeAnswer": "Краткосрочный въезд в {{destination}} для граждан {{passport}} является безвизовым.",
       "costRangeAnswer": "Визовый сбор для поездки в {{destination}} составляет {{feeSummary}} в зависимости от типа визы."
     }
-
   }
 }

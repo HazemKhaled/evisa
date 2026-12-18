@@ -1,6 +1,7 @@
 import { env } from "./consts";
 import { type BlogPostData } from "./services/blog-service";
 import { type DestinationWithVisaTypes } from "./services/country-service";
+import { isVisaRecordVerified } from "./utils/visa-verification";
 
 /**
  * JSON-LD structured data utilities for SEO
@@ -342,7 +343,8 @@ export function generateBlogJsonLd(blog: {
 }
 
 /**
- * Generate visa service JSON-LD for visa details pages
+ * Generate visa service JSON-LD for visa details pages.
+ * Offer / price values are omitted for unverified records.
  */
 export function generateVisaServiceJsonLd(service: {
   name: string;
@@ -352,10 +354,12 @@ export function generateVisaServiceJsonLd(service: {
   destinationCode: string;
   providerName: string;
   providerUrl: string;
-  fee: number;
+  fee?: number | null;
   currency: string;
-  processingDays: number;
-  durationDays: number;
+  processingDays?: number | null;
+  durationDays?: number | null;
+  verified?: boolean;
+  isFree?: boolean;
   image?: string;
   localizedServiceType?: string;
   localizedDestinationName?: string;
@@ -369,9 +373,58 @@ export function generateVisaServiceJsonLd(service: {
   const serviceType = service.localizedServiceType || service.name;
   const destinationName =
     service.localizedDestinationName || service.destinationName;
+  const verified = service.verified === true;
   const offerDescription =
     service.localizedOfferDescription ||
-    `Valid for ${service.durationDays} days`;
+    (service.durationDays != null
+      ? `Valid for ${service.durationDays} days`
+      : undefined);
+
+  const offerPrice =
+    service.isFree === true
+      ? "0"
+      : typeof service.fee === "number" && service.fee > 0
+        ? service.fee.toString()
+        : null;
+
+  const additionalProperty: {
+    "@type": string;
+    name: string;
+    value: string;
+    valueReference?: string;
+  }[] = [
+    {
+      "@type": "PropertyValue",
+      name: service.localizedVisaTypeLabel || "Visa Type",
+      value: service.name,
+    },
+  ];
+
+  if (verified && offerPrice != null) {
+    additionalProperty.push({
+      "@type": "PropertyValue",
+      name: service.localizedFeeLabel || "Fee",
+      value:
+        service.isFree === true ? "0" : `${service.fee} ${service.currency}`,
+    });
+  }
+
+  if (verified && service.durationDays != null) {
+    additionalProperty.push({
+      "@type": "PropertyValue",
+      name: service.localizedDurationLabel || "Duration",
+      value: `${service.durationDays}`,
+    });
+  }
+
+  if (verified && service.processingDays != null) {
+    additionalProperty.push({
+      "@type": "PropertyValue",
+      name: service.localizedProcessingLabel || "Processing Time",
+      value: service.localizedProcessingTime || `P${service.processingDays}D`,
+      valueReference: "https://schema.org/Duration",
+    });
+  }
 
   return {
     "@context": "https://schema.org",
@@ -391,36 +444,18 @@ export function generateVisaServiceJsonLd(service: {
       name: destinationName,
       identifier: service.destinationCode,
     },
-    offers: {
-      "@type": "Offer",
-      price: service.fee.toString(),
-      priceCurrency: service.currency,
-      availability: "https://schema.org/InStock",
-      description: offerDescription,
-    },
-    additionalProperty: [
-      {
-        "@type": "PropertyValue",
-        name: service.localizedVisaTypeLabel || "Visa Type",
-        value: service.name,
-      },
-      {
-        "@type": "PropertyValue",
-        name: service.localizedFeeLabel || "Fee",
-        value: `${service.fee} ${service.currency}`,
-      },
-      {
-        "@type": "PropertyValue",
-        name: service.localizedDurationLabel || "Duration",
-        value: `${service.durationDays}`,
-      },
-      {
-        "@type": "PropertyValue",
-        name: service.localizedProcessingLabel || "Processing Time",
-        value: service.localizedProcessingTime || `P${service.processingDays}D`,
-        valueReference: "https://schema.org/Duration",
-      },
-    ],
+    ...(verified && offerPrice != null
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: offerPrice,
+            priceCurrency: service.currency,
+            availability: "https://schema.org/InStock",
+            ...(offerDescription ? { description: offerDescription } : {}),
+          },
+        }
+      : {}),
+    additionalProperty,
   };
 }
 
@@ -636,49 +671,68 @@ export function generateDestinationJsonLd(
     }),
   };
 
-  const visaServices = destination.visaTypes.map(visa => ({
-    "@type": "Service",
-    name: visa.name,
-    description:
-      labels?.visaDescriptionTemplate
-        ?.replace("{type}", visa.type)
-        .replace("{destination}", destination.localizedName) ||
-      `${visa.type} visa for ${destination.localizedName}`,
-    serviceType: labels?.visaServiceType || "Visa Application Service",
-    areaServed: {
-      "@id": `${destinationUrl}#tourist-destination`,
-    },
-    hasOfferCatalog: {
-      "@type": "OfferCatalog",
-      name: `${visa.name} Offers`,
-      itemListElement: [
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@id": `${destinationUrl}#service-${visa.name.toLowerCase().replace(/\s+/g, "-")}`,
-          },
-          price: visa.fee.toString(),
-          priceCurrency: visa.currency,
-          availability: "https://schema.org/InStock",
-          description:
-            labels?.visaOfferDescriptionTemplate?.replace(
-              "{days}",
-              visa.duration.toString()
-            ) || `Valid for ${visa.duration} days`,
-        },
-      ],
-    },
-    ...(visa.processingTime && {
-      additionalProperty: [
-        {
-          "@type": "PropertyValue",
-          name: labels?.additionalPropertyProcessingTime || "Processing Time",
-          value: `P${visa.processingTime}D`,
-          valueReference: "https://schema.org/Duration",
-        },
-      ],
-    }),
-  }));
+  const visaServices = destination.visaTypes.map(visa => {
+    const verified = isVisaRecordVerified(visa);
+    const offerPrice =
+      verified && visa.isFree
+        ? "0"
+        : verified && typeof visa.fee === "number" && visa.fee > 0
+          ? visa.fee.toString()
+          : null;
+
+    return {
+      "@type": "Service",
+      name: visa.name,
+      description:
+        labels?.visaDescriptionTemplate
+          ?.replace("{type}", visa.type)
+          .replace("{destination}", destination.localizedName) ||
+        `${visa.type} visa for ${destination.localizedName}`,
+      serviceType: labels?.visaServiceType || "Visa Application Service",
+      areaServed: {
+        "@id": `${destinationUrl}#tourist-destination`,
+      },
+      ...(offerPrice != null
+        ? {
+            hasOfferCatalog: {
+              "@type": "OfferCatalog",
+              name: `${visa.name} Offers`,
+              itemListElement: [
+                {
+                  "@type": "Offer",
+                  itemOffered: {
+                    "@id": `${destinationUrl}#service-${visa.name.toLowerCase().replace(/\s+/g, "-")}`,
+                  },
+                  price: offerPrice,
+                  priceCurrency: visa.currency,
+                  availability: "https://schema.org/InStock",
+                  description:
+                    visa.duration != null
+                      ? labels?.visaOfferDescriptionTemplate?.replace(
+                          "{days}",
+                          visa.duration.toString()
+                        ) || `Valid for ${visa.duration} days`
+                      : undefined,
+                },
+              ],
+            },
+          }
+        : {}),
+      ...(verified && visa.processingTime != null
+        ? {
+            additionalProperty: [
+              {
+                "@type": "PropertyValue",
+                name:
+                  labels?.additionalPropertyProcessingTime || "Processing Time",
+                value: `P${visa.processingTime}D`,
+                valueReference: "https://schema.org/Duration",
+              },
+            ],
+          }
+        : {}),
+    };
+  });
 
   return {
     "@context": "https://schema.org",
