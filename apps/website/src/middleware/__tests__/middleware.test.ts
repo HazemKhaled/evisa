@@ -249,11 +249,11 @@ describe("catalog pagination redirects", () => {
     );
   });
 
-  it("308-redirects /en/d?page=2 to /en/d/page/2", () => {
+  it("308-redirects /en/d?page=2 to /en/d (single-page catalog)", () => {
     const response = middleware(request("/en/d?page=2"));
     expect(response.status).toBe(308);
     expect(response.headers.get("location")).toBe(
-      "https://gettravelvisa.com/en/d/page/2"
+      "https://gettravelvisa.com/en/d"
     );
   });
 
@@ -283,17 +283,35 @@ describe("catalog pagination redirects", () => {
     );
   });
 
-  it("preserves other query params when redirecting page", () => {
+  it("preserves other query params when redirecting page for destinations", () => {
     const response = middleware(request("/en/d?page=3&search=japan"));
     expect(response.status).toBe(308);
     expect(response.headers.get("location")).toBe(
-      "https://gettravelvisa.com/en/d/page/3?search=japan"
+      "https://gettravelvisa.com/en/d?search=japan"
     );
   });
 
-  it("allows /d/page/N through destination ISO2 validation", () => {
+  it("308-redirects legacy /en/d/page/2 to /en/d (single-page catalog)", () => {
     const response = middleware(request("/en/d/page/2"));
-    expect(response.status).not.toBe(404);
-    expect(response.headers.get("location")).toBeNull();
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d"
+    );
+  });
+
+  it("308-redirects /en/d?page=3&continent=Asia to /en/d?continent=Asia", () => {
+    const response = middleware(request("/en/d?page=3&continent=Asia"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/d?continent=Asia"
+    );
+  });
+
+  it("blog pagination still works: /en/blog?page=2 redirects to /en/blog/page/2", () => {
+    const response = middleware(request("/en/blog?page=2"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://gettravelvisa.com/en/blog/page/2"
+    );
   });
 });

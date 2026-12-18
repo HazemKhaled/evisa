@@ -57,5 +57,5 @@ export default async function DestinationsPage({
   params,
 }: DestinationsPageProps) {
   const { locale } = await params;
-  return DestinationsCatalogPage({ locale, page: 1 });
+  return DestinationsCatalogPage({ locale });
 }

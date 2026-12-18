@@ -72,11 +72,8 @@ export async function EnhancedPagination({
 }: EnhancedPaginationProps) {
   const { t } = await getTranslation(locale, "common");
 
-  // Default URL builder for destinations-style pagination
-  const buildUrl =
-    buildPaginationUrl ||
-    ((page: number) =>
-      page > 1 ? `/${locale}/d/page/${page}` : `/${locale}/d`);
+  // Default URL builder (destinations are now single-page; uses index)
+  const buildUrl = buildPaginationUrl || ((_page: number) => `/${locale}/d`);
 
   if (totalPages <= 1) return null;
 

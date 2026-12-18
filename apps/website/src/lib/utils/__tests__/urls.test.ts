@@ -66,15 +66,18 @@ describe("URL utilities", () => {
       expect(result).toBe("/en/blog/page/2?tag=travel&destination=usa");
     });
 
-    it("builds destinations URL with path-based pagination", () => {
+    it("builds destinations URL (single-page, no pagination)", () => {
       expect(buildDestinationsUrl("en")).toBe("/en/d");
-      expect(buildDestinationsUrl("en", { page: 2 })).toBe("/en/d/page/2");
+      expect(buildDestinationsUrl("en", { page: 2 })).toBe("/en/d");
       expect(buildDestinationsUrl("en", { page: 1, search: "japan" })).toBe(
         "/en/d?search=japan"
       );
       expect(buildDestinationsUrl("en", { page: 3, continent: "Asia" })).toBe(
-        "/en/d/page/3?continent=Asia"
+        "/en/d?continent=Asia"
       );
+      expect(
+        buildDestinationsUrl("en", { search: "japan", continent: "Asia" })
+      ).toBe("/en/d?search=japan&continent=Asia");
     });
 
     it("handles empty search params", () => {

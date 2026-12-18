@@ -13,9 +13,12 @@
     "searchPlaceholder": "البحث عن وجهات..."
   },
   "filters": {
-    "allContinents": "جميع القارات",
+    "allContinents": "جميع المناطق",
     "searchLabel": "البحث عن وجهات",
-    "continentLabel": "التصفية حسب القارة"
+    "continentLabel": "التصفية حسب المنطقة",
+    "regionLabel": "المنطقة",
+    "groupByRegion": "تجميع حسب المنطقة",
+    "groupAlphabetically": "أ–ي"
   },
   "results": {
     "showing": "عرض {{count}} من {{total}} وجهة"
@@ -32,5 +35,12 @@
   },
   "aria": {
     "breadcrumb": "تنقل مسار التنقل للوجهات"
-  }
+  },
+  "letterIndex": {
+    "jumpTo": "الانتقال إلى الوجهات التي تبدأ بـ"
+  },
+  "popular": {
+    "title": "وجهات شائعة"
+  },
+  "loading": "جاري تحميل الوجهات..."
 }
