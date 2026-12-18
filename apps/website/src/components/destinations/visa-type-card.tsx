@@ -14,6 +14,11 @@ import Link from "next/link";
 
 import type { VisaTypeWithI18n } from "@/lib/services/visa-service";
 import {
+  formatVisaDaysLabel,
+  formatVisaFeeLabel,
+  visaVerifiedFromRecord,
+} from "@/lib/utils/visa-display";
+import {
   getCountryFlagEmoji,
   getVisaCategoryConfig,
   isFastProcessing,
@@ -37,8 +42,20 @@ export function VisaTypeCard({
   const descriptionId = `visa-desc-${visaType.id}`;
   const config = getVisaCategoryConfig(visaType.type);
   const flagEmoji = getCountryFlagEmoji(visaType.destinationCode);
-  const fastProcessing = isFastProcessing(visaType.processingTime);
+  const verified = visaVerifiedFromRecord(visaType);
+  const fastProcessing = verified && isFastProcessing(visaType.processingTime);
   const hasDocuments = visaType.documents && visaType.documents.length > 0;
+  const feeLabel = formatVisaFeeLabel(visaType, tCommon);
+  const processingLabel = formatVisaDaysLabel(
+    visaType.processingTime,
+    verified,
+    tCommon
+  );
+  const durationLabel = formatVisaDaysLabel(
+    visaType.duration,
+    verified,
+    tCommon
+  );
 
   return (
     <Link href={visaUrl} className={cn("group", className)}>
@@ -122,10 +139,7 @@ export function VisaTypeCard({
               <span>{tCommon("labels.processingTime")}</span>
             </div>
             <div className="text-sm font-bold text-gray-900">
-              {visaType.processingTime}{" "}
-              {visaType.processingTime === 1
-                ? tCommon("labels.day")
-                : tCommon("labels.days")}
+              {processingLabel}
             </div>
           </div>
 
@@ -136,10 +150,7 @@ export function VisaTypeCard({
               <span>{tCommon("labels.duration")}</span>
             </div>
             <div className="text-sm font-bold text-gray-900">
-              {visaType.duration}{" "}
-              {visaType.duration === 1
-                ? tCommon("labels.day")
-                : tCommon("labels.days")}
+              {durationLabel}
             </div>
           </div>
 
@@ -149,11 +160,7 @@ export function VisaTypeCard({
               <DollarSign className="h-3 w-3" aria-hidden="true" />
               <span>{tCommon("labels.fee")}</span>
             </div>
-            <div className="text-sm font-bold text-gray-900">
-              {visaType.fee === 0
-                ? tCommon("labels.free")
-                : `${visaType.fee} ${visaType.currency}`}
-            </div>
+            <div className="text-sm font-bold text-gray-900">{feeLabel}</div>
           </div>
 
           {/* Max Stay or Entry Type */}

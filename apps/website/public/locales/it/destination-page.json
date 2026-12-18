@@ -57,6 +57,8 @@
     "lastUpdated": "Ultimo aggiornamento",
     "checkEligibility": "Verifica idoneità",
     "applyNow": "Richiedi ora",
+    "notYetVerified": "Non ancora verificato",
+    "checkOfficialSource": "Controlla la fonte ufficiale",
     "free": "Gratuito",
     "visaType": "Visto {{type}}"
   },
@@ -196,6 +198,5 @@
       "costVisaFreeAnswer": "L'ingresso in {{destination}} è senza visto per i cittadini di {{passport}} per soggiorni brevi.",
       "costRangeAnswer": "Le tariffe del visto per {{destination}} variano da {{feeSummary}} a seconda del tipo di visto."
     }
-
   }
 }

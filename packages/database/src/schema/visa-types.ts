@@ -18,10 +18,10 @@ export const visaTypes = sqliteTable(
       .references(() => countries.code)
       .notNull(),
     type: text("type").notNull(), // e.g., "tourist", "business", "transit", "student"
-    duration: integer("duration").notNull(), // Duration in days
+    duration: integer("duration"), // Duration in days; null = unknown per HAZ-89
     maxStay: integer("max_stay"), // Maximum stay duration in days
-    processingTime: integer("processing_time").notNull(), // Processing time in days
-    fee: real("fee").notNull(), // Fee in USD
+    processingTime: integer("processing_time"), // Processing time in days; null = unknown per HAZ-89
+    fee: real("fee"), // Fee in USD; null = unknown per HAZ-89
     currency: text("currency").default("USD").notNull(),
     requiresInterview: integer("requires_interview", { mode: "boolean" })
       .default(false)
@@ -40,6 +40,9 @@ export const visaTypes = sqliteTable(
       .$onUpdate(() => sql`(strftime('%s', 'now'))`)
       .notNull(),
     deletedAt: integer("deleted_at", { mode: "timestamp" }),
+    isFree: integer("is_free", { mode: "boolean" }).default(false).notNull(), // Explicit free flag; requires sourceUrl to display as Free
+    sourceUrl: text("source_url"), // Official source for fee/requirements verification
+    lastVerifiedAt: integer("last_verified_at", { mode: "timestamp" }), // Verification timestamp
   },
   table => [
     unique().on(table.destinationCode, table.type),

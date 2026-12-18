@@ -57,6 +57,8 @@
     "lastUpdated": "Zuletzt aktualisiert",
     "checkEligibility": "Berechtigung prüfen",
     "applyNow": "Jetzt beantragen",
+    "notYetVerified": "Noch nicht verifiziert",
+    "checkOfficialSource": "Offizielle Quelle prüfen",
     "free": "Kostenlos",
     "visaType": "{{type}}-Visum"
   },
@@ -196,6 +198,5 @@
       "costVisaFreeAnswer": "Die Einreise nach {{destination}} ist für Staatsbürger von {{passport}} bei Kurzbesuchen visumfrei.",
       "costRangeAnswer": "Die Visumgebühren für {{destination}} liegen je nach Visumtyp bei {{feeSummary}}."
     }
-
   }
 }

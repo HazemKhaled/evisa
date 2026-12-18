@@ -37,16 +37,23 @@ const visaTypeI18nSchema = z.object({
   description: z.string().optional(),
 });
 
+const optionalNonNegativeNumber = z.preprocess(value => {
+  if (value === "" || value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? value : parsed;
+}, z.number().min(0).nullable().optional());
+
 const visaTypeSchema = z.object({
   destinationCode: z.string().min(2, "Destination is required"),
   type: z.string().min(1, "Type is required"),
-  duration: z.coerce.number().min(1, "Duration must be at least 1 day"),
-  maxStay: z.coerce.number().optional(),
-  processingTime: z.coerce
-    .number()
-    .min(1, "Processing time must be at least 1 day"),
-  fee: z.coerce.number().min(0, "Fee must be at least 0"),
+  duration: optionalNonNegativeNumber,
+  maxStay: optionalNonNegativeNumber,
+  processingTime: optionalNonNegativeNumber,
+  fee: optionalNonNegativeNumber,
   currency: z.string().default("USD"),
+  isFree: z.boolean(),
+  sourceUrl: z.string().url("Must be a valid URL").or(z.literal("")).optional(),
+  lastVerifiedAt: z.string().optional(),
   requiresInterview: z.boolean(),
   isMultiEntry: z.boolean(),
   isActive: z.boolean(),
@@ -87,11 +94,14 @@ export function VisaTypeDialog({
     defaultValues: {
       destinationCode: "",
       type: "",
-      duration: 30,
-      maxStay: undefined,
-      processingTime: 7,
-      fee: 0,
+      duration: null,
+      maxStay: null,
+      processingTime: null,
+      fee: null,
       currency: "USD",
+      isFree: false,
+      sourceUrl: "",
+      lastVerifiedAt: "",
       requiresInterview: false,
       isMultiEntry: false,
       isActive: true,
@@ -111,10 +121,20 @@ export function VisaTypeDialog({
             setValue("destinationCode", data.visaType.destinationCode);
             setValue("type", data.visaType.type);
             setValue("duration", data.visaType.duration);
-            setValue("maxStay", data.visaType.maxStay ?? undefined);
+            setValue("maxStay", data.visaType.maxStay);
             setValue("processingTime", data.visaType.processingTime);
             setValue("fee", data.visaType.fee);
             setValue("currency", data.visaType.currency);
+            setValue("isFree", data.visaType.isFree);
+            setValue("sourceUrl", data.visaType.sourceUrl ?? "");
+            setValue(
+              "lastVerifiedAt",
+              data.visaType.lastVerifiedAt
+                ? new Date(data.visaType.lastVerifiedAt)
+                    .toISOString()
+                    .slice(0, 10)
+                : ""
+            );
             setValue("requiresInterview", data.visaType.requiresInterview);
             setValue("isMultiEntry", data.visaType.isMultiEntry);
             setValue("isActive", data.visaType.isActive);
@@ -180,7 +200,12 @@ export function VisaTypeDialog({
     const formData = {
       ...data,
       destinationCode: data.destinationCode.toUpperCase(),
-      maxStay: data.maxStay || undefined,
+      duration: data.duration ?? null,
+      maxStay: data.maxStay ?? null,
+      processingTime: data.processingTime ?? null,
+      fee: data.fee ?? null,
+      sourceUrl: data.sourceUrl?.trim() || null,
+      lastVerifiedAt: data.lastVerifiedAt?.trim() || null,
       requirements: requirements.length > 0 ? requirements : undefined,
       documents: documents.length > 0 ? documents : undefined,
       i18n: i18nArray,
@@ -236,7 +261,7 @@ export function VisaTypeDialog({
               <FormInput
                 label="Duration (days)"
                 type="number"
-                placeholder="30"
+                placeholder="Leave blank if unknown"
                 {...register("duration")}
                 error={errors.duration?.message}
               />
@@ -250,7 +275,7 @@ export function VisaTypeDialog({
               <FormInput
                 label="Processing Time (days)"
                 type="number"
-                placeholder="7"
+                placeholder="Leave blank if unknown"
                 {...register("processingTime")}
                 error={errors.processingTime?.message}
               />
@@ -261,7 +286,7 @@ export function VisaTypeDialog({
                 label="Fee"
                 type="number"
                 step="0.01"
-                placeholder="0.00"
+                placeholder="Leave blank if unknown"
                 {...register("fee")}
                 error={errors.fee?.message}
               />
@@ -273,7 +298,24 @@ export function VisaTypeDialog({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              <FormInput
+                label="Official source URL"
+                type="url"
+                placeholder="https://..."
+                {...register("sourceUrl")}
+                error={errors.sourceUrl?.message}
+              />
+              <FormInput
+                label="Last verified at"
+                type="date"
+                {...register("lastVerifiedAt")}
+                error={errors.lastVerifiedAt?.message}
+              />
+            </div>
+
+            <div className="grid grid-cols-4 gap-4">
+              <FormCheckbox label="Explicitly free" {...register("isFree")} />
               <FormCheckbox
                 label="Requires Interview"
                 {...register("requiresInterview")}

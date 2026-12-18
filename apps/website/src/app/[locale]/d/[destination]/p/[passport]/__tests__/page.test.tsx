@@ -140,6 +140,7 @@ const sampleDestination = {
       isMultiEntry: false,
       documents: ["passport", "photo"],
       requirements: ["Valid passport"],
+      isFree: false,
     },
   ],
 };

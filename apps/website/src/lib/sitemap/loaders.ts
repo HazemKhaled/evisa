@@ -15,6 +15,8 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { visaVerifiedSql } from "@/lib/utils/visa-verification-sql";
+
 /** Minimal blog fields needed for sitemap generation (no post body). */
 export interface SitemapBlogPost {
   slug: string;
@@ -124,11 +126,12 @@ export async function getActiveVisaTypesForSitemap(): Promise<
             eq(visaTypes.isActive, true),
             isNull(visaTypes.deletedAt),
             eq(countries.isActive, true),
-            isNull(countries.deletedAt)
+            isNull(countries.deletedAt),
+            visaVerifiedSql()
           )
         );
     },
-    ["sitemap-active-visa-types"],
+    ["sitemap-verified-visa-types"],
     { tags: ["visas", "sitemap-visas"], revalidate: 86400 }
   );
 

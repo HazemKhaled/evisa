@@ -18,6 +18,7 @@ import {
 import { unstable_cache } from "next/cache";
 
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
+import { isVisaRecordVerified } from "@/lib/utils/visa-verification";
 
 import { generateAffiliateUrl } from "./affiliate-url";
 
@@ -32,11 +33,14 @@ export interface VisaType {
   id: number;
   destinationCode: string;
   type: string;
-  duration: number;
+  duration: number | null;
   maxStay: number | null;
-  processingTime: number;
-  fee: number;
+  processingTime: number | null;
+  fee: number | null;
   currency: string;
+  isFree: boolean;
+  sourceUrl: string | null;
+  lastVerifiedAt: Date | string | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   requirements: string[] | null;
@@ -47,11 +51,14 @@ export interface VisaTypeWithI18n {
   id: number;
   destinationCode: string;
   type: string;
-  duration: number;
+  duration: number | null;
   maxStay: number | null;
-  processingTime: number;
-  fee: number;
+  processingTime: number | null;
+  fee: number | null;
   currency: string;
+  isFree: boolean;
+  sourceUrl: string | null;
+  lastVerifiedAt: Date | string | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   requirements: string[] | null;
@@ -440,29 +447,23 @@ export async function getVisaRequirements(
           .filter(er => er.eligibilityStatus === "not_allowed")
           .map(er => er.passportCode);
 
-        // Calculate processing time and fee ranges. With no visa types,
-        // represent the ranges as null (unavailable) instead of the Infinity /
-        // -Infinity that Math.min/Math.max produce on empty arrays.
-        const processingTimeRange =
-          visaTypesForDestination.length > 0
-            ? {
-                min: Math.min(
-                  ...visaTypesForDestination.map(vt => vt.processingTime)
-                ),
-                max: Math.max(
-                  ...visaTypesForDestination.map(vt => vt.processingTime)
-                ),
-              }
-            : null;
-
-        const feeRange =
-          visaTypesForDestination.length > 0
-            ? {
-                min: Math.min(...visaTypesForDestination.map(vt => vt.fee)),
-                max: Math.max(...visaTypesForDestination.map(vt => vt.fee)),
-                currency: visaTypesForDestination[0]?.currency || "USD",
-              }
-            : null;
+        // Fee / processing ranges only from verified records (never placeholder 0).
+        const verifiedVisaTypes = visaTypesForDestination.filter(vt =>
+          isVisaRecordVerified(vt)
+        );
+        const processingTimes = verifiedVisaTypes
+          .map(vt => vt.processingTime)
+          .filter((value): value is number => typeof value === "number");
+        const fees = verifiedVisaTypes
+          .map(vt => {
+            if (vt.isFree) return 0;
+            return typeof vt.fee === "number" && vt.fee > 0 ? vt.fee : null;
+          })
+          .filter((value): value is number => typeof value === "number");
+        const currency =
+          verifiedVisaTypes[0]?.currency ||
+          visaTypesForDestination[0]?.currency ||
+          "USD";
 
         return {
           destinationCode: destination.code,
@@ -473,8 +474,21 @@ export async function getVisaRequirements(
           etaCountries,
           notAllowedCountries,
           generalRequirements: [], // Can be enhanced with actual requirements data
-          processingTimeRange,
-          feeRange,
+          processingTimeRange:
+            processingTimes.length > 0
+              ? {
+                  min: Math.min(...processingTimes),
+                  max: Math.max(...processingTimes),
+                }
+              : null,
+          feeRange:
+            fees.length > 0
+              ? {
+                  min: Math.min(...fees),
+                  max: Math.max(...fees),
+                  currency,
+                }
+              : null,
         };
       } catch (error) {
         console.error(
@@ -521,6 +535,9 @@ export async function getRandomVisaTypes(
             processingTime: visaTypes.processingTime,
             fee: visaTypes.fee,
             currency: visaTypes.currency,
+            isFree: visaTypes.isFree,
+            sourceUrl: visaTypes.sourceUrl,
+            lastVerifiedAt: visaTypes.lastVerifiedAt,
             requiresInterview: visaTypes.requiresInterview,
             isMultiEntry: visaTypes.isMultiEntry,
             requirements: visaTypes.requirements,
@@ -564,6 +581,9 @@ export async function getRandomVisaTypes(
           processingTime: result.processingTime,
           fee: result.fee,
           currency: result.currency,
+          isFree: result.isFree,
+          sourceUrl: result.sourceUrl,
+          lastVerifiedAt: result.lastVerifiedAt,
           requiresInterview: result.requiresInterview,
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
@@ -611,6 +631,9 @@ export async function getVisaTypesByDestination(
             processingTime: visaTypes.processingTime,
             fee: visaTypes.fee,
             currency: visaTypes.currency,
+            isFree: visaTypes.isFree,
+            sourceUrl: visaTypes.sourceUrl,
+            lastVerifiedAt: visaTypes.lastVerifiedAt,
             requiresInterview: visaTypes.requiresInterview,
             isMultiEntry: visaTypes.isMultiEntry,
             requirements: visaTypes.requirements,
@@ -654,6 +677,9 @@ export async function getVisaTypesByDestination(
           processingTime: result.processingTime,
           fee: result.fee,
           currency: result.currency,
+          isFree: result.isFree,
+          sourceUrl: result.sourceUrl,
+          lastVerifiedAt: result.lastVerifiedAt,
           requiresInterview: result.requiresInterview,
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
@@ -703,6 +729,9 @@ export async function getAllVisaTypes(
             processingTime: visaTypes.processingTime,
             fee: visaTypes.fee,
             currency: visaTypes.currency,
+            isFree: visaTypes.isFree,
+            sourceUrl: visaTypes.sourceUrl,
+            lastVerifiedAt: visaTypes.lastVerifiedAt,
             requiresInterview: visaTypes.requiresInterview,
             isMultiEntry: visaTypes.isMultiEntry,
             requirements: visaTypes.requirements,
@@ -745,6 +774,9 @@ export async function getAllVisaTypes(
           processingTime: result.processingTime,
           fee: result.fee,
           currency: result.currency,
+          isFree: result.isFree,
+          sourceUrl: result.sourceUrl,
+          lastVerifiedAt: result.lastVerifiedAt,
           requiresInterview: result.requiresInterview,
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,
@@ -792,6 +824,9 @@ export async function getVisaTypeById(
             processingTime: visaTypes.processingTime,
             fee: visaTypes.fee,
             currency: visaTypes.currency,
+            isFree: visaTypes.isFree,
+            sourceUrl: visaTypes.sourceUrl,
+            lastVerifiedAt: visaTypes.lastVerifiedAt,
             requiresInterview: visaTypes.requiresInterview,
             isMultiEntry: visaTypes.isMultiEntry,
             requirements: visaTypes.requirements,
@@ -840,6 +875,9 @@ export async function getVisaTypeById(
           processingTime: result.processingTime,
           fee: result.fee,
           currency: result.currency,
+          isFree: result.isFree,
+          sourceUrl: result.sourceUrl,
+          lastVerifiedAt: result.lastVerifiedAt,
           requiresInterview: result.requiresInterview,
           isMultiEntry: result.isMultiEntry,
           requirements: result.requirements,

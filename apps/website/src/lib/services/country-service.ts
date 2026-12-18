@@ -21,6 +21,7 @@ import {
 import { unstable_cache } from "next/cache";
 
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
+import { visaVerifiedSql } from "@/lib/utils/visa-verification-sql";
 
 /**
  * Input validation and sanitization utilities
@@ -83,7 +84,7 @@ async function getVisaStatsForDestinations(
     return { visaStatsMap: new Map(), visaFreeSet: new Set() };
   }
 
-  const [visaStatRows, visaFreeRows] = await Promise.all([
+  const [visaStatRows, verifiedFeeRows, visaFreeRows] = await Promise.all([
     selectInChunks(destCodes, chunk =>
       db
         .select({
@@ -91,6 +92,7 @@ async function getVisaStatsForDestinations(
           totalVisaTypes: count(visaTypes.id),
           avgProcessingTime: avg(visaTypes.processingTime),
           minFee: min(visaTypes.fee),
+          isFree: visaTypes.isFree,
         })
         .from(visaTypes)
         .where(
@@ -98,6 +100,23 @@ async function getVisaStatsForDestinations(
             inArray(visaTypes.destinationCode, chunk),
             eq(visaTypes.isActive, true),
             isNull(visaTypes.deletedAt)
+          )
+        )
+        .groupBy(visaTypes.destinationCode)
+    ),
+    selectInChunks(destCodes, chunk =>
+      db
+        .select({
+          destinationCode: visaTypes.destinationCode,
+          minFee: min(visaTypes.fee),
+        })
+        .from(visaTypes)
+        .where(
+          and(
+            inArray(visaTypes.destinationCode, chunk),
+            eq(visaTypes.isActive, true),
+            isNull(visaTypes.deletedAt),
+            visaVerifiedSql()
           )
         )
         .groupBy(visaTypes.destinationCode)
@@ -121,6 +140,13 @@ async function getVisaStatsForDestinations(
     ),
   ]);
 
+  const verifiedMinFeeByDestination = new Map(
+    verifiedFeeRows.map(r => [
+      r.destinationCode,
+      r.minFee != null ? Number(r.minFee) : 0,
+    ])
+  );
+
   const visaStatsMap = new Map(
     visaStatRows.map(r => [
       r.destinationCode,
@@ -129,7 +155,7 @@ async function getVisaStatsForDestinations(
         avgProcessingTime: r.avgProcessingTime
           ? Math.round(Number(r.avgProcessingTime))
           : 0,
-        minFee: r.minFee ? Number(r.minFee) : 0,
+        minFee: verifiedMinFeeByDestination.get(r.destinationCode) ?? 0,
       },
     ])
   );
@@ -172,15 +198,16 @@ export interface VisaTypeInfo {
   id: number;
   type: string;
   name: string;
-  duration: number;
-  fee: number;
+  duration: number | null;
+  fee: number | null;
   currency: string;
-  processingTime: number;
+  processingTime: number | null;
   maxStay: number | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   documents: string[] | null;
   requirements: string[] | null;
+  isFree: boolean;
 }
 
 /**
@@ -921,6 +948,7 @@ export async function getDestinationDetails(
               isMultiEntry: visaTypes.isMultiEntry,
               documents: visaTypes.documents,
               requirements: visaTypes.requirements,
+              isFree: visaTypes.isFree,
             })
             .from(visaTypes)
             .leftJoin(
@@ -970,6 +998,7 @@ export async function getDestinationDetails(
             isMultiEntry: vt.isMultiEntry,
             documents: vt.documents,
             requirements: vt.requirements,
+            isFree: vt.isFree,
           })
         );
 

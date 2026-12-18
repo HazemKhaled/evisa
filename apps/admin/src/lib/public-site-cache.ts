@@ -40,8 +40,8 @@ const PUBLIC_SITE_DESTINATION_TAGS = [
   "continents",
 ];
 
-/** Visa data tags */
-const PUBLIC_SITE_VISA_TAGS = ["visas"];
+/** Present on every entry `apps/website/src/lib/services/visa-service.ts` caches. */
+const PUBLIC_SITE_VISA_TAGS = ["visas", "sitemap-visas"];
 
 /** Sitemaps depend on blog, destination, and visa data. */
 const PUBLIC_SITE_SITEMAP_TAGS = [
@@ -71,6 +71,7 @@ const PUBLIC_SITE_VISA_ROUTES = [
   "/[locale]",
   "/[locale]/d/[destination]",
   "/[locale]/d/[destination]/v/[visaType]",
+  "/[locale]/d/sitemap.xml",
 ];
 
 const PUBLIC_SITE_SITEMAP_ROUTES = [

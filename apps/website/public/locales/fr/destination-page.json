@@ -57,6 +57,8 @@
     "lastUpdated": "Dernière mise à jour",
     "checkEligibility": "Vérifier l'éligibilité",
     "applyNow": "Demander maintenant",
+    "notYetVerified": "Pas encore vérifié",
+    "checkOfficialSource": "Consulter la source officielle",
     "free": "Gratuit",
     "visaType": "Visa {{type}}"
   },
@@ -196,6 +198,5 @@
       "costVisaFreeAnswer": "L'entrée en {{destination}} est exemptée de visa pour les citoyens de {{passport}} pour les courts séjours.",
       "costRangeAnswer": "Les frais de visa pour {{destination}} vont de {{feeSummary}} selon le type de visa."
     }
-
   }
 }
