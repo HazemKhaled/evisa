@@ -10,12 +10,14 @@ import {
   blogTags,
   count,
   eq,
+  forEachChunk,
   getDb,
   isNull,
   like,
   type NewBlogPost,
   type NewBlogPostI18n,
   or,
+  rowsPerD1Statement,
 } from "@repo/database";
 import { type PaginatedResult } from "@repo/utils";
 import { revalidatePath } from "next/cache";
@@ -55,6 +57,23 @@ interface GetBlogPostsPaginatedInput {
   page?: number;
   pageSize?: number;
   search?: string;
+}
+
+/** Bound placeholders on one `blog_post_tags` insert row (`post_id`, `tag_id`). */
+const BLOG_POST_TAG_INSERT_PARAMS = 2;
+
+/**
+ * Insert post/tag links in batches that stay under D1's bound-parameter cap.
+ */
+async function insertBlogPostTags(
+  db: ReturnType<typeof getDb>,
+  tagRecords: { postId: number; tagId: number }[]
+): Promise<void> {
+  await forEachChunk(
+    tagRecords,
+    chunk => db.insert(blogPostTags).values(chunk),
+    rowsPerD1Statement(BLOG_POST_TAG_INSERT_PARAMS)
+  );
 }
 
 export async function getBlogPosts(): Promise<BlogPost[]> {
@@ -192,7 +211,7 @@ export async function createBlogPost(
         postId: created.id,
         tagId,
       }));
-      await db.insert(blogPostTags).values(tagRecords);
+      await insertBlogPostTags(db, tagRecords);
     }
 
     // Purge incremental cache for published locales if the post is published
@@ -256,7 +275,7 @@ export async function updateBlogPost(
         postId: input.id,
         tagId,
       }));
-      await db.insert(blogPostTags).values(tagRecords);
+      await insertBlogPostTags(db, tagRecords);
     }
 
     // Purge incremental cache for published locales if the post is published

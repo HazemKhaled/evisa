@@ -2,7 +2,7 @@ import * as dbConnection from "@repo/database";
 
 import { getIndexableTagsForLocale } from "../blog-service";
 
-jest.mock("@repo/database");
+jest.mock("@repo/database", () => jest.requireActual("@repo/database"));
 
 const mockDbConnection = dbConnection as jest.Mocked<typeof dbConnection>;
 

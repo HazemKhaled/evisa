@@ -12,7 +12,9 @@ import {
   blogPostsI18n,
   blogPostTags,
   blogTags,
+  chunkForD1,
   count,
+  D1_SAFE_IN_CHUNK_SIZE,
   desc,
   eq,
   getDb,
@@ -21,6 +23,7 @@ import {
   isNull,
   like,
   or,
+  selectInChunks,
   sql,
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
@@ -86,11 +89,13 @@ async function getTagsForPostIds(
   postIds: number[]
 ): Promise<Map<number, string[]>> {
   if (postIds.length === 0) return new Map();
-  const rows = await db
-    .select({ postId: blogPostTags.postId, tagSlug: blogTags.slug })
-    .from(blogPostTags)
-    .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
-    .where(inArray(blogPostTags.postId, postIds));
+  const rows = await selectInChunks(postIds, chunk =>
+    db
+      .select({ postId: blogPostTags.postId, tagSlug: blogTags.slug })
+      .from(blogPostTags)
+      .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+      .where(inArray(blogPostTags.postId, chunk))
+  );
   const map = new Map<number, string[]>();
   for (const row of rows) {
     const existing = map.get(row.postId) ?? [];
@@ -451,6 +456,128 @@ export async function getBlogPostsByTag(
   return cachedFn();
 }
 
+interface RelatedPostRow {
+  post: {
+    id: number;
+    slug: string;
+    publishedAt: Date | string | number;
+  };
+  i18n: unknown;
+}
+
+/**
+ * Locale, published flag, and slug exclusion are bound alongside every
+ * destination LIKE / tag IN value. Keep each group inside the safe IN budget.
+ */
+function chunkRelatedPostFilters(
+  destinations: string[],
+  tags: string[]
+): { destinations: string[]; tags: string[] }[] {
+  if (destinations.length + tags.length <= D1_SAFE_IN_CHUNK_SIZE) {
+    return [{ destinations, tags }];
+  }
+
+  return [
+    ...chunkForD1(destinations).map(destinationChunk => ({
+      destinations: destinationChunk,
+      tags: [] as string[],
+    })),
+    ...chunkForD1(tags).map(tagChunk => ({
+      destinations: [] as string[],
+      tags: tagChunk,
+    })),
+  ];
+}
+
+function publishedAtTime(value: Date | string | number): number {
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+/**
+ * Union chunked OR-matches and keep the same top `limit` rows a single
+ * `ORDER BY published_at DESC LIMIT` query would return.
+ */
+function mergeRelatedPosts(
+  groups: RelatedPostRow[][],
+  limit: number
+): RelatedPostRow[] {
+  if (groups.length <= 1) {
+    return groups[0] ?? [];
+  }
+
+  const bySlug = new Map<string, RelatedPostRow>();
+  for (const row of groups.flat()) {
+    const existing = bySlug.get(row.post.slug);
+    if (
+      !existing ||
+      publishedAtTime(row.post.publishedAt) >
+        publishedAtTime(existing.post.publishedAt)
+    ) {
+      bySlug.set(row.post.slug, row);
+    }
+  }
+
+  return [...bySlug.values()]
+    .sort(
+      (left, right) =>
+        publishedAtTime(right.post.publishedAt) -
+        publishedAtTime(left.post.publishedAt)
+    )
+    .slice(0, limit);
+}
+
+async function selectRelatedPosts(
+  db: ReturnType<typeof getDb>,
+  locale: string,
+  currentPostSlug: string,
+  destinations: string[],
+  tags: string[],
+  limit: number
+): Promise<RelatedPostRow[]> {
+  const destinationConditions = destinations.map(
+    destination =>
+      sql`${blogPosts.destinations} LIKE ${"%" + destination + "%"}`
+  );
+  const tagConditions =
+    tags.length > 0
+      ? [
+          sql`EXISTS (
+          SELECT 1 FROM ${blogPostTags}
+          INNER JOIN ${blogTags} ON ${blogPostTags.tagId} = ${blogTags.id}
+          WHERE ${blogPostTags.postId} = ${blogPosts.id}
+          AND ${blogTags.slug} IN (${sql.join(
+            tags.map(tag => sql`${tag}`),
+            sql`, `
+          )})
+        )`,
+        ]
+      : [];
+  const matchingConditions = [...destinationConditions, ...tagConditions];
+  if (matchingConditions.length === 0) {
+    return [];
+  }
+
+  return db
+    .select({
+      post: blogPosts,
+      i18n: blogPostsI18n,
+    })
+    .from(blogPosts)
+    .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
+    .where(
+      and(
+        eq(blogPostsI18n.locale, locale),
+        eq(blogPosts.isPublished, true),
+        isNull(blogPosts.deletedAt),
+        sql`${blogPosts.slug} != ${currentPostSlug}`,
+        or(...matchingConditions)
+      )
+    )
+    .orderBy(desc(blogPosts.publishedAt))
+    .limit(limit);
+}
+
 /**
  * Get related blog posts based on destinations AND tags from a specific post (optimized for blog detail pages)
  * Cached for 24 hours (86400 seconds) with ISR revalidation tag
@@ -501,81 +628,20 @@ export async function getRelatedBlogPostsOptimized(
           );
         }
 
-        // Build query for posts matching destinations OR tags
-        const destinationConditions =
-          destinations?.length > 0
-            ? destinations.map(
-                dest => sql`${blogPosts.destinations} LIKE ${"%" + dest + "%"}`
-              )
-            : [];
-
-        const tagConditions =
-          tags?.length > 0
-            ? [
-                sql`EXISTS (
-          SELECT 1 FROM ${blogPostTags}
-          INNER JOIN ${blogTags} ON ${blogPostTags.tagId} = ${blogTags.id}
-          WHERE ${blogPostTags.postId} = ${blogPosts.id}
-          AND ${blogTags.slug} IN (${sql.join(
-            tags.map(tag => sql`${tag}`),
-            sql`, `
-          )})
-        )`,
-              ]
-            : [];
-
-        const matchingConditions = [...destinationConditions, ...tagConditions];
-
-        if (matchingConditions.length === 0) {
-          // Fallback to recent posts if no valid conditions
-          const results = await db
-            .select({
-              post: blogPosts,
-              i18n: blogPostsI18n,
-            })
-            .from(blogPosts)
-            .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
-            .where(
-              and(
-                eq(blogPostsI18n.locale, locale),
-                eq(blogPosts.isPublished, true),
-                isNull(blogPosts.deletedAt),
-                sql`${blogPosts.slug} != ${currentPostSlug}`
-              )
-            )
-            .orderBy(desc(blogPosts.publishedAt))
-            .limit(limit);
-
-          const postIds = results.map(r => r.post.id);
-          const tagsMap = await getTagsForPostIds(db, postIds);
-          return results.map(result =>
-            convertDbToBlogPostData(
-              result.post,
-              result.i18n,
-              tagsMap.get(result.post.id) ?? []
-            )
-          );
-        }
-
-        // Query for related posts matching destinations OR tags
-        const results = await db
-          .select({
-            post: blogPosts,
-            i18n: blogPostsI18n,
-          })
-          .from(blogPosts)
-          .innerJoin(blogPostsI18n, eq(blogPosts.id, blogPostsI18n.postId))
-          .where(
-            and(
-              eq(blogPostsI18n.locale, locale),
-              eq(blogPosts.isPublished, true),
-              isNull(blogPosts.deletedAt),
-              sql`${blogPosts.slug} != ${currentPostSlug}`,
-              or(...matchingConditions)
+        const groups = chunkRelatedPostFilters(destinations ?? [], tags ?? []);
+        const groupedResults = await Promise.all(
+          groups.map(group =>
+            selectRelatedPosts(
+              db,
+              locale,
+              currentPostSlug,
+              group.destinations,
+              group.tags,
+              limit
             )
           )
-          .orderBy(desc(blogPosts.publishedAt))
-          .limit(limit);
+        );
+        const results = mergeRelatedPosts(groupedResults, limit);
 
         const postIds = results.map(r => r.post.id);
         const tagsMap = await getTagsForPostIds(db, postIds);

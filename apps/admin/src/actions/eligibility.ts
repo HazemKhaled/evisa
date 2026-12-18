@@ -5,6 +5,7 @@ import {
   and,
   count,
   eq,
+  forEachChunk,
   getDb,
   inArray,
   isNull,
@@ -12,6 +13,7 @@ import {
   type NewVisaEligibility,
   type NewVisaEligibilityI18n,
   or,
+  rowsPerD1Statement,
   type VisaEligibility,
   visaEligibility,
   visaEligibilityI18n,
@@ -211,7 +213,13 @@ export async function bulkCreateEligibility(
       })
     );
 
-    await db.insert(visaEligibility).values(records);
+    // destination, passport, visa type, status, max stay, isActive
+    const eligibilityInsertParams = 6;
+    await forEachChunk(
+      records,
+      chunk => db.insert(visaEligibility).values(chunk),
+      rowsPerD1Statement(eligibilityInsertParams)
+    );
 
     revalidatePath("/eligibility");
     try {
@@ -317,16 +325,23 @@ export async function bulkDeleteEligibility(
     return authCheck;
   }
 
+  if (ids.length === 0) {
+    return { success: true };
+  }
+
   const db = getDb();
 
   try {
-    await db
-      .update(visaEligibility)
-      .set({
-        deletedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(inArray(visaEligibility.id, ids));
+    const now = new Date();
+    await forEachChunk(ids, chunk =>
+      db
+        .update(visaEligibility)
+        .set({
+          deletedAt: now,
+          updatedAt: now,
+        })
+        .where(inArray(visaEligibility.id, chunk))
+    );
 
     revalidatePath("/eligibility");
     try {

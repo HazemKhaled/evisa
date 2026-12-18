@@ -10,7 +10,7 @@ import {
 } from "../country-service";
 
 // Mock the database connection
-jest.mock("@repo/database");
+jest.mock("@repo/database", () => jest.requireActual("@repo/database"));
 
 const mockDbConnection = dbConnection as jest.Mocked<typeof dbConnection>;
 
@@ -318,6 +318,53 @@ describe("Country Service", () => {
   });
 
   describe("getCountriesByCodes", () => {
+    it("chunks more than 100 country codes and returns every name in input order", async () => {
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const codes = Array.from({ length: 200 }, (_, index) => {
+        return alphabet[Math.floor(index / 26)] + alphabet[index % 26];
+      });
+      const inArrayMock = mockDbConnection.inArray as jest.Mock;
+
+      mockDbConnection.getDb.mockReturnValue({
+        select: () => {
+          let captured: string[] = [];
+          const chain = {
+            from: () => chain,
+            leftJoin: () => chain,
+            where: () => {
+              const values = inArrayMock.mock.calls.at(-1)?.[1] as string[];
+              captured = [...values];
+              return chain;
+            },
+            then: (
+              onFulfilled: (rows: unknown[]) => unknown,
+              onRejected?: (reason: unknown) => unknown
+            ) =>
+              Promise.resolve(
+                captured.map(code => ({
+                  code,
+                  name: code,
+                  heroImage: null,
+                  localizedName: `Name ${code}`,
+                  about: null,
+                }))
+              ).then(onFulfilled, onRejected),
+          };
+          return chain;
+        },
+      } as unknown as ReturnType<typeof mockDbConnection.getDb>);
+
+      const result = await getCountriesByCodes(codes, "en");
+      const chunks = inArrayMock.mock.calls.map(call => call[1] as string[]);
+
+      expect(chunks.map(chunk => chunk.length)).toEqual([80, 80, 40]);
+      expect(chunks.flat()).toEqual(codes);
+      expect(result.map(country => country.code)).toEqual(codes);
+      for (const chunk of chunks) {
+        expect(chunk.length).toBeLessThanOrEqual(80);
+      }
+    });
+
     it("returns [] when the database throws (not cached; secondary UI)", async () => {
       mockDbConnection.getDb.mockImplementation(() => {
         throw new Error("Database connection failed");

@@ -6,8 +6,8 @@ import { useEffect } from "react";
  * Client-side passport sync component.
  *
  * Ensures that a passport persisted to localStorage is reflected back into
- * the `gtv_passport` cookie so subsequent server-side reads (e.g. navigating to
- * a new destination page) stay personalized.
+ * the `gtv_passport` cookie so client-side personalization (the destination
+ * hero badge and the search form) stays in sync across pages.
  */
 export function PassportSync({ passportCode }: { passportCode?: string }) {
   useEffect(() => {

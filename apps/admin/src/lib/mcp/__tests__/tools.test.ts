@@ -61,6 +61,17 @@ jest.mock("@repo/database", () => {
       isNull: (a: unknown) => a,
       inArray: (a: unknown, b: unknown) => [a, b],
       exists: (a: unknown) => a,
+      rowsPerD1Statement: (boundParametersPerRow: number) =>
+        Math.floor(80 / boundParametersPerRow),
+      forEachChunk: async (
+        values: readonly unknown[],
+        task: (chunk: unknown[]) => Promise<unknown>,
+        chunkSize = 80
+      ) => {
+        for (let index = 0; index < values.length; index += chunkSize) {
+          await task(values.slice(index, index + chunkSize));
+        }
+      },
     },
     {
       get(target: Record<string, unknown>, prop: string) {

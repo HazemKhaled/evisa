@@ -12,6 +12,7 @@ import {
   isNull,
   min,
   or,
+  selectInChunks,
   sql,
   visaEligibility,
   visaTypes,
@@ -83,37 +84,41 @@ async function getVisaStatsForDestinations(
   }
 
   const [visaStatRows, visaFreeRows] = await Promise.all([
-    db
-      .select({
-        destinationCode: visaTypes.destinationCode,
-        totalVisaTypes: count(visaTypes.id),
-        avgProcessingTime: avg(visaTypes.processingTime),
-        minFee: min(visaTypes.fee),
-      })
-      .from(visaTypes)
-      .where(
-        and(
-          inArray(visaTypes.destinationCode, destCodes),
-          eq(visaTypes.isActive, true),
-          isNull(visaTypes.deletedAt)
+    selectInChunks(destCodes, chunk =>
+      db
+        .select({
+          destinationCode: visaTypes.destinationCode,
+          totalVisaTypes: count(visaTypes.id),
+          avgProcessingTime: avg(visaTypes.processingTime),
+          minFee: min(visaTypes.fee),
+        })
+        .from(visaTypes)
+        .where(
+          and(
+            inArray(visaTypes.destinationCode, chunk),
+            eq(visaTypes.isActive, true),
+            isNull(visaTypes.deletedAt)
+          )
         )
-      )
-      .groupBy(visaTypes.destinationCode),
-    db
-      .select({ destinationCode: visaEligibility.destinationCode })
-      .from(visaEligibility)
-      .where(
-        and(
-          inArray(visaEligibility.destinationCode, destCodes),
-          inArray(visaEligibility.eligibilityStatus, [
-            "visa_free",
-            "on_arrival",
-          ]),
-          eq(visaEligibility.isActive, true),
-          isNull(visaEligibility.deletedAt)
+        .groupBy(visaTypes.destinationCode)
+    ),
+    selectInChunks(destCodes, chunk =>
+      db
+        .select({ destinationCode: visaEligibility.destinationCode })
+        .from(visaEligibility)
+        .where(
+          and(
+            inArray(visaEligibility.destinationCode, chunk),
+            inArray(visaEligibility.eligibilityStatus, [
+              "visa_free",
+              "on_arrival",
+            ]),
+            eq(visaEligibility.isActive, true),
+            isNull(visaEligibility.deletedAt)
+          )
         )
-      )
-      .groupBy(visaEligibility.destinationCode),
+        .groupBy(visaEligibility.destinationCode)
+    ),
   ]);
 
   const visaStatsMap = new Map(
@@ -218,20 +223,19 @@ export async function getCountryNames(
   try {
     const db = getDb();
 
-    // Use a single query to get all country names at once
-    const results = await db
-      .select({
-        code: countries.code,
-        name: countriesI18n.name,
-      })
-      .from(countries)
-      .innerJoin(countriesI18n, eq(countries.code, countriesI18n.countryCode))
-      .where(
-        and(
-          eq(countriesI18n.locale, locale),
-          inArray(countries.code, countryCodes)
+    // One query per D1-safe chunk of country codes.
+    const results = await selectInChunks(countryCodes, chunk =>
+      db
+        .select({
+          code: countries.code,
+          name: countriesI18n.name,
+        })
+        .from(countries)
+        .innerJoin(countriesI18n, eq(countries.code, countriesI18n.countryCode))
+        .where(
+          and(eq(countriesI18n.locale, locale), inArray(countries.code, chunk))
         )
-      );
+    );
 
     // Create a map for quick lookups
     const countryMap = new Map<string, string>();
@@ -1035,25 +1039,25 @@ export async function getCountriesByCodes(
   try {
     const db = getDb();
 
-    const results = await db
-      .select({
-        code: countries.code,
-        name: countries.code, // Use code as fallback name since countries table doesn't have name field
-        heroImage: countries.heroImage,
-        localizedName: countriesI18n.name,
-        about: countriesI18n.about,
-      })
-      .from(countries)
-      .leftJoin(
-        countriesI18n,
-        and(
-          eq(countries.code, countriesI18n.countryCode),
-          eq(countriesI18n.locale, locale)
+    const results = await selectInChunks(countryCodes, chunk =>
+      db
+        .select({
+          code: countries.code,
+          name: countries.code, // Use code as fallback name since countries table doesn't have name field
+          heroImage: countries.heroImage,
+          localizedName: countriesI18n.name,
+          about: countriesI18n.about,
+        })
+        .from(countries)
+        .leftJoin(
+          countriesI18n,
+          and(
+            eq(countries.code, countriesI18n.countryCode),
+            eq(countriesI18n.locale, locale)
+          )
         )
-      )
-      .where(
-        and(inArray(countries.code, countryCodes), isNull(countries.deletedAt))
-      );
+        .where(and(inArray(countries.code, chunk), isNull(countries.deletedAt)))
+    );
 
     // Maintain order from input array
     const countryMap = new Map<string, CountryWithI18n>();

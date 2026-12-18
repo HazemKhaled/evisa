@@ -6,7 +6,7 @@ import {
   getPublishedLocalesForBlogSlug,
 } from "../blog-service";
 
-jest.mock("@repo/database");
+jest.mock("@repo/database", () => jest.requireActual("@repo/database"));
 
 const mockDbConnection = dbConnection as jest.Mocked<typeof dbConnection>;
 

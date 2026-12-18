@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { cookies, headers } from "next/headers";
 
 import DestinationPage from "../page";
 
@@ -220,5 +221,8 @@ describe("DestinationPage body", () => {
       "data-show-travel-guides",
       "true"
     );
+    expect(cookies).not.toHaveBeenCalled();
+    expect(headers).not.toHaveBeenCalled();
+    expect(mockCheckVisaEligibility).not.toHaveBeenCalled();
   });
 });

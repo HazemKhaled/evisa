@@ -1,3 +1,5 @@
+import { cookies, headers } from "next/headers";
+
 import { languages } from "@/app/i18n/settings";
 
 import { generateMetadata, generateStaticParams } from "../page";
@@ -138,6 +140,30 @@ describe("Destination page", () => {
         robots: { index: false, follow: false },
         alternates: { canonical: null },
       });
+    });
+
+    it("returns cacheable destination metadata without reading cookies or headers", async () => {
+      mockGetDestinationDetails.mockResolvedValue({
+        code: "AG",
+        localizedName: "Antigua and Barbuda",
+        totalVisaTypes: 2,
+        heroImage: null,
+      });
+
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "AG" }),
+      });
+
+      expect(cookies).not.toHaveBeenCalled();
+      expect(headers).not.toHaveBeenCalled();
+      expect(mockGetDestinationDetails).toHaveBeenCalledWith("AG", "en");
+      expect(metadata.title).toBe("title");
+      expect(metadata.description).toBe("description");
+      expect(metadata.alternates).toEqual(
+        expect.objectContaining({
+          canonical: expect.stringContaining("/en/d/AG"),
+        })
+      );
     });
   });
 });

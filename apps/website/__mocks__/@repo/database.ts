@@ -86,3 +86,12 @@ export const blogPosts = { id: "id", slug: "slug" };
 export const blogPostsI18n = { postId: "postId", locale: "locale" };
 export const blogPostTags = { postId: "postId", tagId: "tagId" };
 export const blogTags = { id: "id", slug: "slug" };
+
+export {
+  chunkForD1,
+  D1_MAX_BOUND_PARAMETERS,
+  D1_SAFE_IN_CHUNK_SIZE,
+  forEachChunk,
+  rowsPerD1Statement,
+  selectInChunks,
+} from "@repo/d1-bound-parameters";

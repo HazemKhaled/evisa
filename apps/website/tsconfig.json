@@ -12,5 +12,5 @@
     "types": ["./cloudflare-env.d.ts", "node", "jest", "@testing-library/jest-dom"]
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "src/app/.well-known/**/*.ts"],
-  "exclude": ["node_modules", ".open-next/**"]
+  "exclude": ["node_modules", ".open-next/**", "__mocks__"]
 }

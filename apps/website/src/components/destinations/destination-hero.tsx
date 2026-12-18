@@ -3,81 +3,27 @@ import Image from "next/image";
 
 import { getTranslation } from "@/app/i18n";
 import type { DestinationWithVisaTypes } from "@/lib/services/country-service";
-import type { VisaEligibilityInfo } from "@/lib/services/visa-service";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
+
+import { DestinationHeroBadge } from "./destination-hero-badge";
 
 interface DestinationHeroProps {
   destination: DestinationWithVisaTypes;
   locale: string;
   className?: string;
-  passportCode?: string;
-  eligibilityInfo: VisaEligibilityInfo | null;
   /** When false, hide the destination-blog link (no published posts in locale). */
   showTravelGuides?: boolean;
 }
-
-const ELIGIBILITY_CONFIG: Record<
-  string,
-  { color: string; bgClass: string; textClass: string; borderClass: string }
-> = {
-  visa_free: {
-    color: "green",
-    bgClass: "bg-green-500/10",
-    textClass: "text-green-700",
-    borderClass: "border-green-400",
-  },
-  on_arrival: {
-    color: "blue",
-    bgClass: "bg-blue-500/10",
-    textClass: "text-blue-700",
-    borderClass: "border-blue-400",
-  },
-  eta: {
-    color: "amber",
-    bgClass: "bg-amber-500/10",
-    textClass: "text-amber-700",
-    borderClass: "border-amber-400",
-  },
-  required: {
-    color: "orange",
-    bgClass: "bg-orange-500/10",
-    textClass: "text-orange-700",
-    borderClass: "border-orange-400",
-  },
-  not_allowed: {
-    color: "red",
-    bgClass: "bg-red-500/10",
-    textClass: "text-red-700",
-    borderClass: "border-red-400",
-  },
-};
 
 export async function DestinationHero({
   destination,
   locale,
   className,
-  passportCode,
-  eligibilityInfo,
   showTravelGuides = false,
 }: DestinationHeroProps) {
   const { t } = await getTranslation(locale, "destination-page", {
     keyPrefix: "hero",
   });
-  const { t: tMeta } = await getTranslation(locale, "destination-page", {
-    keyPrefix: "meta",
-  });
-
-  // Map eligibility status to translation key
-  const getStatusLabel = (status: string) => {
-    const keyMap: Record<string, string> = {
-      visa_free: "visaFreeStatus",
-      on_arrival: "visaOnArrivalStatus",
-      eta: "etaStatus",
-      required: "visaRequiredStatus",
-      not_allowed: "notAllowedStatus",
-    };
-    return tMeta(keyMap[status] || status);
-  };
 
   return (
     <section className={cn("relative overflow-hidden", className)}>
@@ -130,32 +76,12 @@ export async function DestinationHero({
           </div>
         </div>
 
-        {/* Passport Eligibility Badge */}
-        {passportCode && eligibilityInfo && (
-          <div className="absolute start-6 top-6 z-10">
-            <div
-              className={cn(
-                "inline-flex items-center gap-2 rounded-lg px-3 py-2 backdrop-blur-sm",
-                ELIGIBILITY_CONFIG[eligibilityInfo.eligibilityStatus]
-                  ?.bgClass ?? "bg-gray-500/10"
-              )}
-            >
-              <span className="text-sm">
-                {getCountryFlagEmoji(passportCode)}
-                {eligibilityInfo.passportName || passportCode}
-              </span>
-              <span className="text-xs font-semibold">
-                {getStatusLabel(eligibilityInfo.eligibilityStatus)}
-              </span>
-              {eligibilityInfo.maxStayDays && (
-                <span className="ms-2 text-xs opacity-80">
-                  ({tMeta("maxStayDays", { days: eligibilityInfo.maxStayDays })}
-                  )
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+        {/* Passport eligibility badge loads in the browser so this ISR page
+            never reads cookies or request headers. */}
+        <DestinationHeroBadge
+          destinationCode={destination.code}
+          locale={locale}
+        />
 
         {/* Hero Content */}
         <div className="absolute inset-0 flex items-end">
