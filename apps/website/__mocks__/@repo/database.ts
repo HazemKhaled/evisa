@@ -5,6 +5,14 @@
  */
 
 export const getDb = jest.fn();
+
+/**
+ * Mirrors the real helper: a D1 binding on `globalThis.DB` means the
+ * database is configured. Tests set or delete that binding.
+ */
+export function isDatabaseConfigured(): boolean {
+  return Boolean((globalThis as { DB?: unknown }).DB);
+}
 export const eq = jest.fn((col: unknown, val: unknown) => ({
   condition: "eq",
   col,

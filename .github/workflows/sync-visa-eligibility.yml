@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   sync-visa-eligibility:
-    name: Sync passport-index-dataset to Neon DB
+    name: Sync passport-index dataset to D1
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,5 +34,7 @@ jobs:
 
       - name: Run passport-index database sync
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_REMOTE: "true"
         run: pnpm --filter @repo/database db:sync-passport-index

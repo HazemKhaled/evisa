@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -70,9 +71,9 @@ export async function generateMetadata({
   try {
     availableLocales = await getPublishedLocalesForBlogSlug(slug);
   } catch (error) {
-    // Preview/CI omit DATABASE_URL; emit only the current locale rather than
-    // inventing alternates that 404. Production surfaces DB failures as 5xx.
-    if (!process.env.DATABASE_URL) {
+    // Builds have no D1 binding, so emit only the current locale rather than
+    // inventing alternates that 404. A configured Worker surfaces DB failures as 5xx.
+    if (!isDatabaseConfigured()) {
       availableLocales = [locale];
     } else {
       throw error;

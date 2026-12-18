@@ -3,7 +3,7 @@ import "@testing-library/jest-dom";
 import * as React from "react";
 import { TextDecoder, TextEncoder } from "util";
 
-// Polyfill TextEncoder and TextDecoder for Node.js environment (required by @neondatabase/serverless v1.0+)
+// Polyfill TextEncoder and TextDecoder for the Jest environment.
 if (typeof globalThis.TextEncoder === "undefined") {
   globalThis.TextEncoder =
     TextEncoder as unknown as typeof globalThis.TextEncoder;

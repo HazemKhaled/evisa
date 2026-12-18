@@ -84,10 +84,9 @@ pnpm type-check            # Type-check all packages
 pnpm test                  # Run all tests
 
 # Database (via @repo/database)
-pnpm db:generate           # Generate migrations
-pnpm db:migrate            # Run migrations
-pnpm db:push               # Push schema changes
-pnpm db:studio             # Open Drizzle Studio
+pnpm db:generate           # Generate SQLite migrations
+pnpm db:migrate            # Apply migrations to local D1
+pnpm db:migrate:remote     # Apply migrations to production D1
 
 # Deployment
 pnpm deploy:website        # Deploy website to Cloudflare
@@ -112,7 +111,7 @@ Use latest compatible versions from all dependencies, and never use old version 
 
 ### Database & Backend
 
-- **Drizzle ORM** with Neon PostgreSQL database
+- **Drizzle ORM** with Cloudflare D1 (SQLite)
 - **Drizzle Kit** for schema management and migrations
 - Well-structured schema for destinations, and visa types
 
@@ -134,7 +133,7 @@ Use latest compatible versions from all dependencies, and never use old version 
 
 - **Cloudflare** deployment via **OpenNext.js**
 - **Wrangler** for Cloudflare Workers management
-- **Neon Database** for PostgreSQL database
+- **Cloudflare D1** for the application database (`gtv-db`)
 - **Next.js MCP** (Model Context Protocol) for AI-assisted development with Next.js-specific diagnostics
 
 ### Next.js MCP Integration
@@ -379,7 +378,7 @@ The admin panel provides CRUD interfaces for managing:
 
 - **Framework**: Next.js with App Router and Turbopack for development
 - **Styling**: Tailwind CSS (latest)
-- **Database**: Neon PostgreSQL with Drizzle ORM integration
+- **Database**: Cloudflare D1 with Drizzle ORM integration
 - **Internationalization**: i18next
 - **Deployment**: OpenNext.js for Cloudflare Workers
 

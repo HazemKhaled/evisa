@@ -99,12 +99,10 @@ const samplePost = {
 };
 
 describe("DestinationBlog page", () => {
-  const originalDatabaseUrl = process.env.DATABASE_URL;
-
   beforeEach(() => {
     jest.clearAllMocks();
     mockSearchParams = new URLSearchParams();
-    process.env.DATABASE_URL = "postgres://test";
+    (globalThis as { DB?: object }).DB = {};
     mockGetDestinationDetails.mockResolvedValue({
       code: "US",
       localizedName: "United States",
@@ -118,7 +116,7 @@ describe("DestinationBlog page", () => {
   });
 
   afterAll(() => {
-    process.env.DATABASE_URL = originalDatabaseUrl;
+    delete (globalThis as { DB?: object }).DB;
   });
 
   it("exports daily revalidate TTL", () => {
@@ -191,6 +189,18 @@ describe("DestinationBlog page", () => {
     expect(mockNotFound).toHaveBeenCalled();
   });
 
+  it("treats a destination lookup failure without a D1 binding as a miss", async () => {
+    delete (globalThis as { DB?: object }).DB;
+    mockGetDestinationDetails.mockRejectedValue(new Error("no binding"));
+
+    await expect(
+      DestinationBlog({
+        params: Promise.resolve({ locale: "en", destination: "US" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
+  });
+
   it("propagates production DB errors instead of treating them as empty", async () => {
     mockGetBlogPostsByDestination.mockRejectedValue(
       new Error("Neon HTTP 402 quota exceeded")
@@ -235,15 +245,15 @@ describe("DestinationBlog page", () => {
     );
   });
 
-  it("falls back to the current locale when destination locales lookup fails without DATABASE_URL", async () => {
-    process.env.DATABASE_URL = "";
+  it("falls back to the current locale when destination locales lookup fails without a D1 binding", async () => {
+    delete (globalThis as { DB?: object }).DB;
     mockGetDestinationDetails.mockResolvedValue({
       code: "SA",
       localizedName: "Saudi Arabia",
     });
     mockGetBlogPostsByDestination.mockResolvedValue([samplePost]);
     mockGetLocalesWithDestinationBlogPosts.mockRejectedValue(
-      new Error("DATABASE_URL is not set")
+      new Error("D1 binding is not available")
     );
 
     await generateMetadata({
@@ -278,7 +288,7 @@ describe("DestinationBlog page", () => {
     );
   });
 
-  it("rethrows destination locales lookup failures when DATABASE_URL is set", async () => {
+  it("rethrows destination locales lookup failures when a D1 binding is configured", async () => {
     mockGetDestinationDetails.mockResolvedValue({
       code: "SA",
       localizedName: "Saudi Arabia",

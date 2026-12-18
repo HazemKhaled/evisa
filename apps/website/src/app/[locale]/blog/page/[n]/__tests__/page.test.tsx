@@ -86,17 +86,15 @@ jest.mock("@/lib/services/blog-service", () => ({
 }));
 
 describe("Blog path-based pagination page", () => {
-  const originalDatabaseUrl = process.env.DATABASE_URL;
-
   beforeEach(() => {
     mockRedirect.mockClear();
     mockNotFound.mockClear();
     mockGetAllBlogPosts.mockResolvedValue(mockPosts);
-    process.env.DATABASE_URL = "postgres://test";
+    (globalThis as { DB?: object }).DB = {};
   });
 
   afterAll(() => {
-    process.env.DATABASE_URL = originalDatabaseUrl;
+    delete (globalThis as { DB?: object }).DB;
   });
 
   it("exports daily revalidate TTL", () => {
@@ -176,7 +174,7 @@ describe("Blog path-based pagination page", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("rethrows DB errors when DATABASE_URL is set instead of 404ing", async () => {
+  it("rethrows DB errors when a D1 binding is configured instead of 404ing", async () => {
     mockGetAllBlogPosts.mockRejectedValueOnce(new Error("db down"));
     await expect(
       BlogPaginatedPage({

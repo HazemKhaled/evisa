@@ -1,46 +1,60 @@
-import { neon, neonConfig } from "@neondatabase/serverless";
-import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
+import type { D1Database } from "@cloudflare/workers-types";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 
 import * as schema from "./schema";
 
-// Configure Neon for edge environments
-neonConfig.poolQueryViaFetch = true;
+export type Database = DrizzleD1Database<typeof schema>;
 
-// Types for our database instances
-export type Database = NeonHttpDatabase<typeof schema>;
+interface CloudflareContextModule {
+  getCloudflareContext: () => { env?: { DB?: D1Database } };
+}
 
-// Singleton instance
+declare function require(moduleName: string): unknown;
+
 let dbInstance: Database | null = null;
+let boundDatabase: D1Database | null = null;
 
 /**
- * Detects if we're running in a build/CI environment where a real database
- * connection is not available or should not be used.
+ * Resolve the application D1 binding.
  *
- * Only fall back to mock when DATABASE_URL is absent or explicitly a CI-mock URL.
- * A real production/preview DB URL must always be honored, even during build phase.
+ * Order: explicit argument, `globalThis.DB`, then the OpenNext request
+ * context (`env.DB`). Returns undefined during `next build`, unit tests, and
+ * any other process that is not serving a Worker request.
  */
-function isBuildEnvironment(): boolean {
-  // Check for CI environment
-  if (process.env.CI === "true") return true;
-  // Check for GitHub Actions
-  if (process.env.GITHUB_ACTIONS === "true") return true;
-  // Only fall back to mock if DATABASE_URL is absent or explicitly mocked
-  const dbUrl = process.env.DATABASE_URL || "";
-  // Mock only when no real DB URL is configured, or when explicitly using fake/localhost for CI
-  if (dbUrl === "" || dbUrl.includes("fake://") || dbUrl.includes("localhost"))
-    return true;
-  // Never mock when a real production/preview DB URL is set, even during build phase
-  return false;
+export function resolveD1Binding(d1?: D1Database): D1Database | undefined {
+  if (d1) {
+    return d1;
+  }
+
+  const globalBinding = (globalThis as { DB?: D1Database }).DB;
+  if (globalBinding) {
+    return globalBinding;
+  }
+
+  try {
+    const loaded = require("@opennextjs/cloudflare") as CloudflareContextModule;
+    return loaded.getCloudflareContext().env?.DB;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * True when a real D1 binding is available for this call.
+ * Build and CI have no binding, so pages treat database failures as a miss.
+ */
+export function isDatabaseConfigured(): boolean {
+  return resolveD1Binding() !== undefined;
 }
 
 /**
  * Creates a mock query builder that mimics Drizzle's chained API.
- * Returns empty arrays for all queries to allow static generation to complete.
+ * Returns empty arrays for all queries so static generation can finish
+ * without a Worker binding.
  */
 function createMockQueryBuilder() {
   const emptyResult: unknown[] = [];
 
-  // The query builder methods that can be chained
   const chainableMethods = {
     select: (_fields?: unknown) => chainableMethods,
     from: (_table?: unknown) => chainableMethods,
@@ -55,14 +69,14 @@ function createMockQueryBuilder() {
     limit: (_limit?: number) => chainableMethods,
     offset: (_offset?: number) => chainableMethods,
     distinct: () => chainableMethods,
-    distinctOn: (..._args: unknown[]) => chainableMethods,
-    // Execution methods
+    returning: () => chainableMethods,
+    onConflictDoUpdate: () => chainableMethods,
+    onConflictDoNothing: () => chainableMethods,
     execute: async () => emptyResult,
     all: async () => emptyResult,
     get: async () => undefined,
-    values: async () => emptyResult,
+    values: () => chainableMethods,
     run: async () => ({ rowsAffected: 0 }),
-    // Promise-like methods for await support
     then: (onfulfilled: (value: unknown[]) => unknown) =>
       Promise.resolve(emptyResult).then(onfulfilled),
     catch: (onrejected: (reason: unknown) => unknown) =>
@@ -75,19 +89,14 @@ function createMockQueryBuilder() {
 }
 
 /**
- * Creates a mock database that returns empty results for all queries.
- * Used during build time to avoid requiring a real database connection.
- * Properly mimics Drizzle's API: db.select({...}).from(table).where(...)
+ * Mock database used when no D1 binding exists (OpenNext build, unit tests).
  */
 function createMockDatabase(): Database {
   const mockQueryBuilder = createMockQueryBuilder();
 
-  // Return a proxy that returns the mock query builder for any method access
   return new Proxy({} as Database, {
     get(_target, prop) {
       if (typeof prop === "string") {
-        // Return a function that returns the mock query builder
-        // This handles db.select(...), db.insert(...), db.update(...), db.delete(...), etc.
         return () => mockQueryBuilder;
       }
       return undefined;
@@ -96,40 +105,35 @@ function createMockDatabase(): Database {
 }
 
 /**
- * Get Neon database connection with singleton caching for optimization
+ * Drizzle database backed by the Cloudflare D1 `DB` binding.
  *
- * This function provides a singleton Neon database connection that works in both
- * development and production environments, including edge runtime.
- * During build/CI, it returns a mock database to avoid requiring a real connection.
+ * When the binding is missing, returns an empty mock so builds and tests
+ * can render without a Worker. Call `isDatabaseConfigured()` to tell a real
+ * binding apart from that mock.
  *
- * @returns Database - A singleton Drizzle database instance with Neon HTTP driver
- *
- * @throws {Error} When DATABASE_URL is not configured (in non-build environments)
- *
- * @note This function is synchronous and does not need to be awaited
- * @note Uses neon-http driver for edge compatibility
- * @note Connection pooling is configured via neonConfig.poolQueryViaFetch
+ * @param d1 - Optional D1 binding. Request handlers can pass `env.DB`.
  */
-export function getDb(): Database {
-  if (!dbInstance) {
-    // In build/CI environments, return a mock database to avoid connection errors
-    if (isBuildEnvironment()) {
-      dbInstance = createMockDatabase();
-      return dbInstance;
-    }
-
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
-      throw new Error(
-        "DATABASE_URL is not set. Please configure your Neon database connection."
-      );
-    }
-    const sql = neon(databaseUrl);
-    dbInstance = drizzle(sql, { schema });
+export function getDb(d1?: D1Database): Database {
+  const binding = resolveD1Binding(d1);
+  if (!binding) {
+    return createMockDatabase();
   }
+
+  if (!dbInstance || boundDatabase !== binding) {
+    dbInstance = drizzle(binding, { schema });
+    boundDatabase = binding;
+  }
+
   return dbInstance;
 }
 
-// Export schema for external use
+/**
+ * Drop the cached Drizzle instance. Tests use this when the binding changes.
+ */
+export function resetDb(): void {
+  dbInstance = null;
+  boundDatabase = null;
+}
+
 export * from "./schema";
 export { schema };

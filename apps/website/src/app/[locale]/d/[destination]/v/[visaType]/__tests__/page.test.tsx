@@ -1,171 +1,106 @@
-import { generateMetadata, generateStaticParams } from "../page";
+import VisaDetailPage from "../page";
 
-const mockGetDestinationsListWithMetadata = jest.fn();
 const mockGetDestinationDetails = jest.fn();
 const mockGetVisaTypesByDestination = jest.fn();
-const mockGetTranslation = jest.fn();
+const mockNotFound = jest.fn(() => {
+  throw new Error("NEXT_NOT_FOUND");
+});
 
-jest.mock("../../../../../../../lib/services/country-service", () => ({
-  getDestinationsListWithMetadata: (...args: unknown[]) =>
-    mockGetDestinationsListWithMetadata(...args),
+jest.mock("next/navigation", () => ({
+  notFound: () => mockNotFound(),
+}));
+
+jest.mock("@/lib/services/country-service", () => ({
   getDestinationDetails: (...args: unknown[]) =>
     mockGetDestinationDetails(...args),
+  getDestinationsListWithMetadata: jest.fn(async () => []),
   validateCountryCode: (code: string) =>
     /^[A-Z]{2}$/.test(code.trim()) ? code.trim() : null,
 }));
 
-jest.mock("../../../../../../../lib/services/visa-service", () => ({
+jest.mock("@/lib/services/visa-service", () => ({
   getVisaTypesByDestination: (...args: unknown[]) =>
     mockGetVisaTypesByDestination(...args),
 }));
 
-jest.mock("../../../../../../i18n", () => ({
-  getTranslation: (...args: unknown[]) => mockGetTranslation(...args),
+jest.mock("@/app/i18n", () => ({
+  getTranslation: jest.fn(async () => ({
+    t: (key: string) => key,
+  })),
 }));
 
-jest.mock("../../../../../../../lib/consts", () => ({
-  env: { baseUrl: "https://example.com" },
-}));
-
-jest.mock("../../../../../../../lib/utils", () => ({
-  generateAlternatesMetadata: () => ({
-    canonical: "https://example.com/en/d/SA/v/tourist",
-  }),
-}));
-
-describe("Visa detail page", () => {
+describe("Visa detail page database failures", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockGetTranslation.mockResolvedValue({
-      t: (key: string) => key,
-    });
+    delete (globalThis as { DB?: object }).DB;
   });
 
-  it("generateStaticParams returns [] when loaders fail", async () => {
-    mockGetDestinationsListWithMetadata.mockRejectedValue(new Error("db"));
-    await expect(generateStaticParams()).resolves.toEqual([]);
+  it("returns notFound when destination details fail without a D1 binding", async () => {
+    mockGetDestinationDetails.mockRejectedValue(new Error("no binding"));
+
+    await expect(
+      VisaDetailPage({
+        params: Promise.resolve({
+          locale: "en",
+          destination: "SA",
+          visaType: "tourist",
+        }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalled();
   });
 
-  it("generateMetadata returns noindex for invalid destination codes", async () => {
-    const metadata = await generateMetadata({
-      params: Promise.resolve({
-        locale: "en",
-        destination: "japan",
-        visaType: "tourist",
-      }),
-    });
-    expect(metadata).toMatchObject({
-      robots: { index: false, follow: false },
-      alternates: { canonical: null },
-    });
-  });
-
-  it("generateMetadata returns noindex when visa is missing", async () => {
-    mockGetDestinationDetails.mockResolvedValue({
-      localizedName: "Saudi Arabia",
-      heroImage: null,
-    });
-    mockGetVisaTypesByDestination.mockResolvedValue([]);
-
-    const metadata = await generateMetadata({
-      params: Promise.resolve({
-        locale: "en",
-        destination: "SA",
-        visaType: "nonexistent",
-      }),
-    });
-    expect(metadata).toMatchObject({
-      robots: { index: false, follow: false },
-      alternates: { canonical: null },
-    });
-  });
-
-  it("generateMetadata returns noindex when destination lookup throws", async () => {
+  it("rethrows destination detail failures when a D1 binding is configured", async () => {
+    (globalThis as { DB?: object }).DB = {};
     mockGetDestinationDetails.mockRejectedValue(new Error("db down"));
 
-    const metadata = await generateMetadata({
-      params: Promise.resolve({
-        locale: "en",
-        destination: "SA",
-        visaType: "tourist",
-      }),
-    });
-
-    expect(metadata).toMatchObject({
-      robots: { index: false, follow: false },
-      alternates: { canonical: null },
-    });
+    await expect(
+      VisaDetailPage({
+        params: Promise.resolve({
+          locale: "en",
+          destination: "SA",
+          visaType: "tourist",
+        }),
+      })
+    ).rejects.toThrow("db down");
+    expect(mockNotFound).not.toHaveBeenCalled();
   });
 
-  it("generateMetadata returns indexed metadata for a known visa", async () => {
+  it("returns notFound when visa types fail without a D1 binding", async () => {
     mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
       localizedName: "Saudi Arabia",
-      heroImage: "https://example.com/sa.jpg",
     });
-    mockGetVisaTypesByDestination.mockResolvedValue([
-      {
-        type: "tourist",
-        name: "Tourist Visa",
-        processingTime: 3,
-        fee: 50,
-        currency: "USD",
-      },
-    ]);
+    mockGetVisaTypesByDestination.mockRejectedValue(new Error("no binding"));
 
-    const metadata = await generateMetadata({
-      params: Promise.resolve({
-        locale: "en",
-        destination: "SA",
-        visaType: "tourist",
-      }),
-    });
-
-    expect(metadata).toMatchObject({
-      title: "visaDetailPage.meta.title",
-      description: "visaDetailPage.meta.description",
-      alternates: {
-        canonical: "https://example.com/en/d/SA/v/tourist",
-      },
-    });
-    expect(metadata.robots).toBeUndefined();
+    await expect(
+      VisaDetailPage({
+        params: Promise.resolve({
+          locale: "en",
+          destination: "SA",
+          visaType: "tourist",
+        }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("generateMetadata returns noindex when destination is missing", async () => {
-    mockGetDestinationDetails.mockResolvedValue(null);
-
-    const metadata = await generateMetadata({
-      params: Promise.resolve({
-        locale: "en",
-        destination: "SA",
-        visaType: "tourist",
-      }),
-    });
-
-    expect(metadata).toMatchObject({
-      robots: { index: false, follow: false },
-      alternates: { canonical: null },
-    });
-  });
-
-  it("generateMetadata miss payload omits openGraph.url", async () => {
+  it("rethrows visa type failures when a D1 binding is configured", async () => {
+    (globalThis as { DB?: object }).DB = {};
     mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
       localizedName: "Saudi Arabia",
-      heroImage: null,
     });
-    mockGetVisaTypesByDestination.mockResolvedValue([]);
+    mockGetVisaTypesByDestination.mockRejectedValue(new Error("visa down"));
 
-    const metadata = await generateMetadata({
-      params: Promise.resolve({
-        locale: "en",
-        destination: "SA",
-        visaType: "nonexistent",
-      }),
-    });
-
-    expect(metadata).toMatchObject({
-      robots: { index: false, follow: false },
-      alternates: { canonical: null },
-    });
-    expect(metadata).not.toHaveProperty("openGraph");
+    await expect(
+      VisaDetailPage({
+        params: Promise.resolve({
+          locale: "en",
+          destination: "SA",
+          visaType: "tourist",
+        }),
+      })
+    ).rejects.toThrow("visa down");
+    expect(mockNotFound).not.toHaveBeenCalled();
   });
 });

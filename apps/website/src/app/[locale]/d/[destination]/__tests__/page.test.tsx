@@ -80,7 +80,7 @@ describe("Destination page", () => {
 
     it("returns [] when destination loader fails during SSG", async () => {
       mockGetDestinationsListWithMetadata.mockRejectedValue(
-        new Error("DATABASE_URL is not set")
+        new Error("D1 binding is not available")
       );
 
       await expect(generateStaticParams()).resolves.toEqual([]);
@@ -99,6 +99,31 @@ describe("Destination page", () => {
         alternates: { canonical: null },
       });
       expect(mockGetDestinationDetails).not.toHaveBeenCalled();
+    });
+
+    it("returns noindex metadata when the destination lookup fails without a D1 binding", async () => {
+      delete (globalThis as { DB?: object }).DB;
+      mockGetDestinationDetails.mockRejectedValue(new Error("no binding"));
+
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "SA" }),
+      });
+
+      expect(metadata).toMatchObject({
+        title: "notFound",
+        robots: { index: false, follow: false },
+      });
+    });
+
+    it("rethrows destination lookup failures when a D1 binding is configured", async () => {
+      (globalThis as { DB?: object }).DB = {};
+      mockGetDestinationDetails.mockRejectedValue(new Error("db down"));
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ locale: "en", destination: "SA" }),
+        })
+      ).rejects.toThrow("db down");
     });
 
     it("returns noindex metadata when destination is missing", async () => {

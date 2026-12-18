@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { ChevronRight } from "lucide-react";
 import { type Metadata } from "next";
 import { cookies, headers } from "next/headers";
@@ -107,7 +108,7 @@ export async function generateStaticParams(): Promise<
       }))
     );
   } catch (error) {
-    // Build/CI may run without DATABASE_URL; skip SSG params and ISR on demand.
+    // Build may run without a D1 binding; skip SSG params and ISR on demand.
     console.error("Error generating static params for destinations:", error);
     return [];
   }
@@ -143,7 +144,7 @@ export async function generateMetadata({
       passportCode
     );
   } catch (error) {
-    if (!process.env.DATABASE_URL) {
+    if (!isDatabaseConfigured()) {
       return notFoundMetadata;
     }
     throw error;
@@ -277,10 +278,10 @@ export default async function DestinationPage({
   try {
     destinationData = await getDestinationDetails(destination, locale);
   } catch (error) {
-    // Previews/CI omit DATABASE_URL; cannot confirm existence, so return a real
-    // miss (404) rather than a soft error shell. Production has DATABASE_URL and
-    // must surface transient DB failures as 5xx.
-    if (!process.env.DATABASE_URL) {
+    // Builds have no D1 binding, so return a real miss (404) rather than a
+    // soft error shell. A Worker with DB configured must surface transient
+    // failures as 5xx.
+    if (!isDatabaseConfigured()) {
       notFound();
     }
     throw error;

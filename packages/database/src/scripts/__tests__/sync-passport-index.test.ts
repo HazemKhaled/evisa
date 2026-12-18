@@ -1,6 +1,8 @@
 import {
-  createNeonSyncStore,
+  createD1SyncStore,
+  D1_MAX_ELIGIBILITY_BATCH,
   diffEligibilityRows,
+  type EligibilityUpsertRecord,
   type ExistingEligibilityRecord,
   mapRequirement,
   parsePassportIndexCsv,
@@ -8,6 +10,10 @@ import {
   type SyncDatabaseStore,
   syncPassportIndex,
 } from "../sync-passport-index";
+
+jest.mock("drizzle-orm/d1", () => ({
+  drizzle: jest.fn(),
+}));
 
 describe("sync-passport-index", () => {
   describe("mapRequirement", () => {
@@ -462,32 +468,50 @@ describe("sync-passport-index", () => {
       );
     });
 
-    it("throws when createNeonSyncStore is called without DATABASE_URL", async () => {
-      const originalEnv = process.env.DATABASE_URL;
-      process.env.DATABASE_URL = "";
-      try {
-        await expect(createNeonSyncStore("")).rejects.toThrow(
-          /DATABASE_URL is not set/
-        );
-      } finally {
-        if (originalEnv !== undefined) {
-          process.env.DATABASE_URL = originalEnv;
-        }
-      }
+    it("throws when createD1SyncStore is called without a D1 binding", async () => {
+      await expect(createD1SyncStore()).rejects.toThrow(
+        /D1 database binding is not available/
+      );
     });
 
-    it("throws when createNeonSyncStore is called with omitted URL and no DATABASE_URL", async () => {
-      const originalEnv = process.env.DATABASE_URL;
-      Reflect.deleteProperty(process.env, "DATABASE_URL");
-      try {
-        await expect(createNeonSyncStore()).rejects.toThrow(
-          /DATABASE_URL is not set/
-        );
-      } finally {
-        if (originalEnv !== undefined) {
-          process.env.DATABASE_URL = originalEnv;
-        }
-      }
+    it("caps eligibility upserts at D1's bound-parameter limit", () => {
+      expect(D1_MAX_ELIGIBILITY_BATCH).toBe(11);
+      expect(D1_MAX_ELIGIBILITY_BATCH * 9).toBeLessThanOrEqual(100);
+    });
+
+    it("splits a D1 upsert so each statement stays within 100 parameters", async () => {
+      const onConflictDoUpdate = jest.fn(async () => undefined);
+      const { drizzle } = jest.requireMock("drizzle-orm/d1") as {
+        drizzle: jest.Mock;
+      };
+      drizzle.mockReturnValue({
+        insert: () => ({
+          values: () => ({ onConflictDoUpdate }),
+        }),
+      });
+
+      const store = await createD1SyncStore({} as never);
+      const record: EligibilityUpsertRecord = {
+        destinationCode: "AE",
+        passportCode: "US",
+        visaTypeId: 1,
+        eligibilityStatus: "visa_free",
+        maxStayDays: 30,
+        lastUpdated: new Date("2026-01-01T00:00:00Z"),
+        updatedAt: new Date("2026-01-01T00:00:00Z"),
+        isActive: true,
+        deletedAt: null,
+      };
+
+      await store.upsertEligibilities(
+        Array.from({ length: 12 }, () => record),
+        500
+      );
+
+      expect(onConflictDoUpdate).toHaveBeenCalledTimes(2);
+      await expect(store.upsertEligibilities([record], 0)).rejects.toThrow(
+        /batchSize must be a positive integer/
+      );
     });
   });
 });

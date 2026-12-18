@@ -1,33 +1,12 @@
 {
   "version": "7",
-  "dialect": "postgresql",
+  "dialect": "sqlite",
   "entries": [
     {
       "idx": 0,
-      "version": "7",
-      "when": 1758091770055,
-      "tag": "0000_many_raza",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1758268860520,
-      "tag": "0001_curvy_kitty_pryde",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1758320799056,
-      "tag": "0002_new_baron_zemo",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1758320800000,
-      "tag": "0003_countries_pk_migration",
+      "version": "6",
+      "when": 1797339412121,
+      "tag": "0000_petite_zemo",
       "breakpoints": true
     }
   ]

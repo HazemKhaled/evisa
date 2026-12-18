@@ -1,29 +1,15 @@
 import type { Config } from "drizzle-kit";
 
 /**
- * Drizzle Kit Configuration
+ * Drizzle Kit configuration for the SQLite schema applied to Cloudflare D1.
  *
- * This configuration is used for:
- * - Generating migrations
- * - Pushing schema changes
- * - Running Drizzle Studio
+ * `pnpm db:generate` writes SQL into `./drizzle`. Apply that directory with
+ * Wrangler (`db:migrate:local` / `db:migrate:remote`) against the `DB`
+ * binding in `apps/website/wrangler.jsonc`. Drizzle Kit does not talk to D1
+ * directly, so this file has no database URL.
  */
-
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error(
-    "DATABASE_URL is not set. Please configure your Neon database connection."
-  );
-}
-
-console.debug("Drizzle: Using Neon database via HTTP driver");
-
 export default {
   schema: "./src/schema/*",
   out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: {
-    url: databaseUrl,
-  },
+  dialect: "sqlite",
 } satisfies Config;

@@ -1,3 +1,4 @@
+import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -50,9 +51,9 @@ async function resolveKnownTag(
   try {
     tags = await getAllTagsForLocale(locale);
   } catch (error) {
-    // Preview/CI omit DATABASE_URL; cannot confirm the tag, so treat as a miss.
-    // Production must surface transient DB failures as 5xx (lesson from #155).
-    if (!process.env.DATABASE_URL) {
+    // Builds have no D1 binding, so an unknown tag is a miss.
+    // A Worker with DB configured must surface transient failures as 5xx.
+    if (!isDatabaseConfigured()) {
       return null;
     }
     throw error;
@@ -69,7 +70,7 @@ async function countPostsForTag(
     const posts = await getBlogPostsByTag(tag, locale, MIN_INDEXABLE_TAG_POSTS);
     return posts.length;
   } catch (error) {
-    if (!process.env.DATABASE_URL) {
+    if (!isDatabaseConfigured()) {
       return null;
     }
     throw error;

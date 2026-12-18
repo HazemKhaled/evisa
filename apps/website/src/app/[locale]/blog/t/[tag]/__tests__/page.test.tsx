@@ -53,17 +53,15 @@ jest.mock("@/app/i18n", () => ({
 }));
 
 describe("Tag blog page", () => {
-  const originalDatabaseUrl = process.env.DATABASE_URL;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env.DATABASE_URL = "postgres://test";
+    (globalThis as { DB?: object }).DB = {};
     mockGetAllTagsForLocale.mockResolvedValue(["visa", "travel"]);
     mockGetBlogPostsByTag.mockResolvedValue([{}, {}, {}]);
   });
 
   afterAll(() => {
-    process.env.DATABASE_URL = originalDatabaseUrl;
+    delete (globalThis as { DB?: object }).DB;
   });
 
   it("exports daily revalidate TTL", () => {
@@ -131,6 +129,28 @@ describe("Tag blog page", () => {
     });
 
     expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+
+  it("keeps a tag indexable when the post count fails without a D1 binding", async () => {
+    delete (globalThis as { DB?: object }).DB;
+    mockGetBlogPostsByTag.mockRejectedValue(new Error("no binding"));
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", tag: "visa" }),
+    });
+
+    expect(metadata.title).toBe("visa - title");
+    expect(metadata.robots).toBeUndefined();
+  });
+
+  it("rethrows tag post-count failures when a D1 binding is configured", async () => {
+    mockGetBlogPostsByTag.mockRejectedValue(new Error("count down"));
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", tag: "visa" }),
+      })
+    ).rejects.toThrow("count down");
   });
 
   it("propagates production DB errors instead of treating them as unknown tags", async () => {

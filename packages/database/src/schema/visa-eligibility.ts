@@ -1,21 +1,19 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean,
+  index,
   integer,
-  pgTable,
-  serial,
+  sqliteTable,
   text,
-  timestamp,
   unique,
-} from "drizzle-orm/pg-core";
+} from "drizzle-orm/sqlite-core";
 
 import { countries } from "./countries";
 import { visaTypes } from "./visa-types";
 
-export const visaEligibility = pgTable(
+export const visaEligibility = sqliteTable(
   "visa_eligibility",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     destinationCode: text("destination_code")
       .references(() => countries.code)
       .notNull(),
@@ -27,40 +25,45 @@ export const visaEligibility = pgTable(
       .notNull(),
     eligibilityStatus: text("eligibility_status").notNull(), // "required", "visa_free", "on_arrival", "eta", "not_allowed"
     maxStayDays: integer("max_stay_days"), // For visa-free or visa-on-arrival
-    lastUpdated: timestamp("last_updated")
-      .default(sql`now()`)
+    lastUpdated: integer("last_updated", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
-    isActive: boolean("is_active").default(true).notNull(),
-    createdAt: timestamp("created_at")
-      .default(sql`now()`)
+    isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
-    updatedAt: timestamp("updated_at")
-      .default(sql`now()`)
-      .$onUpdate(() => new Date())
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
       .notNull(),
-    deletedAt: timestamp("deleted_at"),
+    deletedAt: integer("deleted_at", { mode: "timestamp" }),
   },
   table => [
     // Ensure unique eligibility rule for each destination-passport-visa combination
     unique().on(table.destinationCode, table.passportCode, table.visaTypeId),
+    // Hotspot: lookup by passport + destination (visa eligibility queries)
+    index("idx_visa_eligibility_passport_destination").on(
+      table.passportCode,
+      table.destinationCode
+    ),
   ]
 );
 
-export const visaEligibilityI18n = pgTable(
+export const visaEligibilityI18n = sqliteTable(
   "visa_eligibility_i18n",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     visaEligibilityId: integer("visa_eligibility_id")
       .references(() => visaEligibility.id)
       .notNull(),
     locale: text("locale").notNull(), // e.g., "en", "ar", "es"
     notes: text("notes"),
-    createdAt: timestamp("created_at")
-      .default(sql`now()`)
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
-    updatedAt: timestamp("updated_at")
-      .default(sql`now()`)
-      .$onUpdate(() => new Date())
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
       .notNull(),
   },
   table => [unique().on(table.visaEligibilityId, table.locale)]
