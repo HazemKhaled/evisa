@@ -7,7 +7,9 @@ import {
   desc,
   eq,
   getDb,
+  inArray,
   isNull,
+  selectInChunks,
   sql,
   visaEligibility,
   visaEligibilityI18n,
@@ -397,35 +399,60 @@ export async function getVisaRequirements(
 
         const destination = destinationResult[0];
 
-        const [visaTypesForDestination, eligibilityResults] = await Promise.all(
-          [
-            getVisaTypesByDestination(destinationCode, locale),
+        // Step 1: Query visaEligibility table alone (no join) to avoid D1 parameter limit
+        const eligibilityRows = await db
+          .select({
+            eligibilityStatus: visaEligibility.eligibilityStatus,
+            passportCode: visaEligibility.passportCode,
+          })
+          .from(visaEligibility)
+          .where(
+            and(
+              eq(visaEligibility.destinationCode, destination.code),
+              eq(visaEligibility.isActive, true),
+              isNull(visaEligibility.deletedAt)
+            )
+          );
+
+        // Step 2: Extract unique passport codes and validate against countries table using selectInChunks
+        const passportCodes = [
+          ...new Set(eligibilityRows.map(row => row.passportCode)),
+        ];
+
+        let validPassportCodes: string[] = [];
+        if (passportCodes.length > 0) {
+          const countryResults = await selectInChunks(passportCodes, chunk =>
             db
-              .select({
-                eligibilityStatus: visaEligibility.eligibilityStatus,
-                passportCode: countries.code,
-              })
-              .from(visaEligibility)
-              .innerJoin(
-                countries,
-                eq(visaEligibility.passportCode, countries.code)
-              )
+              .select({ code: countries.code })
+              .from(countries)
               .where(
                 and(
-                  eq(visaEligibility.destinationCode, destination.code),
-                  eq(visaEligibility.isActive, true),
-                  isNull(visaEligibility.deletedAt),
+                  inArray(countries.code, chunk),
                   eq(countries.isActive, true),
                   isNull(countries.deletedAt)
                 )
-              ),
-          ]
+              )
+          );
+          validPassportCodes = countryResults.map(c => c.code);
+        }
+
+        const validPassportCodeSet = new Set(validPassportCodes);
+
+        // Step 3: Filter eligibility results to only include valid (active, non-deleted) passport codes
+        const filteredEligibilityResults = eligibilityRows.filter(row =>
+          validPassportCodeSet.has(row.passportCode)
+        );
+
+        // Step 4: Get visa types separately
+        const visaTypesForDestination = await getVisaTypesByDestination(
+          destinationCode,
+          locale
         );
 
         // Group countries by eligibility status
         const visaFreeCountries = [
           ...new Set(
-            eligibilityResults
+            filteredEligibilityResults
               .filter(er => er.eligibilityStatus === "visa_free")
               .map(er => er.passportCode)
           ),
@@ -433,17 +460,17 @@ export async function getVisaRequirements(
 
         const visaOnArrivalCountries = [
           ...new Set(
-            eligibilityResults
+            filteredEligibilityResults
               .filter(er => er.eligibilityStatus === "on_arrival")
               .map(er => er.passportCode)
           ),
         ];
 
-        const etaCountries = eligibilityResults
+        const etaCountries = filteredEligibilityResults
           .filter(er => er.eligibilityStatus === "eta")
           .map(er => er.passportCode);
 
-        const notAllowedCountries = eligibilityResults
+        const notAllowedCountries = filteredEligibilityResults
           .filter(er => er.eligibilityStatus === "not_allowed")
           .map(er => er.passportCode);
 
