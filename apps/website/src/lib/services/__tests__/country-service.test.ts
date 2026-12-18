@@ -3,6 +3,7 @@ import * as dbConnection from "@repo/database";
 import {
   type DestinationWithVisaTypes,
   getCountriesByCodes,
+  getCountryNames,
   getDestinationDetails,
   getDestinationsListWithMetadata,
   getDestinationWithVisaTypes,
@@ -314,6 +315,66 @@ describe("Country Service", () => {
       });
       expect(result).toHaveProperty("totalVisaTypes");
       expect(typeof result?.totalVisaTypes).toBe("number");
+    });
+  });
+
+  describe("getCountryNames", () => {
+    it("returns names in input order and chunks more than 80 codes", async () => {
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const codes = Array.from({ length: 100 }, (_, index) => {
+        return alphabet[Math.floor(index / 26)] + alphabet[index % 26];
+      });
+      const inArrayMock = mockDbConnection.inArray as jest.Mock;
+
+      mockDbConnection.getDb.mockReturnValue({
+        select: () => {
+          let captured: string[] = [];
+          const chain = {
+            from: () => chain,
+            innerJoin: () => chain,
+            where: () => {
+              const values = inArrayMock.mock.calls.at(-1)?.[1] as string[];
+              captured = [...values];
+              return chain;
+            },
+            then: (
+              onFulfilled: (rows: unknown[]) => unknown,
+              onRejected?: (reason: unknown) => unknown
+            ) =>
+              Promise.resolve(
+                captured.map(code => ({
+                  code,
+                  name: code === "AB" ? null : `Name ${code}`,
+                }))
+              ).then(onFulfilled, onRejected),
+          };
+          return chain;
+        },
+      } as unknown as ReturnType<typeof mockDbConnection.getDb>);
+
+      const names = await getCountryNames(codes, "en");
+      const chunks = inArrayMock.mock.calls.map(call => call[1] as string[]);
+
+      expect(chunks.map(chunk => chunk.length)).toEqual([80, 20]);
+      expect(names[0]).toBe("Name AA");
+      expect(names[1]).toBe("AB");
+      expect(names).toHaveLength(100);
+    });
+
+    it("returns the codes themselves when the lookup throws", async () => {
+      mockDbConnection.getDb.mockImplementation(() => {
+        throw new Error("Database connection failed");
+      });
+
+      await expect(getCountryNames(["FR", "DE"], "en")).resolves.toEqual([
+        "FR",
+        "DE",
+      ]);
+    });
+
+    it("returns [] for an empty code list", async () => {
+      await expect(getCountryNames([], "en")).resolves.toEqual([]);
+      expect(mockDbConnection.getDb).not.toHaveBeenCalled();
     });
   });
 

@@ -5,6 +5,7 @@ import {
   chunkForD1,
   D1_MAX_BOUND_PARAMETERS,
   D1_SAFE_IN_CHUNK_SIZE,
+  forEachChunk,
   rowsPerD1Statement,
   selectInChunks,
 } from "../d1-bound-parameters";
@@ -121,6 +122,7 @@ describe("D1 bound-parameter chunking", () => {
 
   it("rejects chunk sizes that cannot be a legal D1 statement", () => {
     expect(() => chunkForD1(["AA"], 0)).toThrow(/chunk size/i);
+    expect(() => chunkForD1(["AA"], 1.5)).toThrow(/chunk size/i);
     expect(() => chunkForD1(["AA"], D1_MAX_BOUND_PARAMETERS + 1)).toThrow(
       /chunk size/i
     );
@@ -128,5 +130,29 @@ describe("D1 bound-parameter chunking", () => {
     expect(rowsPerD1Statement(6) * 6).toBeLessThanOrEqual(
       D1_SAFE_IN_CHUNK_SIZE
     );
+  });
+
+  it("rejects row widths that cannot fit in one safe statement", () => {
+    expect(() => rowsPerD1Statement(0)).toThrow(/positive integer/i);
+    expect(() => rowsPerD1Statement(1.5)).toThrow(/positive integer/i);
+    expect(() => rowsPerD1Statement(D1_SAFE_IN_CHUNK_SIZE + 1)).toThrow(
+      /safe D1 budget/i
+    );
+  });
+
+  it("runs one task per chunk and skips an empty list", async () => {
+    const task = jest.fn(async () => undefined);
+    await forEachChunk([], task);
+    expect(task).not.toHaveBeenCalled();
+
+    const seen: string[][] = [];
+    await forEachChunk(
+      ["a", "b", "c", "d"],
+      async chunk => {
+        seen.push(chunk);
+      },
+      3
+    );
+    expect(seen).toEqual([["a", "b", "c"], ["d"]]);
   });
 });

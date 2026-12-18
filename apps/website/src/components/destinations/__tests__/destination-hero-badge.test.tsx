@@ -72,6 +72,89 @@ describe("DestinationHeroBadge", () => {
     );
   });
 
+  it("uses the raw eligibility status when the API omits a known label and name", async () => {
+    window.history.pushState({}, "", "/en/d/AG?passport=us");
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        eligibilityStatus: "special_permit",
+      }),
+    });
+
+    render(<DestinationHeroBadge destinationCode="AG" locale="en" />);
+
+    expect(await screen.findByText("special_permit")).toBeInTheDocument();
+    expect(screen.getByText(/US/)).toBeInTheDocument();
+  });
+
+  it("ignores a successful payload that has no eligibility status", async () => {
+    window.localStorage.setItem("gtv_passport", "US");
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ passportName: "United States" }),
+    });
+
+    render(<DestinationHeroBadge destinationCode="AG" locale="en" />);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    expect(screen.queryByText("United States")).not.toBeInTheDocument();
+  });
+
+  it("ignores a blocked localStorage read", async () => {
+    jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+
+    render(<DestinationHeroBadge destinationCode="AG" locale="en" />);
+
+    await waitFor(() => {
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+    jest.restoreAllMocks();
+  });
+
+  it("reads a malformed passport cookie without throwing", async () => {
+    document.cookie = "gtv_passport=%E0%A4%A; path=/";
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        passportName: "France",
+        eligibilityStatus: "required",
+      }),
+    });
+
+    render(<DestinationHeroBadge destinationCode="AG" locale="en" />);
+
+    await waitFor(() => {
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it("hides the badge when storage and the eligibility request both fail", async () => {
+    window.history.pushState({}, "", "/en/d/AG?passport=us");
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    fetchMock.mockRejectedValue(new Error("network down"));
+    const errorSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    render(<DestinationHeroBadge destinationCode="AG" locale="en" />);
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalled();
+    });
+    expect(screen.queryByText("visaRequiredStatus")).not.toBeInTheDocument();
+    errorSpy.mockRestore();
+    jest.restoreAllMocks();
+  });
+
   it("hides the badge when the eligibility request fails", async () => {
     window.localStorage.setItem("gtv_passport", "US");
     fetchMock.mockResolvedValue({
