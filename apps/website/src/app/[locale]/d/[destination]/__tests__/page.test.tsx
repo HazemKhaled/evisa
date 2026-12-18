@@ -101,6 +101,31 @@ describe("Destination page", () => {
       expect(mockGetDestinationDetails).not.toHaveBeenCalled();
     });
 
+    it("returns noindex metadata when the destination lookup fails without a D1 binding", async () => {
+      delete (globalThis as { DB?: object }).DB;
+      mockGetDestinationDetails.mockRejectedValue(new Error("no binding"));
+
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale: "en", destination: "SA" }),
+      });
+
+      expect(metadata).toMatchObject({
+        title: "notFound",
+        robots: { index: false, follow: false },
+      });
+    });
+
+    it("rethrows destination lookup failures when a D1 binding is configured", async () => {
+      (globalThis as { DB?: object }).DB = {};
+      mockGetDestinationDetails.mockRejectedValue(new Error("db down"));
+
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ locale: "en", destination: "SA" }),
+        })
+      ).rejects.toThrow("db down");
+    });
+
     it("returns noindex metadata when destination is missing", async () => {
       mockGetDestinationDetails.mockResolvedValue(null);
 

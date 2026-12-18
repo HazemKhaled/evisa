@@ -193,6 +193,25 @@ describe("Destinations path-based pagination page", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
+  it("rethrows catalog load failures when a D1 binding is configured", async () => {
+    mockGetDestinations
+      .mockResolvedValueOnce({
+        destinations: mockDestinations,
+        total: mockDestinations.length,
+        hasMore: false,
+        currentPage: 1,
+        totalPages: 2,
+      })
+      .mockRejectedValueOnce(new Error("catalog down"));
+
+    await expect(
+      DestinationsPaginatedPage({
+        params: Promise.resolve({ locale: "en", n: "2" }),
+      })
+    ).rejects.toThrow("catalog down");
+    expect(mockNotFound).not.toHaveBeenCalled();
+  });
+
   it("rethrows DB errors when a D1 binding is configured instead of 404ing", async () => {
     mockGetDestinations.mockRejectedValueOnce(new Error("db down"));
     await expect(

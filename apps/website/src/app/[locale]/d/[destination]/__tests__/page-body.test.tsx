@@ -141,6 +141,27 @@ describe("DestinationPage body", () => {
     });
   });
 
+  it("returns notFound when destination details fail without a D1 binding", async () => {
+    delete (globalThis as { DB?: object }).DB;
+    mockGetDestinationDetails.mockRejectedValue(new Error("no binding"));
+
+    await expect(
+      DestinationPage({
+        params: Promise.resolve({ locale: "en", destination: "SA" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("rethrows destination detail failures when a D1 binding is configured", async () => {
+    mockGetDestinationDetails.mockRejectedValue(new Error("db down"));
+
+    await expect(
+      DestinationPage({
+        params: Promise.resolve({ locale: "en", destination: "SA" }),
+      })
+    ).rejects.toThrow("db down");
+  });
+
   it("still renders when related destinations query throws", async () => {
     mockGetDestinationsListWithMetadata.mockRejectedValue(
       new Error("Database connection failed")
