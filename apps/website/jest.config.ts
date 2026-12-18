@@ -21,6 +21,8 @@ const config: Config = {
     "^@opennextjs/cloudflare$":
       "<rootDir>/src/lib/__mocks__/opennextjs-cloudflare.js",
     "^@repo/database$": "<rootDir>/__mocks__/@repo/database.ts",
+    "^@repo/d1-bound-parameters$":
+      "<rootDir>/../../packages/database/src/d1-bound-parameters.ts",
     "^next/cache$": "<rootDir>/__mocks__/next/cache.ts",
     "^@/(.*)$": "<rootDir>/src/$1",
     "^react$": "<rootDir>/../../node_modules/react",

@@ -1,6 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { sql } from "drizzle-orm";
 
+import { D1_MAX_BOUND_PARAMETERS } from "../d1-bound-parameters";
+
 export const PASSPORT_INDEX_CSV_URL =
   "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/master/passport-index-tidy-iso2.csv";
 
@@ -115,10 +117,9 @@ export interface SyncPassportIndexOptions {
 
 /**
  * Columns bound by one `visa_eligibility` upsert row.
- * D1 rejects a statement with more than 100 bound parameters.
+ * D1 rejects a statement with more than `D1_MAX_BOUND_PARAMETERS` bound parameters.
  */
 const ELIGIBILITY_UPSERT_COLUMNS = 9;
-const D1_MAX_BOUND_PARAMETERS = 100;
 export const D1_MAX_ELIGIBILITY_BATCH = Math.floor(
   D1_MAX_BOUND_PARAMETERS / ELIGIBILITY_UPSERT_COLUMNS
 );

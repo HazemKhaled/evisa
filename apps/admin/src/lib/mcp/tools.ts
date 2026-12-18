@@ -7,6 +7,7 @@ import {
   countries,
   countriesI18n,
   eq,
+  forEachChunk,
   getDb,
   isNull,
   like,
@@ -19,6 +20,7 @@ import {
   type NewVisaType,
   type NewVisaTypeI18n,
   or,
+  rowsPerD1Statement,
   visaEligibility,
   visaEligibilityI18n,
   visaTypes,
@@ -1081,9 +1083,11 @@ async function createBlogPost(
       ),
     ];
     if (tagIds.length > 0) {
-      await db
-        .insert(blogPostTags)
-        .values(tagIds.map(tagId => ({ postId: created.id, tagId })));
+      await forEachChunk(
+        tagIds.map(tagId => ({ postId: created.id, tagId })),
+        chunk => db.insert(blogPostTags).values(chunk),
+        rowsPerD1Statement(2)
+      );
     }
   }
   invalidatePublicBlog();
@@ -1336,9 +1340,11 @@ async function updateBlogPost(
         ),
       ];
       if (tagIds.length > 0) {
-        await db
-          .insert(blogPostTags)
-          .values(tagIds.map(tagId => ({ postId: id, tagId })));
+        await forEachChunk(
+          tagIds.map(tagId => ({ postId: id, tagId })),
+          chunk => db.insert(blogPostTags).values(chunk),
+          rowsPerD1Statement(2)
+        );
       }
     }
   }

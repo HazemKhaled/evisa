@@ -1,7 +1,6 @@
 import { isDatabaseConfigured } from "@repo/database";
 import { ChevronRight } from "lucide-react";
 import { type Metadata } from "next";
-import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -32,50 +31,17 @@ import {
   getDestinationsListWithMetadata,
   validateCountryCode,
 } from "@/lib/services/country-service";
-import {
-  checkVisaEligibility,
-  getVisaRequirements,
-  type VisaEligibilityInfo,
-} from "@/lib/services/visa-service";
+import { getVisaRequirements } from "@/lib/services/visa-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 /**
- * Read passport code from URL query params or sticky cookie.
- * Precedence: URL ?passport= param > gtv_passport cookie > undefined.
- * Result is validated as a 2-letter ISO country code.
+ * ISR destination pages. Passport personalization is client-only
+ * (`DestinationHeroBadge`) so this module never calls `cookies()` or
+ * `headers()`. Those APIs throw DYNAMIC_SERVER_USAGE under Next.js +
+ * OpenNext on Cloudflare Workers when a route also exports `revalidate`
+ * and `generateStaticParams`. Passport-specific titles stay on
+ * `/d/{destination}/p/{passport}`.
  */
-async function resolvePassportCode(): Promise<string | undefined> {
-  const headerStore = await headers();
-  const cookieStore = await cookies();
-
-  // Reconstruct the request URL from headers (no browser DOM in Server Component)
-  const proto = headerStore.get("x-forwarded-proto") || "https";
-  const host = headerStore.get("host") || "";
-  const path =
-    headerStore.get("x-forwarded-uri") || headerStore.get("url") || "";
-  const url = proto && host ? `${proto}://${host}${path}` : path;
-
-  // 1. Try URL query param first
-  const urlParam = url.split("passport=")[1]?.split("&")[0]?.trim();
-  if (urlParam && /^[A-Z]{2}$/.test(urlParam)) {
-    // Set sticky cookie for subsequent visits
-    try {
-      cookieStore.set("gtv_passport", urlParam);
-    } catch {
-      // Non-fatal if cookie can't be set
-    }
-    return urlParam;
-  }
-
-  // 2. Fall back to sticky cookie
-  const cookieValue = cookieStore.get("gtv_passport")?.value;
-  if (cookieValue && /^[A-Z]{2}$/.test(cookieValue)) {
-    return cookieValue;
-  }
-
-  return undefined;
-}
-
 export const revalidate = 86400; // Revalidate every 24 hours
 
 interface DestinationPageProps {
@@ -133,16 +99,9 @@ export async function generateMetadata({
     return notFoundMetadata;
   }
 
-  // Read passport code from URL param or sticky cookie
-  const passportCode = await resolvePassportCode();
-
   let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
   try {
-    destinationData = await getDestinationDetails(
-      destination,
-      locale,
-      passportCode
-    );
+    destinationData = await getDestinationDetails(destination, locale);
   } catch (error) {
     if (!isDatabaseConfigured()) {
       return notFoundMetadata;
@@ -160,55 +119,17 @@ export async function generateMetadata({
     locale
   );
 
-  let passportTitle = t("title", {
+  const title = t("title", {
     destination: destinationData.localizedName,
   });
-  let passportDescription = t("description", {
+  const description = t("description", {
     destination: destinationData.localizedName,
     visaCount: destinationData.totalVisaTypes,
   });
 
-  // If a passport code was resolved, fetch eligibility info for metadata
-  let eligibilityInfo: VisaEligibilityInfo | null = null;
-
-  if (passportCode) {
-    try {
-      eligibilityInfo = await checkVisaEligibility(
-        passportCode,
-        destination,
-        locale
-      );
-    } catch (error) {
-      console.error(
-        `Failed to fetch eligibility for passport ${passportCode}:`,
-        error
-      );
-    }
-  }
-
-  // Generate passport-specific metadata if eligibility info is available
-  if (eligibilityInfo) {
-    const statusLabels = await getPassportStatusLabels(
-      locale,
-      eligibilityInfo.eligibilityStatus,
-      eligibilityInfo.maxStayDays
-    );
-    passportTitle = t("passportTitle", {
-      destination: destinationData.localizedName,
-      passportName: eligibilityInfo.passportName,
-      status: statusLabels.status,
-    });
-    passportDescription = t("passportDescription", {
-      destination: destinationData.localizedName,
-      passportName: eligibilityInfo.passportName,
-      status: statusLabels.status,
-      maxStay: statusLabels.maxStay,
-    });
-  }
-
   return {
-    title: passportTitle,
-    description: passportDescription,
+    title,
+    description,
     alternates,
     openGraph: {
       title: t("ogTitle", { destination: destinationData.localizedName }),
@@ -232,36 +153,6 @@ export async function generateMetadata({
       images: resolveTwitterImages(destinationData.heroImage),
     },
   };
-}
-
-/**
- * Get human-readable labels for an eligibility status and max stay days.
- */
-async function getPassportStatusLabels(
-  locale: string,
-  status: string,
-  maxStayDays: number | undefined
-): Promise<{ status: string; maxStay: string }> {
-  const { t } = await getTranslation(locale, "destination-page", {
-    keyPrefix: "meta",
-  });
-
-  const statusLabels: Record<string, string> = {
-    visa_free: await t("visaFreeStatus"),
-    on_arrival: await t("visaOnArrivalStatus"),
-    eta: await t("etaStatus"),
-    required: await t("visaRequiredStatus"),
-    not_allowed: await t("notAllowedStatus"),
-  };
-
-  const statusKey = status as keyof typeof statusLabels;
-  const label = statusLabels[statusKey] || status;
-
-  const maxStay = maxStayDays
-    ? await t("maxStayDays", { days: maxStayDays })
-    : "";
-
-  return { status: label, maxStay };
 }
 
 export default async function DestinationPage({
@@ -305,27 +196,6 @@ export default async function DestinationPage({
     getTranslation(locale, "jsonld"),
     getBlogPostsByDestination(destination, locale, 3).catch(() => []),
   ]);
-
-  // Resolve passport code for hero badge (separate from cookie logic above since metadata runs first)
-  const passportCode = await resolvePassportCode();
-
-  // Fetch eligibility info for hero badge
-  let eligibilityInfo: VisaEligibilityInfo | null = null;
-
-  if (passportCode) {
-    try {
-      eligibilityInfo = await checkVisaEligibility(
-        passportCode,
-        destination,
-        locale
-      );
-    } catch (error) {
-      console.error(
-        `Failed to fetch eligibility for passport ${passportCode}:`,
-        error
-      );
-    }
-  }
 
   // Related destinations are secondary; a DB failure must not 500 the page.
   let relatedDestinations: Awaited<
@@ -408,8 +278,6 @@ export default async function DestinationPage({
         <DestinationHero
           destination={destinationData}
           locale={locale}
-          passportCode={passportCode}
-          eligibilityInfo={eligibilityInfo ?? null}
           showTravelGuides={relatedBlogPosts.length > 0}
         />
 

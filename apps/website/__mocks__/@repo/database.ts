@@ -55,10 +55,20 @@ export const gte = jest.fn((col: unknown, val: unknown) => ({
   val,
 }));
 export const desc = jest.fn((col: unknown) => ({ order: "desc", col }));
-export const sql = jest.fn(
-  (_strings: TemplateStringsArray, ..._values: readonly unknown[]) => ({
+export const sql = Object.assign(
+  jest.fn((_strings: TemplateStringsArray, ..._values: readonly unknown[]) => ({
     sql: true,
-  })
+  })),
+  {
+    join: (
+      chunks: readonly unknown[],
+      separator?: unknown
+    ): { sql: true; chunks: readonly unknown[]; separator?: unknown } => ({
+      sql: true,
+      chunks,
+      separator,
+    }),
+  }
 );
 
 // Export table references as mocks
@@ -86,3 +96,12 @@ export const blogPosts = { id: "id", slug: "slug" };
 export const blogPostsI18n = { postId: "postId", locale: "locale" };
 export const blogPostTags = { postId: "postId", tagId: "tagId" };
 export const blogTags = { id: "id", slug: "slug" };
+
+export {
+  chunkForD1,
+  D1_MAX_BOUND_PARAMETERS,
+  D1_SAFE_IN_CHUNK_SIZE,
+  forEachChunk,
+  rowsPerD1Statement,
+  selectInChunks,
+} from "@repo/d1-bound-parameters";

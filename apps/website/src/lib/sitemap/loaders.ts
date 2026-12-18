@@ -10,6 +10,7 @@ import {
   getDb,
   inArray,
   isNull,
+  selectInChunks,
   visaTypes,
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
@@ -56,14 +57,16 @@ export async function getBlogPostsForSitemap(
       const tagsByPostId = new Map<number, string[]>();
 
       if (postIds.length > 0) {
-        const tagRows = await db
-          .select({
-            postId: blogPostTags.postId,
-            tagSlug: blogTags.slug,
-          })
-          .from(blogPostTags)
-          .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
-          .where(inArray(blogPostTags.postId, postIds));
+        const tagRows = await selectInChunks(postIds, chunk =>
+          db
+            .select({
+              postId: blogPostTags.postId,
+              tagSlug: blogTags.slug,
+            })
+            .from(blogPostTags)
+            .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+            .where(inArray(blogPostTags.postId, chunk))
+        );
 
         for (const row of tagRows) {
           const existing = tagsByPostId.get(row.postId) ?? [];

@@ -23,6 +23,14 @@ export * from "./scripts/sync-passport-index";
 
 // Export types
 export type { Database } from "./connection";
+export {
+  chunkForD1,
+  D1_MAX_BOUND_PARAMETERS,
+  D1_SAFE_IN_CHUNK_SIZE,
+  forEachChunk,
+  rowsPerD1Statement,
+  selectInChunks,
+} from "./d1-bound-parameters";
 
 // Re-export common drizzle-orm utilities
 export {

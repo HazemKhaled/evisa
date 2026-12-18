@@ -8,6 +8,10 @@ jest.mock("@/app/i18n", () => ({
   getTranslation: (...args: unknown[]) => mockGetTranslation(...args),
 }));
 
+jest.mock("../destination-hero-badge", () => ({
+  DestinationHeroBadge: () => null,
+}));
+
 jest.mock("next/image", () => ({
   __esModule: true,
   default: (props: { alt: string }) => (
@@ -42,7 +46,6 @@ describe("DestinationHero travel guides link", () => {
     const ui = await DestinationHero({
       destination,
       locale: "en",
-      eligibilityInfo: null,
     });
 
     render(ui);
@@ -56,7 +59,6 @@ describe("DestinationHero travel guides link", () => {
     const ui = await DestinationHero({
       destination,
       locale: "en",
-      eligibilityInfo: null,
       showTravelGuides: false,
     });
 
@@ -71,7 +73,6 @@ describe("DestinationHero travel guides link", () => {
     const ui = await DestinationHero({
       destination,
       locale: "en",
-      eligibilityInfo: null,
       showTravelGuides: true,
     });
 
