@@ -15,7 +15,10 @@
   "filters": {
     "allContinents": "All Continents",
     "searchLabel": "Search destinations",
-    "continentLabel": "Filter by continent"
+    "continentLabel": "Filter by region",
+    "regionLabel": "Region",
+    "groupByRegion": "Group by region",
+    "groupAlphabetically": "A–Z"
   },
   "results": {
     "showing": "Showing {{count}} of {{total}} destinations"
@@ -34,5 +37,12 @@
   },
   "aria": {
     "breadcrumb": "Destinations breadcrumb navigation"
-  }
+  },
+  "letterIndex": {
+    "jumpTo": "Jump to destinations starting with"
+  },
+  "popular": {
+    "title": "Popular Destinations"
+  },
+  "loading": "Loading destinations..."
 }

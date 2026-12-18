@@ -15,7 +15,10 @@
   "filters": {
     "allContinents": "Все континенты",
     "searchLabel": "Поиск направлений",
-    "continentLabel": "Фильтр по континенту"
+    "continentLabel": "Фильтр по региону",
+    "regionLabel": "Регион",
+    "groupByRegion": "Группировать по региону",
+    "groupAlphabetically": "А–Я"
   },
   "results": {
     "showing": "Показано {{count}} из {{total}} направлений"
@@ -23,7 +26,9 @@
   "destinationCard": {
     "visaTypes": "Типы Виз",
     "processingTime": "Обработка",
-    "viewDetails": "Подробности"
+    "viewDetails": "Подробности",
+    "days": "дней",
+    "notAvailable": "Н/Д"
   },
   "empty": {
     "title": "Направления Не Найдены",
@@ -32,5 +37,12 @@
   },
   "aria": {
     "breadcrumb": "Навигация хлебных крошек направлений"
-  }
+  },
+  "letterIndex": {
+    "jumpTo": "Перейти к направлениям, начинающимся на"
+  },
+  "popular": {
+    "title": "Популярные Направления"
+  },
+  "loading": "Загрузка направлений..."
 }

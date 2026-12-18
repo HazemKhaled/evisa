@@ -1,32 +1,23 @@
 "use client";
 
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@repo/ui";
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { cn } from "@repo/utils";
+import { ChevronDown, ChevronRight, Globe } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DestinationMetadata } from "@/lib/services/country-service";
-import { buildDestinationsPagePath } from "@/lib/utils/catalog-pagination";
-import { paginateArray } from "@/lib/utils/pagination";
 
-import { SearchFilterForm } from "./search-filter-form";
+import { CountryCard } from "./country-card";
+import { LetterIndexBar } from "./letter-index-bar";
 
 export interface DestinationsCatalogTranslations {
   heroTitle: string;
   heroDescription: string;
   searchPlaceholder: string;
-  allContinents: string;
   searchLabel: string;
   continentLabel: string;
+  regionLabel: string;
+  groupByRegion: string;
+  groupAlphabetically: string;
   resultsShowingTemplate: string;
   visaTypes: string;
   processingTime: string;
@@ -36,284 +27,649 @@ export interface DestinationsCatalogTranslations {
   emptyTitle: string;
   emptyDescription: string;
   emptyClearFilters: string;
-  paginationPrevious: string;
-  paginationNext: string;
-  paginationPage: string;
-  paginationOf: string;
+  jumpToLetter: string;
+  popularDestinations: string;
+  loading: string;
 }
 
 export interface DestinationsCatalogProps {
   locale: string;
   destinations: DestinationMetadata[];
-  continents: string[];
-  itemsPerPage?: number;
-  /** Server-provided page for path-based ISR routes (/d/page/N). */
-  pageParam?: string;
   translations: DestinationsCatalogTranslations;
 }
 
-interface DestinationsCatalogViewProps extends DestinationsCatalogProps {
-  searchParam?: string;
-  continentParam?: string;
-  pageParam?: string;
+interface GroupedDestinations {
+  letter: string;
+  items: DestinationMetadata[];
 }
 
-function generatePageNumbers(
-  current: number,
-  total: number
-): (number | "ellipsis")[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
+const LATIN_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const ARABIC_LETTERS = [
+  "ا",
+  "ب",
+  "ت",
+  "ث",
+  "ج",
+  "ح",
+  "خ",
+  "د",
+  "ذ",
+  "ر",
+  "ز",
+  "س",
+  "ش",
+  "ص",
+  "ض",
+  "ط",
+  "ظ",
+  "ع",
+  "غ",
+  "ف",
+  "ق",
+  "ك",
+  "ل",
+  "م",
+  "ن",
+  "ه",
+  "و",
+  "ي",
+];
 
-  const pages: (number | "ellipsis")[] = [1];
-
-  if (current > 3) {
-    pages.push("ellipsis");
-  }
-
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-
-  for (let i = start; i <= end; i++) {
-    pages.push(i);
-  }
-
-  if (current < total - 2) {
-    pages.push("ellipsis");
-  }
-
-  if (total > 1) {
-    pages.push(total);
-  }
-
-  return pages;
+function getLetterSet(locale: string): string[] {
+  if (locale === "ar") return ARABIC_LETTERS;
+  return LATIN_LETTERS;
 }
 
-export function DestinationsCatalogView({
-  locale,
-  destinations,
-  continents,
-  itemsPerPage = 20,
-  translations,
-  searchParam,
-  continentParam,
-  pageParam = "1",
-}: DestinationsCatalogViewProps) {
-  const search = searchParam?.trim().toLowerCase();
-  const continent = continentParam?.trim().toLowerCase();
-  const parsedPage = parseInt(pageParam, 10);
-  const requestedPage =
-    Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
+function getFirstLetter(name: string, locale: string): string {
+  if (!name) return "#";
+  const firstChar = name.trim().charAt(0).toUpperCase();
 
-  const filteredDestinations = destinations.filter(destination => {
-    if (search) {
-      const nameMatch = destination.localizedName
-        .toLowerCase()
-        .includes(search);
-      const codeMatch = destination.code.toLowerCase().includes(search);
-      if (!nameMatch && !codeMatch) {
-        return false;
-      }
-    }
+  if (locale === "ar") {
+    // For Arabic, map to the closest Arabic letter
+    const arabicMap: Record<string, string> = {
+      أ: "ا",
+      إ: "ا",
+      آ: "ا",
+      ء: "ا",
+      ب: "ب",
+      ت: "ت",
+      ث: "ث",
+      ج: "ج",
+      ح: "ح",
+      خ: "خ",
+      د: "د",
+      ذ: "ذ",
+      ر: "ر",
+      ز: "ز",
+      س: "س",
+      ش: "ش",
+      ص: "ص",
+      ض: "ض",
+      ط: "ط",
+      ظ: "ظ",
+      ع: "ع",
+      غ: "غ",
+      ف: "ف",
+      ق: "ق",
+      ك: "ك",
+      ل: "ل",
+      م: "م",
+      ن: "ن",
+      ه: "ه",
+      و: "و",
+      ي: "ي",
+      ى: "ي",
+    };
+    return arabicMap[firstChar] || "#";
+  }
 
-    if (continent && continent !== "all") {
-      if ((destination.continent || "").toLowerCase() !== continent) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-
-  const totalItems = filteredDestinations.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const currentPage = Math.min(requestedPage, Math.max(1, totalPages));
-  const paginatedDestinations = paginateArray(
-    filteredDestinations,
-    currentPage,
-    itemsPerPage
-  );
-
-  const resultsText = translations.resultsShowingTemplate
-    .replace("__COUNT__", String(paginatedDestinations.length))
-    .replace("__TOTAL__", String(totalItems));
-
-  const buildPaginationUrl = (targetPage: number): string => {
-    const queryParams = new URLSearchParams();
-    if (searchParam?.trim()) {
-      queryParams.set("search", searchParam.trim());
-    }
-    if (continentParam?.trim() && continentParam.trim() !== "all") {
-      queryParams.set("continent", continentParam.trim());
-    }
-    const path = buildDestinationsPagePath(locale, targetPage);
-    const queryString = queryParams.toString();
-    return queryString ? `${path}?${queryString}` : path;
+  // Latin diacritics folding
+  const latinMap: Record<string, string> = {
+    Á: "A",
+    À: "A",
+    Â: "A",
+    Ä: "A",
+    Ã: "A",
+    Å: "A",
+    Ć: "C",
+    Ĉ: "C",
+    Ċ: "C",
+    Č: "C",
+    Ď: "D",
+    Đ: "D",
+    É: "E",
+    È: "E",
+    Ê: "E",
+    Ë: "E",
+    Ĝ: "G",
+    Ğ: "G",
+    Ġ: "G",
+    Ģ: "G",
+    Ĥ: "H",
+    Ħ: "H",
+    Í: "I",
+    Ì: "I",
+    Î: "I",
+    Ï: "I",
+    Ĵ: "J",
+    Ķ: "K",
+    Ĺ: "L",
+    Ļ: "L",
+    Ľ: "L",
+    Ŀ: "L",
+    Ł: "L",
+    Ñ: "N",
+    Ń: "N",
+    Ņ: "N",
+    Ň: "N",
+    Ó: "O",
+    Ò: "O",
+    Ô: "O",
+    Ö: "O",
+    Õ: "O",
+    Ø: "O",
+    Ŕ: "R",
+    Ŗ: "R",
+    Ř: "R",
+    Ś: "S",
+    Ŝ: "S",
+    Ş: "S",
+    Š: "S",
+    ß: "S",
+    Ţ: "T",
+    Ť: "T",
+    Ŧ: "T",
+    Ú: "U",
+    Ù: "U",
+    Û: "U",
+    Ü: "U",
+    Ũ: "U",
+    Ū: "U",
+    Ŭ: "U",
+    Ů: "U",
+    Ŵ: "W",
+    Ý: "Y",
+    Ÿ: "Y",
+    Ź: "Z",
+    Ż: "Z",
+    Ž: "Z",
   };
 
-  const pages = generatePageNumbers(currentPage, totalPages);
+  return latinMap[firstChar] || firstChar || "#";
+}
+
+function groupByLetter(
+  destinations: DestinationMetadata[],
+  locale: string
+): GroupedDestinations[] {
+  const letterSet = getLetterSet(locale);
+  const groups = new Map<string, DestinationMetadata[]>();
+
+  destinations.forEach(dest => {
+    const letter = getFirstLetter(dest.localizedName, locale);
+    if (!groups.has(letter)) {
+      groups.set(letter, []);
+    }
+    groups.get(letter)?.push(dest);
+  });
+
+  // Ensure all letters in the set have an entry (even if empty)
+  const result: GroupedDestinations[] = letterSet.map(letter => ({
+    letter,
+    items: groups.get(letter) || [],
+  }));
+
+  // Add # bucket for non-alphabetic
+  const otherItems: DestinationMetadata[] = [];
+  groups.forEach((items, letter) => {
+    if (!letterSet.includes(letter) && letter !== "#") {
+      otherItems.push(...items);
+    }
+  });
+  if (otherItems.length > 0) {
+    result.push({ letter: "#", items: otherItems });
+  }
+
+  return result;
+}
+
+function groupByRegion(
+  destinations: DestinationMetadata[]
+): Record<string, DestinationMetadata[]> {
+  const groups: Record<string, DestinationMetadata[]> = {};
+  destinations.forEach(dest => {
+    const region = dest.region || dest.continent || "Other";
+    if (!groups[region]) groups[region] = [];
+    groups[region].push(dest);
+  });
+  return groups;
+}
+
+export function DestinationsCatalogClient({
+  locale,
+  destinations,
+  translations,
+}: DestinationsCatalogProps) {
+  // State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedRegion, setSelectedRegion] = useState<string>("all");
+  const [groupBy, setGroupBy] = useState<"alphabetical" | "region">(
+    "alphabetical"
+  );
+  const [activeLetter, setActiveLetter] = useState<string | null>(null);
+  const [isSticky, setIsSticky] = useState(false);
+  const [showRegionDropdown, setShowRegionDropdown] = useState(false);
+
+  // Refs
+  const headerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim().toLowerCase());
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Sticky header on scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      const header = headerRef.current;
+      if (header) {
+        const rect = header.getBoundingClientRect();
+        setIsSticky(rect.bottom <= 0);
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Scroll to letter
+  const scrollToLetter = useCallback((letter: string) => {
+    const element = document.getElementById(`letter-${letter}`);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveLetter(letter);
+      // Update URL hash without reload
+      if (typeof window !== "undefined") {
+        history.replaceState(null, "", `#letter-${letter}`);
+      }
+    }
+  }, []);
+
+  // Handle scroll spy for active letter
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const letter = entry.target.id.replace("letter-", "");
+            setActiveLetter(letter);
+          }
+        });
+      },
+      { rootMargin: "-100px 0px -66% 0px", threshold: 0 }
+    );
+
+    document
+      .querySelectorAll('[id^="letter-"]')
+      .forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Filter destinations
+  const filteredDestinations = useMemo(() => {
+    let result = destinations;
+
+    if (debouncedSearch) {
+      result = result.filter(
+        d =>
+          d.localizedName.toLowerCase().includes(debouncedSearch) ||
+          d.code.toLowerCase().includes(debouncedSearch)
+      );
+    }
+
+    if (selectedRegion !== "all") {
+      result = result.filter(
+        d =>
+          (d.region || d.continent)?.toLowerCase() ===
+          selectedRegion.toLowerCase()
+      );
+    }
+
+    return result;
+  }, [destinations, debouncedSearch, selectedRegion]);
+
+  // Group destinations
+  const grouped = useMemo(():
+    GroupedDestinations[] | Record<string, DestinationMetadata[]> => {
+    if (groupBy === "region") {
+      return groupByRegion(filteredDestinations);
+    }
+    return groupByLetter(filteredDestinations, locale);
+  }, [filteredDestinations, groupBy, locale]);
+
+  // Get available letters for the index bar
+  const availableLetters = useMemo(() => {
+    if (groupBy === "region") return [];
+    const letters = new Set<string>();
+    filteredDestinations.forEach(d => {
+      letters.add(getFirstLetter(d.localizedName, locale));
+    });
+    return Array.from(letters);
+  }, [filteredDestinations, groupBy, locale]);
+
+  // Get unique regions for dropdown
+  const regions = useMemo(() => {
+    const regionSet = new Set<string>();
+    destinations.forEach(d => {
+      if (d.region) regionSet.add(d.region);
+      else if (d.continent) regionSet.add(d.continent);
+    });
+    return Array.from(regionSet).sort();
+  }, [destinations]);
+
+  const totalFiltered = filteredDestinations.length;
+  const resultsText = translations.resultsShowingTemplate
+    .replace("__COUNT__", String(totalFiltered))
+    .replace("__TOTAL__", String(destinations.length));
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setActiveLetter(null);
+  };
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedRegion("all");
+    setGroupBy("alphabetical");
+    setActiveLetter(null);
+  };
+
+  const hasActiveFilters = searchQuery || selectedRegion !== "all";
 
   return (
-    <>
-      <section className="from-primary/5 bg-gradient-to-br via-blue-50 to-purple-50 py-16">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-4xl text-center">
-            <h1 className="from-primary mb-6 bg-gradient-to-r via-blue-600 to-purple-600 bg-clip-text text-4xl font-bold text-transparent sm:text-5xl lg:text-6xl">
-              {translations.heroTitle}
-            </h1>
-            <p className="text-muted-foreground mx-auto mb-8 max-w-2xl text-xl">
-              {translations.heroDescription}
-            </p>
+    <div className="bg-background min-h-screen">
+      {/* Hero Section */}
+      <header ref={headerRef} className="relative">
+        <section className="from-primary/5 relative bg-gradient-to-br via-blue-50 to-purple-50 py-12 sm:py-16 lg:py-20">
+          <div className="container mx-auto px-4">
+            <div className="mx-auto max-w-4xl text-center">
+              <h1 className="from-primary mb-6 bg-gradient-to-r via-blue-600 to-purple-600 bg-clip-text text-4xl font-bold text-transparent sm:text-5xl lg:text-6xl">
+                {translations.heroTitle}
+              </h1>
+              <p className="text-muted-foreground mx-auto mb-8 max-w-2xl text-xl">
+                {translations.heroDescription}
+              </p>
 
-            <Suspense
-              fallback={
-                <div className="h-14 w-full rounded-lg border bg-white" />
-              }
-            >
-              <SearchFilterForm
-                locale={locale}
-                continents={continents}
-                translations={{
-                  searchPlaceholder: translations.searchPlaceholder,
-                  allContinents: translations.allContinents,
-                  searchLabel: translations.searchLabel,
-                  continentLabel: translations.continentLabel,
-                }}
-              />
-            </Suspense>
+              {/* Search & Filter Bar */}
+              <div
+                className={cn(
+                  "flex flex-col gap-4",
+                  isSticky && "sticky top-4 z-50"
+                )}
+              >
+                <div className="relative">
+                  <label htmlFor="destination-search" className="sr-only">
+                    {translations.searchLabel}
+                  </label>
+                  <input
+                    ref={searchRef}
+                    id="destination-search"
+                    type="search"
+                    placeholder={translations.searchPlaceholder}
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    className="focus:ring-primary focus:border-primary w-full rounded-lg border bg-white/80 px-4 py-3 pr-4 pl-10 shadow-sm backdrop-blur-sm focus:ring-2"
+                    autoComplete="off"
+                    aria-autocomplete="list"
+                  />
+                  <svg
+                    className="text-muted-foreground absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
+                      aria-label="Clear search"
+                    >
+                      <svg
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
 
-            <div className="text-muted-foreground mt-4 text-sm">
-              {resultsText}
-            </div>
-          </div>
-        </div>
-      </section>
+                <div className="flex flex-col items-stretch gap-3 sm:flex-row">
+                  {/* Region Filter */}
+                  <div className="relative flex-1">
+                    <label htmlFor="region-filter" className="sr-only">
+                      {translations.regionLabel}
+                    </label>
+                    <div className="relative">
+                      <button
+                        id="region-filter"
+                        type="button"
+                        onClick={() =>
+                          setShowRegionDropdown(!showRegionDropdown)
+                        }
+                        className={cn(
+                          "w-full rounded-lg border bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm",
+                          "flex items-center justify-between gap-2",
+                          "focus:ring-primary focus:border-primary focus:ring-2",
+                          selectedRegion !== "all" &&
+                            "border-primary text-primary"
+                        )}
+                        aria-expanded={showRegionDropdown}
+                        aria-haspopup="listbox"
+                      >
+                        <Globe className="h-4 w-4" aria-hidden="true" />
+                        <span className="flex-1 truncate text-left">
+                          {selectedRegion === "all"
+                            ? translations.continentLabel
+                            : selectedRegion}
+                        </span>
+                        <ChevronDown
+                          className={cn(
+                            "text-muted-foreground h-4 w-4 transition-transform",
+                            showRegionDropdown && "rotate-180"
+                          )}
+                          aria-hidden="true"
+                        />
+                      </button>
 
-      <section className="container mx-auto px-4 py-12">
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {paginatedDestinations.map(destination => (
-            <Link
-              key={destination.code}
-              href={`/${locale}/d/${destination.code}`}
-              className="group block"
-            >
-              <div className="bg-card hover:border-primary/20 rounded-lg border p-6 transition-all duration-200 group-hover:scale-105 hover:shadow-lg">
-                <div className="bg-muted mx-auto mb-4 flex h-12 w-16 items-center justify-center overflow-hidden rounded">
-                  <div className="from-primary/20 to-primary/10 flex h-full w-full items-center justify-center bg-gradient-to-br">
-                    <span className="text-primary text-xs font-bold uppercase">
-                      {destination.code}
-                    </span>
+                      {showRegionDropdown && (
+                        <div className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg border bg-white shadow-lg">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedRegion("all");
+                              setShowRegionDropdown(false);
+                            }}
+                            className={cn(
+                              "hover:bg-muted w-full px-4 py-2 text-left",
+                              selectedRegion === "all" &&
+                                "bg-primary/10 text-primary"
+                            )}
+                          >
+                            {translations.continentLabel} (
+                            {translations.groupAlphabetically})
+                          </button>
+                          {regions.map(region => (
+                            <button
+                              key={region}
+                              type="button"
+                              onClick={() => {
+                                setSelectedRegion(region);
+                                setShowRegionDropdown(false);
+                              }}
+                              className={cn(
+                                "hover:bg-muted w-full px-4 py-2 text-left",
+                                selectedRegion === region &&
+                                  "bg-primary/10 text-primary"
+                              )}
+                            >
+                              {region}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Group By Toggle */}
+                  <div className="relative">
+                    <label htmlFor="group-toggle" className="sr-only">
+                      {translations.groupByRegion}
+                    </label>
+                    <button
+                      id="group-toggle"
+                      type="button"
+                      onClick={() =>
+                        setGroupBy(g =>
+                          g === "alphabetical" ? "region" : "alphabetical"
+                        )
+                      }
+                      className={cn(
+                        "w-full rounded-lg border bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm sm:w-auto",
+                        "flex items-center justify-center gap-2",
+                        "focus:ring-primary focus:border-primary focus:ring-2",
+                        groupBy === "region" &&
+                          "border-primary bg-primary/10 text-primary"
+                      )}
+                      aria-pressed={groupBy === "region"}
+                    >
+                      <ChevronRight
+                        className={cn(
+                          "h-4 w-4 transition-transform",
+                          groupBy === "region" && "rotate-90"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {groupBy === "alphabetical"
+                          ? translations.groupByRegion
+                          : translations.groupAlphabetically}
+                      </span>
+                    </button>
                   </div>
                 </div>
 
-                <h3 className="text-foreground group-hover:text-primary mb-2 text-center text-lg font-semibold transition-colors">
-                  {destination.localizedName}
-                </h3>
-
-                <div className="mb-4 flex items-center justify-between text-sm">
-                  <div className="text-muted-foreground">
-                    {translations.visaTypes}:{" "}
-                    <span className="text-foreground font-medium">
-                      {destination.totalVisaTypes || 0}
+                {/* Active Filters */}
+                {hasActiveFilters && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-foreground text-sm">
+                      Active filters:
                     </span>
-                  </div>
-                  <div className="text-muted-foreground">
-                    {translations.processingTime}:{" "}
-                    <span className="text-foreground font-medium">
-                      {destination.avgProcessingTime
-                        ? `${destination.avgProcessingTime} ${translations.days}`
-                        : translations.notAvailable}
-                    </span>
-                  </div>
-                </div>
-
-                {destination.continent && (
-                  <div className="mb-4">
-                    <span className="bg-primary/10 text-primary inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
-                      {destination.continent}
-                    </span>
+                    {searchQuery && (
+                      <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs">
+                        {translations.searchLabel}: "{searchQuery}"
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery("")}
+                          aria-label="Remove search filter"
+                        >
+                          <svg
+                            className="h-3 w-3"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </span>
+                    )}
+                    {selectedRegion !== "all" && (
+                      <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs">
+                        {translations.regionLabel}: {selectedRegion}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRegion("all")}
+                          aria-label="Remove region filter"
+                        >
+                          <svg
+                            className="h-3 w-3"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleClearFilters}
+                      className="text-muted-foreground hover:text-foreground text-sm"
+                    >
+                      {translations.emptyClearFilters}
+                    </button>
                   </div>
                 )}
-
-                <div className="border-t pt-4">
-                  <span className="text-primary bg-primary/10 group-hover:bg-primary group-hover:text-primary-foreground inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors">
-                    {translations.viewDetails}
-                    <ChevronRight className="ms-2 h-4 w-4 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
-                  </span>
-                </div>
               </div>
-            </Link>
-          ))}
-        </div>
 
-        {totalPages > 1 && (
-          <div className="mt-12 border-t border-gray-200 pt-8">
-            <Pagination>
-              <PaginationContent className="w-full justify-between">
-                <PaginationItem>
-                  {currentPage > 1 ? (
-                    <PaginationPrevious
-                      href={buildPaginationUrl(currentPage - 1)}
-                    >
-                      {translations.paginationPrevious}
-                    </PaginationPrevious>
-                  ) : (
-                    <span className="pointer-events-none opacity-50">
-                      <PaginationPrevious tabIndex={-1}>
-                        {translations.paginationPrevious}
-                      </PaginationPrevious>
-                    </span>
-                  )}
-                </PaginationItem>
-
-                <div className="hidden md:flex">
-                  <PaginationContent>
-                    {pages.map((page, index) =>
-                      page === "ellipsis" ? (
-                        <PaginationItem key={`ellipsis-${index}`}>
-                          <PaginationEllipsis />
-                        </PaginationItem>
-                      ) : (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            href={buildPaginationUrl(page)}
-                            isActive={page === currentPage}
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      )
-                    )}
-                  </PaginationContent>
-                </div>
-
-                <div className="flex md:hidden">
-                  <span className="text-muted-foreground text-sm">
-                    {translations.paginationPage} {currentPage}{" "}
-                    {translations.paginationOf} {totalPages}
-                  </span>
-                </div>
-
-                <PaginationItem>
-                  {currentPage < totalPages ? (
-                    <PaginationNext href={buildPaginationUrl(currentPage + 1)}>
-                      {translations.paginationNext}
-                    </PaginationNext>
-                  ) : (
-                    <span className="pointer-events-none opacity-50">
-                      <PaginationNext tabIndex={-1}>
-                        {translations.paginationNext}
-                      </PaginationNext>
-                    </span>
-                  )}
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+              <div
+                className="text-muted-foreground mt-4 text-sm"
+                aria-live="polite"
+              >
+                {resultsText}
+              </div>
+            </div>
           </div>
-        )}
+        </section>
+      </header>
 
-        {totalItems === 0 && (
+      {/* Letter Index Bar */}
+      {(groupBy === "alphabetical" || totalFiltered > 0) && (
+        <LetterIndexBar
+          locale={locale}
+          activeLetter={activeLetter}
+          onLetterClick={scrollToLetter}
+          availableLetters={availableLetters}
+          translations={{ jumpTo: translations.jumpToLetter }}
+        />
+      )}
+
+      {/* Destinations Grid */}
+      <main id="main-content" className="container mx-auto px-4 py-12">
+        {totalFiltered === 0 ? (
           <div className="py-16 text-center">
             <div className="bg-muted mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full">
               <svg
@@ -321,6 +677,7 @@ export function DestinationsCatalogView({
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -330,37 +687,122 @@ export function DestinationsCatalogView({
                 />
               </svg>
             </div>
-            <h3 className="mb-2 text-xl font-semibold">
+            <h2 className="mb-2 text-2xl font-semibold">
               {translations.emptyTitle}
-            </h3>
+            </h2>
             <p className="text-muted-foreground mx-auto mb-6 max-w-md">
               {translations.emptyDescription}
             </p>
-            <a
-              href={`/${locale}/d`}
+            <button
+              type="button"
+              onClick={handleClearFilters}
               className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center rounded-lg px-6 py-3 transition-colors"
             >
               {translations.emptyClearFilters}
-            </a>
+            </button>
+          </div>
+        ) : groupBy === "region" ? (
+          <div
+            className="space-y-12"
+            role="list"
+            aria-label="Destinations by region"
+          >
+            {Object.entries(
+              grouped as Record<string, DestinationMetadata[]>
+            ).map(([region, items]) => (
+              <section
+                key={region}
+                id={`region-${region.toLowerCase().replace(/\s+/g, "-")}`}
+                className="space-y-6"
+                role="listitem"
+              >
+                <h2 className="text-foreground border-b pb-2 text-2xl font-bold">
+                  {region}
+                </h2>
+                <div
+                  className={cn(
+                    "grid gap-6",
+                    "sm:grid-cols-2",
+                    "md:grid-cols-3",
+                    "lg:grid-cols-4",
+                    "xl:grid-cols-5"
+                  )}
+                  role="list"
+                >
+                  {items.map((destination: DestinationMetadata) => (
+                    <CountryCard
+                      key={destination.code}
+                      code={destination.code}
+                      localizedName={destination.localizedName}
+                      visaType={
+                        destination.hasVisaFreeOptions
+                          ? "visa-free"
+                          : destination.totalVisaTypes > 0
+                            ? "evisa"
+                            : "visa"
+                      }
+                      href={`/${locale}/d/${destination.code}`}
+                      heroImage={destination.heroImage}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="space-y-8"
+            role="list"
+            aria-label="Destinations by letter"
+          >
+            {(grouped as GroupedDestinations[]).map(
+              ({ letter, items }) =>
+                items.length > 0 && (
+                  <section
+                    key={letter}
+                    id={`letter-${letter}`}
+                    className="space-y-6"
+                    role="listitem"
+                  >
+                    <h2
+                      className="text-foreground border-b pb-2 text-2xl font-bold"
+                      id={`heading-${letter}`}
+                    >
+                      {letter}
+                    </h2>
+                    <div
+                      className={cn(
+                        "grid gap-6",
+                        "sm:grid-cols-2",
+                        "md:grid-cols-3",
+                        "lg:grid-cols-4",
+                        "xl:grid-cols-5"
+                      )}
+                      role="list"
+                    >
+                      {items.map((destination: DestinationMetadata) => (
+                        <CountryCard
+                          key={destination.code}
+                          code={destination.code}
+                          localizedName={destination.localizedName}
+                          visaType={
+                            destination.hasVisaFreeOptions
+                              ? "visa-free"
+                              : destination.totalVisaTypes > 0
+                                ? "evisa"
+                                : "visa"
+                          }
+                          href={`/${locale}/d/${destination.code}`}
+                          heroImage={destination.heroImage}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )
+            )}
           </div>
         )}
-      </section>
-    </>
-  );
-}
-
-export function DestinationsCatalogClient(props: DestinationsCatalogProps) {
-  const searchParams = useSearchParams();
-  const searchParam = searchParams.get("search") || undefined;
-  const continentParam = searchParams.get("continent") || undefined;
-  const pageParam = props.pageParam ?? searchParams.get("page") ?? "1";
-
-  return (
-    <DestinationsCatalogView
-      {...props}
-      searchParam={searchParam}
-      continentParam={continentParam}
-      pageParam={pageParam}
-    />
+      </main>
+    </div>
   );
 }

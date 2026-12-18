@@ -191,10 +191,10 @@ export function middleware(request: NextRequest) {
     return permanentRedirect(url);
   }
 
-  // Path-based catalog pagination: ?page=N → /page/N (and /page/1 → index).
-  const catalogIndexMatch = pathname.match(/^\/([a-z]{2})\/(blog|d)\/?$/);
-  if (catalogIndexMatch) {
-    const [, locale, section] = catalogIndexMatch;
+  // Path-based pagination: ?page=N → /page/N for blog only (destinations are now single-page)
+  const blogIndexMatch = pathname.match(/^\/([a-z]{2})\/blog\/?$/);
+  if (blogIndexMatch) {
+    const [, locale] = blogIndexMatch;
     if (languages.includes(locale)) {
       const pageRaw = request.nextUrl.searchParams.get("page");
       if (pageRaw !== null) {
@@ -203,9 +203,9 @@ export function middleware(request: NextRequest) {
           const url = request.nextUrl.clone();
           url.searchParams.delete("page");
           if (pageNum <= 1) {
-            url.pathname = `/${locale}/${section}`;
+            url.pathname = `/${locale}/blog`;
           } else {
-            url.pathname = `/${locale}/${section}/page/${pageNum}`;
+            url.pathname = `/${locale}/blog/page/${pageNum}`;
           }
           return permanentRedirect(url);
         }
@@ -213,16 +213,54 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  const catalogPageMatch = pathname.match(
-    /^\/([a-z]{2})\/(blog|d)\/page\/(\d+)\/?$/
+  // Destinations index: ?page=N → /d (strip meaningless page param; all on single page)
+  const destinationsIndexMatch = pathname.match(/^\/([a-z]{2})\/d\/?$/);
+  if (destinationsIndexMatch) {
+    const [, locale] = destinationsIndexMatch;
+    if (languages.includes(locale)) {
+      const pageRaw = request.nextUrl.searchParams.get("page");
+      if (pageRaw !== null) {
+        const pageNum = Number.parseInt(pageRaw, 10);
+        if (!Number.isNaN(pageNum)) {
+          const url = request.nextUrl.clone();
+          url.searchParams.delete("page");
+          url.pathname = `/${locale}/d`;
+          return permanentRedirect(url);
+        }
+      }
+    }
+  }
+
+  // Legacy destinations pagination: /d/page/N → /d (single-page catalog)
+  const legacyDestinationsPageMatch = pathname.match(
+    /^\/([a-z]{2})\/d\/page\/(\d+)\/?$/
   );
-  if (catalogPageMatch) {
-    const [, locale, section, pageRaw] = catalogPageMatch;
+  if (legacyDestinationsPageMatch) {
+    const [, locale, pageRaw] = legacyDestinationsPageMatch;
     if (languages.includes(locale)) {
       const pageNum = Number.parseInt(pageRaw, 10);
+      if (!Number.isNaN(pageNum) && pageNum > 1) {
+        const url = request.nextUrl.clone();
+        url.pathname = `/${locale}/d`;
+        return permanentRedirect(url);
+      }
       if (pageNum <= 1) {
         const url = request.nextUrl.clone();
-        url.pathname = `/${locale}/${section}`;
+        url.pathname = `/${locale}/d`;
+        return permanentRedirect(url);
+      }
+    }
+  }
+
+  // Blog page path: /blog/page/N (N<=1) → /blog index
+  const blogPageMatch = pathname.match(/^\/([a-z]{2})\/blog\/page\/(\d+)\/?$/);
+  if (blogPageMatch) {
+    const [, locale, pageRaw] = blogPageMatch;
+    if (languages.includes(locale)) {
+      const pageNum = Number.parseInt(pageRaw, 10);
+      if (!Number.isNaN(pageNum) && pageNum <= 1) {
+        const url = request.nextUrl.clone();
+        url.pathname = `/${locale}/blog`;
         return permanentRedirect(url);
       }
     }
@@ -230,7 +268,6 @@ export function middleware(request: NextRequest) {
 
   // Destination codes must be ISO 3166-1 alpha-2. Reject early with a real
   // HTTP 404 so streamed loading shells cannot commit a soft-200.
-  // Skip /d/page/... path-based pagination segments.
   const destinationMatch = pathname.match(
     /^\/([a-z]{2})\/d\/([^/]+)(?:\/.*)?$/
   );
@@ -238,7 +275,6 @@ export function middleware(request: NextRequest) {
     const [, locale, destinationCode] = destinationMatch;
     if (
       languages.includes(locale) &&
-      destinationCode !== "page" &&
       (!/^[A-Z]{2}$/.test(destinationCode) || destinationCode === "ZZ")
     ) {
       // ZZ is ISO user-assigned / "Unknown Region" — never a real destination row.

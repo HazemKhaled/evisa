@@ -59,17 +59,13 @@ export function buildBlogUrl(
 }
 
 /**
- * Build URL for destinations catalog with path-based pagination
+ * Build URL for destinations catalog (single-page, no pagination)
  */
 export function buildDestinationsUrl(
   locale: string,
   options?: { page?: string | number; search?: string; continent?: string }
 ): string {
-  const pageNum = options?.page != null ? Number(options.page) : 1;
-  const usePagePath = Number.isFinite(pageNum) && pageNum > 1;
-  const basePath = usePagePath
-    ? buildLocalePath(locale, `d/page/${pageNum}`)
-    : buildLocalePath(locale, "d");
+  const basePath = buildLocalePath(locale, "d");
 
   if (!options) {
     return basePath;

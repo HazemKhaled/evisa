@@ -15,7 +15,10 @@
   "filters": {
     "allContinents": "Tous les Continents",
     "searchLabel": "Rechercher des destinations",
-    "continentLabel": "Filtrer par continent"
+    "continentLabel": "Filtrer par région",
+    "regionLabel": "Région",
+    "groupByRegion": "Grouper par région",
+    "groupAlphabetically": "A–Z"
   },
   "results": {
     "showing": "Affichage de {{count}} sur {{total}} destinations"
@@ -23,7 +26,9 @@
   "destinationCard": {
     "visaTypes": "Types de Visa",
     "processingTime": "Traitement",
-    "viewDetails": "Voir les Détails"
+    "viewDetails": "Voir les Détails",
+    "days": "jours",
+    "notAvailable": "N/A"
   },
   "empty": {
     "title": "Aucune Destination Trouvée",
@@ -32,5 +37,12 @@
   },
   "aria": {
     "breadcrumb": "Navigation du fil d'Ariane des destinations"
-  }
+  },
+  "letterIndex": {
+    "jumpTo": "Aller aux destinations commençant par"
+  },
+  "popular": {
+    "title": "Destinations Populaires"
+  },
+  "loading": "Chargement des destinations..."
 }

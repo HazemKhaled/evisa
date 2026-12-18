@@ -82,13 +82,7 @@ const mockDestinations = Array.from({ length: 25 }, (_, idx) => ({
 
 jest.mock("@/lib/services/country-service", () => ({
   getDestinationContinents: jest.fn(async () => ["Asia", "Europe"]),
-  getDestinationsListWithMetadataPaginated: jest.fn(async () => ({
-    destinations: mockDestinations,
-    total: mockDestinations.length,
-    hasMore: false,
-    currentPage: 1,
-    totalPages: 2,
-  })),
+  getDestinationsListWithMetadata: jest.fn(async () => mockDestinations),
 }));
 
 describe("DestinationsPage ISR page", () => {
@@ -114,7 +108,7 @@ describe("DestinationsPage ISR page", () => {
     });
   });
 
-  it("renders page 1 destinations without awaiting searchParams", async () => {
+  it("renders all destinations on single page", async () => {
     const ui = await DestinationsPage({
       params: Promise.resolve({ locale: "en" }),
     });
@@ -123,13 +117,13 @@ describe("DestinationsPage ISR page", () => {
 
     expect(screen.getByText("Explore Global Destinations")).toBeInTheDocument();
     expect(screen.getByText("Japan")).toBeInTheDocument();
-    expect(screen.getByText("Country 20")).toBeInTheDocument();
-    expect(screen.queryByText("Country 21")).not.toBeInTheDocument();
+    expect(screen.getByText("Country 25")).toBeInTheDocument();
+    expect(
+      screen.getByText("Showing 25 of 25 destinations")
+    ).toBeInTheDocument();
   });
 
-  it("keeps index HTML on page 1 even if ?page= is present (path pages own pagination)", async () => {
-    mockSearchParams = new URLSearchParams("page=2");
-
+  it("renders letter index bar", async () => {
     const ui = await DestinationsPage({
       params: Promise.resolve({ locale: "en" }),
     });
@@ -137,33 +131,7 @@ describe("DestinationsPage ISR page", () => {
     render(ui);
 
     expect(screen.getByText("Japan")).toBeInTheDocument();
-    expect(screen.getByText("Country 20")).toBeInTheDocument();
-    expect(screen.queryByText("Country 21")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "2" })).toHaveAttribute(
-      "href",
-      "/en/d/page/2"
-    );
-  });
-
-  it("filters destinations client-side when ?search= or ?continent= are present", async () => {
-    mockSearchParams = new URLSearchParams("search=japan");
-
-    const ui = await DestinationsPage({
-      params: Promise.resolve({ locale: "en" }),
-    });
-
-    const { unmount } = render(ui);
-    expect(screen.getByText("Japan")).toBeInTheDocument();
-    expect(screen.queryByText("Country 2")).not.toBeInTheDocument();
-    unmount();
-
-    mockSearchParams = new URLSearchParams("continent=asia");
-    const continentUi = await DestinationsPage({
-      params: Promise.resolve({ locale: "en" }),
-    });
-    render(continentUi);
-    expect(screen.getByText("Japan")).toBeInTheDocument();
-    expect(screen.getByText("Country 5")).toBeInTheDocument();
-    expect(screen.queryByText("Country 6")).not.toBeInTheDocument();
+    // Verify letter index contains A for "Asia" region countries
+    expect(screen.getByText("A")).toBeInTheDocument();
   });
 });
