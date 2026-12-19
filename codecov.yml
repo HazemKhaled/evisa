@@ -1,0 +1,27 @@
+# Coverage measurement rules.
+#
+# The root `test:ci` runs the three Jest projects (website, admin, database) in
+# one pass and writes a single merged `coverage/lcov.info`. The upload names that
+# file explicitly so Codecov always measures the same report, and the project
+# status compares like with like at a 1% tolerance for rounding and for the
+# handful of lines a dependency bump can shift in the instrumented output.
+coverage:
+  precision: 2
+  round: down
+  range: "60...90"
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+        informational: false
+    patch:
+      default:
+        target: auto
+        threshold: 1%
+        informational: false
+
+comment:
+  layout: "reach,diff,flags,files"
+  behavior: default
+  require_changes: false
