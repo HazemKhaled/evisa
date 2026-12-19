@@ -32,6 +32,7 @@
       "antarctica": "Antarctica"
     },
     "list": {
+      "title": "{{passport}} destinations",
       "empty": "No destinations match the selected filters.",
       "resultsTemplate": "{{count}} destinations"
     },
@@ -64,7 +65,8 @@
     "etaStatus": "e-Visa Richiesto",
     "visaRequiredStatus": "Visto Richiesto",
     "notAllowedStatus": "Non Consentito",
-    "maxStayDays": "{{days}} giorni"
+    "maxStayDays": "{{days}} giorni",
+    "unknownStatus": "No data"
   },
   "breadcrumb": {
     "home": "Home",
