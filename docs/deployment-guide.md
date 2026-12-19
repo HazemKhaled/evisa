@@ -1,7 +1,7 @@
 # Deployment Guide
 
-**Last Updated**: December 2024  
-**Version**: 1.0  
+**Last Updated**: December 2026  
+**Version**: 2.0  
 **Status**: Production Deployed
 
 Complete deployment procedures for GetTravelVisa.com on Cloudflare Workers via OpenNext.js.
@@ -19,12 +19,18 @@ Complete deployment procedures for GetTravelVisa.com on Cloudflare Workers via O
 
 ### Required Cloudflare Resources
 
-| Resource         | Staging                 | Production           |
-| ---------------- | ----------------------- | -------------------- |
-| **Workers**      | `gettravelvisa-staging` | `gettravelvisa-prod` |
-| **D1 Database**  | `gtv-db-staging`        | `gtv-db-prod`        |
-| **R2 Bucket**    | `gtv-assets-staging`    | `gtv-assets-prod`    |
-| **KV Namespace** | `gtv-cache-staging`     | `gtv-cache-prod`     |
+| Resource    | Name                 | Used by                     |
+| ----------- | -------------------- | --------------------------- |
+| **Worker**  | `gtv`                | website                     |
+| **Worker**  | `gtv-admin`          | admin panel                 |
+| **D1**      | `gtv-db`             | application data (both)     |
+| **D1**      | `gtv-opennext-cache` | Next.js tag/incremental cache |
+| **R2**      | `gtv-cache`          | website cache               |
+| **R2**      | `gtv-admin-cache`    | admin cache                 |
+
+There is no staging environment. Each config has a `previews` block that provisions separate
+preview resources (`gtv-opennext-cache-preview`, `gtv-app-preview`, `gtv-cache-preview`,
+`gtv-admin-cache-preview`), and preview URLs are how a change gets tested before production.
 
 ### Environment Variables
 
@@ -32,7 +38,7 @@ Complete deployment procedures for GetTravelVisa.com on Cloudflare Workers via O
 
 ```env
 # Public (client-side)
-NEXT_PUBLIC_APP_URL=https://staging.gettravelvisa.com
+NEXT_PUBLIC_APP_URL=https://gettravelvisa.com
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 
 # Private (server-side)
@@ -50,7 +56,7 @@ GTM_CONTAINER_ID=GTM-XXXXX
 
 ```env
 # Public
-NEXT_PUBLIC_APP_URL=https://admin-staging.gettravelvisa.com
+NEXT_PUBLIC_APP_URL=https://admin.gettravelvisa.com
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 
 # Private
@@ -159,153 +165,92 @@ pnpm test:coverage
 
 ## 🚀 Deployment
 
-### Staging Deployment
+### How a deploy happens
+
+There is no deploy workflow. `.github/workflows` holds two files: `test.yml` (type-check, lint,
+tests and an OpenNext build on every push to `main` and every pull request) and
+`sync-visa-eligibility.yml` (weekly passport-index sync). Nothing deploys from a merge, a tag or a
+GitHub release, and pushing a tag does nothing.
+
+Deploying is a manual `wrangler deploy` from a local checkout. Production is the top-level
+configuration in each wrangler file, so there is no `--env` flag:
 
 ```bash
-# 1. Ensure on main branch with latest changes
-git checkout main
-git pull origin main
+# 1. Latest main, clean tree
+git checkout main && git pull origin main
 
-# 2. Run full CI checks locally
+# 2. Full checks
+pnpm install --frozen-lockfile
 pnpm type-check && pnpm lint && pnpm test
 
-# 3. Build
-pnpm build
+# 3. Build both OpenNext apps
+pnpm --filter @repo/website exec opennextjs-cloudflare build
+pnpm --filter @repo/admin exec opennextjs-cloudflare build
 
-# 4. Deploy website to staging
-wrangler deploy --env staging --config apps/website/wrangler.jsonc
+# 4. Deploy (top-level config = production)
+wrangler deploy --config apps/website/wrangler.jsonc   # worker: gtv
+wrangler deploy --config apps/admin/wrangler.jsonc     # worker: gtv-admin
 
-# 5. Deploy admin to staging
-wrangler deploy --env staging --config apps/admin/wrangler.jsonc
+# 5. Apply pending migrations to the production D1 (binding DB -> gtv-db)
+pnpm db:migrate:remote
 
-# 6. Run database migrations on staging D1
-wrangler d1 migrations apply gtv-db-staging --remote --config apps/website/wrangler.jsonc
-
-# 7. Verify deployment
-curl -I https://staging.gettravelvisa.com
-curl -I https://admin-staging.gettravelvisa.com
-```
-
-### Production Deployment
-
-```bash
-# 1. Create release tag
-git tag -a v1.2.0 -m "Release v1.2.0: Feature description"
-git push origin v1.2.0
-
-# 2. GitHub Actions will trigger production deployment
-#    Or manually:
-wrangler deploy --env production --config apps/website/wrangler.jsonc
-wrangler deploy --env production --config apps/admin/wrangler.jsonc
-
-# 3. Run production migrations
-wrangler d1 migrations apply gtv-db-prod --remote --config apps/website/wrangler.jsonc
-
-# 4. Verify production
+# 6. Verify
 curl -I https://gettravelvisa.com
 curl -I https://admin.gettravelvisa.com
-
-# 5. Upload Sentry source maps (if configured)
-pnpm sentry:upload-sourcemaps
 ```
 
+Secrets are set per Worker and never committed to `wrangler.jsonc`; see
+[Secrets Management](#-secrets-management). If Cloudflare's Git integration is enabled on a
+Worker in the dashboard, that build deploys on its own schedule and is independent of this
+procedure.
+
 ---
+
 
 ## 📦 Wrangler Configuration
 
-### Website `wrangler.jsonc`
+Both configs are single production configs. Neither has an `env.staging` or `env.production`
+block: the top-level keys describe the production Worker, and a `previews` block lists the
+resources a preview deployment uses. `wrangler deploy --config apps/website/wrangler.jsonc` with
+no `--env` deploys production.
+
+`apps/website/wrangler.jsonc`, reduced to the keys that matter:
 
 ```jsonc
 {
-  "$schema": "https://wrangler.cloudflare.com/wrangler.json",
-  "name": "gettravelvisa-website",
+  "name": "gtv",
   "main": ".open-next/worker.js",
-  "compatibility_date": "2024-12-01",
-  "compatibility_flags": ["nodejs_compat"],
-
-  "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://gettravelvisa.com",
-  },
-
-  "d1_databases": [
-    { "binding": "DB", "database_name": "gtv-db", "database_id": "xxx" },
+  "compatibility_date": "2026-03-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
+  "routes": [
+    { "pattern": "gettravelvisa.com", "custom_domain": true },
+    { "pattern": "www.gettravelvisa.com", "custom_domain": true },
   ],
-
-  "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "gtv-assets" }],
-
-  "kv_namespaces": [{ "binding": "CACHE", "id": "xxx", "preview_id": "xxx" }],
-
-  "observability": {
-    "enabled": true,
-  },
-
-  "env": {
-    "staging": {
-      "name": "gettravelvisa-staging",
-      "vars": { "NEXT_PUBLIC_APP_URL": "https://staging.gettravelvisa.com" },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "gtv-db-staging",
-          "database_id": "xxx",
-        },
-      ],
-      "r2_buckets": [
-        { "binding": "ASSETS", "bucket_name": "gtv-assets-staging" },
-      ],
-      "kv_namespaces": [{ "binding": "CACHE", "id": "xxx" }],
+  "d1_databases": [
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "gtv-opennext-cache" },
+    {
+      "binding": "DB",
+      "database_name": "gtv-db",
+      "migrations_dir": "../../packages/database/drizzle",
     },
-    "production": {
-      "name": "gettravelvisa-prod",
-      "vars": { "NEXT_PUBLIC_APP_URL": "https://gettravelvisa.com" },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "gtv-db-prod",
-          "database_id": "xxx",
-        },
-      ],
-      "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "gtv-assets-prod" }],
-      "kv_namespaces": [{ "binding": "CACHE", "id": "xxx" }],
-    },
+  ],
+  "r2_buckets": [
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "gtv-cache" },
+  ],
+  "vars": { "NEXT_PUBLIC_APP_URL": "https://gettravelvisa.com" },
+  "previews": {
+    // preview-only resources, e.g. gtv-opennext-cache-preview and gtv-cache-preview
   },
 }
 ```
 
-### Admin `wrangler.jsonc`
-
-```jsonc
-{
-  "$schema": "https://wrangler.cloudflare.com/wrangler.json",
-  "name": "gettravelvisa-admin",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2024-12-01",
-  "compatibility_flags": ["nodejs_compat"],
-
-  "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://admin.gettravelvisa.com",
-  },
-
-  "d1_databases": [
-    { "binding": "DB", "database_name": "gtv-db", "database_id": "xxx" },
-  ],
-
-  "env": {
-    "staging": {
-      "name": "gettravelvisa-admin-staging",
-      "vars": {
-        "NEXT_PUBLIC_APP_URL": "https://admin-staging.gettravelvisa.com",
-      },
-    },
-    "production": {
-      "name": "gettravelvisa-admin-prod",
-      "vars": { "NEXT_PUBLIC_APP_URL": "https://admin.gettravelvisa.com" },
-    },
-  },
-}
-```
+`apps/admin/wrangler.jsonc` has the same shape: `"name": "gtv-admin"`, R2 `gtv-admin-cache`, the
+same `gtv-db` D1 database, and its own `previews` block. Treat the two files as the source of
+truth for resource names; the table above mirrors them.
 
 ---
+
 
 ## 🗄️ Database Migrations
 
@@ -330,19 +275,18 @@ pnpm db:migrate
 git add packages/database/migrations/0002_*.sql
 git commit -m "db: add visa_eligibility.notes column"
 
-# 7. Deploy migration with code (CI/CD handles this)
+# 7. Commit the migration with the code; apply it with `pnpm db:migrate:remote` when you deploy
 ```
 
 ### Migration Commands
 
 ```bash
 # Local development
-pnpm db:migrate                    # Apply to local D1
-pnpm db:migrate:remote             # Apply to remote (staging/prod via env)
+pnpm db:migrate                    # Apply to the local D1
+pnpm db:migrate:remote             # Apply to the production D1 (binding DB -> gtv-db)
 
 # Check migration status
-wrangler d1 migrations list gtv-db --remote
-wrangler d1 migrations list gtv-db-staging --remote
+wrangler d1 migrations list DB --remote --config apps/website/wrangler.jsonc
 
 # Rollback (if needed)
 wrangler d1 migrations apply gtv-db --remote --dry-run
@@ -352,7 +296,7 @@ wrangler d1 migrations apply gtv-db --remote --dry-run
 ### Production Migration Safety
 
 - **Always backup** before production migrations
-- **Test on staging** first
+- **Apply and test locally first** (`pnpm db:migrate`, `pnpm dev`); there is no staging database
 - **Run during low traffic** windows
 - **Monitor Sentry** for errors post-migration
 - **Have rollback plan** ready
@@ -363,125 +307,67 @@ wrangler d1 migrations apply gtv-db --remote --dry-run
 
 ### Setting Secrets
 
+Secrets belong to a Worker, so target the config file rather than an `--env`:
+
 ```bash
-# Website secrets
-wrangler secret put CLERK_SECRET_KEY --env staging --config apps/website/wrangler.jsonc
-wrangler secret put SENTRY_DSN --env staging --config apps/website/wrangler.jsonc
-wrangler secret put JITSU_API_KEY --env staging --config apps/website/wrangler.jsonc
+# Website worker (gtv)
+wrangler secret put CLERK_SECRET_KEY --config apps/website/wrangler.jsonc
+wrangler secret put SENTRY_DSN --config apps/website/wrangler.jsonc
+wrangler secret put JITSU_API_KEY --config apps/website/wrangler.jsonc
 
-# Admin secrets
-wrangler secret put CLERK_SECRET_KEY --env staging --config apps/admin/wrangler.jsonc
-wrangler secret put CLERK_WEBHOOK_SECRET --env staging --config apps/admin/wrangler.jsonc
-
-# Production
-wrangler secret put CLERK_SECRET_KEY --env production --config apps/website/wrangler.jsonc
-# ... etc
+# Admin worker (gtv-admin)
+wrangler secret put CLERK_SECRET_KEY --config apps/admin/wrangler.jsonc
+wrangler secret put CLERK_WEBHOOK_SECRET --config apps/admin/wrangler.jsonc
+wrangler secret put MCP_ALLOWED_MACHINE_IDS --config apps/admin/wrangler.jsonc
 ```
+
+`MCP_ALLOWED_MACHINE_IDS` is a comma-separated list of Clerk machine IDs allowed to call the admin
+MCP. It fails closed: when it is unset, every M2M token is rejected.
 
 ### Listing Secrets
 
 ```bash
-wrangler secret list --env staging --config apps/website/wrangler.jsonc
-wrangler secret list --env production --config apps/website/wrangler.jsonc
+wrangler secret list --config apps/website/wrangler.jsonc
+wrangler secret list --config apps/admin/wrangler.jsonc
 ```
+
 
 ### GitHub Actions Secrets
 
-Configure in GitHub repo settings → Secrets and variables → Actions:
+Only the two existing workflows read repository secrets:
 
-| Secret                     | Description                              |
-| -------------------------- | ---------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`     | API token with Workers/D1/R2 permissions |
-| `CLOUDFLARE_ACCOUNT_ID`    | Cloudflare account ID                    |
-| `STAGING_DATABASE_ID`      | Staging D1 database ID                   |
-| `PROD_DATABASE_ID`         | Production D1 database ID                |
-| `CLERK_SECRET_KEY_STAGING` | Staging Clerk secret                     |
-| `CLERK_SECRET_KEY_PROD`    | Production Clerk secret                  |
-| `SENTRY_DSN`               | Sentry DSN                               |
-| `JITSU_API_KEY`            | Jitsu API key                            |
+| Secret                  | Workflow                   | Description                       |
+| ----------------------- | -------------------------- | --------------------------------- |
+| `CODECOV_TOKEN`         | `test.yml`                 | Coverage upload                   |
+| `CLOUDFLARE_API_TOKEN`  | `sync-visa-eligibility.yml`| Workers/D1 access for the sync    |
+| `CLOUDFLARE_ACCOUNT_ID` | `sync-visa-eligibility.yml`| Cloudflare account ID             |
+
+There are no deployment secrets, because nothing in Actions deploys.
 
 ---
 
 ## 🔄 CI/CD Pipeline
 
-### GitHub Actions Workflow (`.github/workflows/deploy.yml`)
+CI runs checks; deployment is manual.
 
-```yaml
-name: Deploy to Cloudflare
+### `.github/workflows/test.yml` (Code checks)
 
-on:
-  push:
-    branches: [main]
-  release:
-    types: [published]
+- Triggers: push to `main`, every pull request, manual dispatch.
+- A matrix job runs `type-check`, `lint` and `test:ci` (coverage goes to Codecov).
+- A second job builds both OpenNext apps (`opennextjs-cloudflare build` for `@repo/website` and
+  `@repo/admin`), so a build break fails the pull request.
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-      - uses: actions/setup-node@v4
-        with: { node-version: "20", cache: "pnpm" }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm type-check
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm test:coverage
+### `.github/workflows/sync-visa-eligibility.yml`
 
-  build:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-      - uses: actions/setup-node@v4
-        with: { node-version: "20", cache: "pnpm" }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: open-next-output
-          path: |
-            apps/website/.open-next
-            apps/admin/.open-next
+- Triggers: weekly cron (`0 3 * * 1`) and manual dispatch.
+- Runs `pnpm --filter @repo/database db:sync-passport-index` with `D1_REMOTE=true` to refresh the
+  passport-index data in D1.
 
-  deploy-staging:
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: open-next-output }
-      - run: wrangler deploy --env staging --config apps/website/wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: wrangler deploy --env staging --config apps/admin/wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
-  deploy-production:
-    needs: build
-    if: github.event_name == 'release'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: open-next-output }
-      - run: wrangler deploy --env production --config apps/website/wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - run: wrangler deploy --env production --config apps/admin/wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - run: wrangler d1 migrations apply gtv-db-prod --remote
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DATABASE_ID: ${{ secrets.PROD_DATABASE_ID }}
-```
+There is no `deploy.yml`, and no workflow runs `wrangler deploy`. Deployment is the manual
+sequence in the Deployment section above.
 
 ---
+
 
 ## ✅ Post-Deployment Verification
 
@@ -534,10 +420,10 @@ curl -s https://gettravelvisa.com/en/d/ae | grep -A5 "json-ld"
 
 ```bash
 # List deployments
-wrangler deployments list --env production --config apps/website/wrangler.jsonc
+wrangler deployments list --config apps/website/wrangler.jsonc
 
 # Rollback to previous
-wrangler rollback <deployment-id> --env production --config apps/website/wrangler.jsonc
+wrangler rollback <deployment-id> --config apps/website/wrangler.jsonc
 ```
 
 ### Database Rollback
@@ -547,7 +433,7 @@ wrangler rollback <deployment-id> --env production --config apps/website/wrangle
 pnpm db:generate --name rollback_description
 
 # Apply rollback
-wrangler d1 migrations apply gtv-db-prod --remote
+wrangler d1 migrations apply DB --remote --config apps/website/wrangler.jsonc
 ```
 
 ### Full Rollback
@@ -577,13 +463,13 @@ wrangler d1 migrations apply gtv-db-prod --remote
 
 ```bash
 # Worker logs
-wrangler tail --env staging --config apps/website/wrangler.jsonc
+wrangler tail --config apps/website/wrangler.jsonc
 
-# D1 query
-wrangler d1 execute gtv-db-staging --remote --command "SELECT * FROM countries LIMIT 5"
+# D1 query (read-only; content changes go through the admin panel)
+wrangler d1 execute DB --remote --config apps/website/wrangler.jsonc --command "SELECT * FROM countries LIMIT 5"
 
-# Check bindings
-wrangler dev --env staging --config apps/website/wrangler.jsonc
+# Local run against the real config
+wrangler dev --config apps/website/wrangler.jsonc
 ```
 
 ---
@@ -596,16 +482,14 @@ wrangler dev --env staging --config apps/website/wrangler.jsonc
 - [ ] Type checking passes (`pnpm type-check`)
 - [ ] Linting passes (`pnpm lint`)
 - [ ] Build succeeds (`pnpm build`)
-- [ ] Migration reviewed and tested on staging
-- [ ] Secrets configured for target environment
+- [ ] Migration reviewed and applied locally first
+- [ ] Secrets present on both Workers (`wrangler secret list`)
 - [ ] Changelog updated
 
 ### Deployment
 
-- [ ] Staging deployed and verified
-- [ ] Staging smoke tests pass
-- [ ] Production deployed (via release or manual)
-- [ ] Production migrations applied
+- [ ] Both Workers deployed manually (`gtv`, `gtv-admin`)
+- [ ] Production migrations applied (`pnpm db:migrate:remote`)
 - [ ] Production smoke tests pass
 - [ ] Sentry release created with source maps
 

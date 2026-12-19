@@ -1,8 +1,7 @@
 # Database Schema Documentation
 
-**Last Updated**: December 2024  
-**Version**: 1.0  
-**Status**: Production Deployed
+**Last Updated**: December 2026  
+**Version**: 2.0
 
 Complete Drizzle ORM schema for Cloudflare D1 (SQLite) database.
 
@@ -22,493 +21,284 @@ packages/database/src/schema/
 
 ---
 
-## 🌍 Countries Table
+## 🗄️ Tables
 
-**File**: `countries.ts`  
-**Purpose**: Core country data - used for both destinations and passport countries.
+`packages/database/src/schema/*.ts` is the source of truth. The tables below are the schema as it
+stands in this commit, generated from those files; when they disagree, the Drizzle definitions
+win. Twelve tables across five schema files.
 
-```typescript
-export const countries = sqliteTable(
-  "countries",
-  {
-    code: text("code").primaryKey(), // ISO 3166-1 alpha-2 (e.g., 'US', 'AE', 'JP')
-    continent: text("continent").notNull(), // 'Africa', 'Asia', 'Europe', etc.
-    region: text("region"), // Subregion (e.g., 'Western Europe')
-    heroImage: text("hero_image"), // Unsplash/hero image URL
-    flagImage: text("flag_image"), // Flag SVG/PNG URL
-    isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
-    isPopular: integer("is_popular", { mode: "boolean" })
-      .default(false)
-      .notNull(),
-    popularityScore: integer("popularity_score").default(0).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    deletedAt: integer("deleted_at", { mode: "timestamp" }),
-  },
-  table => [
-    index("idx_countries_is_active").on(table.isActive),
-    index("idx_countries_is_popular").on(table.isPopular),
-    index("idx_countries_continent").on(table.continent),
-  ]
-);
-```
+Content tables are split: the base table holds language-neutral columns and the matching `_i18n`
+table holds per-locale text (`en`, `ar`, `es`, ...).
 
-### Countries I18n Table
+### `affiliate_partners`
 
-```typescript
-export const countriesI18n = sqliteTable(
-  "countries_i18n",
-  {
-    id: integer("id").primaryKey({ autoIncrement: true }),
-    countryCode: text("country_code")
-      .references(() => countries.code)
-      .notNull(),
-    locale: text("locale").notNull(), // 'en', 'ar', 'es', 'pt', 'ru', 'de', 'fr', 'it'
-    name: text("name").notNull(), // Localized country name
-    nameLong: text("name_long"), // Official/formal name
-    about: text("about"), // 2-line catchy description
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-  },
-  table => [
-    unique().on(table.countryCode, table.locale),
-    index("idx_countries_i18n_country_locale").on(
-      table.countryCode,
-      table.locale
-    ),
-    index("idx_countries_i18n_locale").on(table.locale),
-  ]
-);
-```
+**Drizzle export**: `affiliatePartners` in `packages/database/src/schema/affiliate-partners.ts`
 
-### TypeScript Types
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `name` | `name` | text | not null |
+| `domain` | `domain` | text | not null |
+| `base_url` | `baseUrl` | text | not null |
+| `slug` | `slug` | text | not null |
+| `logo_url` | `logoUrl` | text |  |
+| `commission_rate` | `commissionRate` | real |  |
+| `is_active` | `isActive` | integer | not null; mode: boolean; default true |
+| `is_available` | `isAvailable` | integer | not null; mode: boolean; default true |
+| `priority` | `priority` | integer | not null; default 0 |
+| `country_restrictions` | `countryRestrictions` | text |  |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+| `deleted_at` | `deletedAt` | integer | mode: timestamp |
 
-```typescript
-export type Country = typeof countries.$inferSelect;
-export type NewCountry = typeof countries.$inferInsert;
-export type CountryI18n = typeof countriesI18n.$inferSelect;
-export type NewCountryI18n = typeof countriesI18n.$inferInsert;
 
-// Combined type for queries with JOIN
-export type CountryWithI18n = Country & {
-  name: string; // Localized (fallback to English)
-  nameLong?: string;
-  about?: string;
-};
-```
+### `visa_type_affiliate_partners`
 
----
+**Drizzle export**: `visaTypeAffiliatePartners` in `packages/database/src/schema/affiliate-partners.ts`
 
-## 🛂 Visa Types Table
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `visa_type_id` | `visaTypeId` | integer | not null; FK -> visaTypes.id |
+| `affiliate_partner_id` | `affiliatePartnerId` | integer | not null; FK -> affiliatePartners.id |
+| `is_available` | `isAvailable` | integer | not null; mode: boolean; default true |
+| `is_primary` | `isPrimary` | integer | not null; mode: boolean; default false |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+| `deleted_at` | `deletedAt` | integer | mode: timestamp |
 
-**File**: `visa-types.ts`  
-**Purpose**: Visa options available for each destination.
+Indexes: `idx_vtap_visa_type` on table.visaTypeId
 
-```typescript
-export const visaTypes = sqliteTable(
-  "visa_types",
-  {
-    id: text("id").primaryKey(), // UUID or slug (e.g., 'ae-tourist')
-    destinationCode: text("destination_code")
-      .references(() => countries.code)
-      .notNull(),
-    name: text("name").notNull(), // 'Tourist Visa', 'Business Visa'
-    slug: text("slug").notNull(), // URL-friendly (e.g., 'tourist')
-    description: text("description"), // Detailed description
-    processingTime: integer("processing_time").notNull(), // Days
-    fee: integer("fee").notNull(), // Fee amount (cents or base unit)
-    currency: text("currency").notNull(), // 'USD', 'EUR', 'AED'
-    validity: integer("validity").notNull(), // Visa validity in days
-    stayDuration: integer("stay_duration").notNull(), // Max stay in days
-    entryType: text("entry_type", {
-      enum: ["single", "multiple", "transit"],
-    }).notNull(),
-    category: text("category").notNull(), // 'tourism', 'business', 'transit', 'study', 'work'
-    requirements: text("requirements", { mode: "json" })
-      .$type<string[]>()
-      .notNull(),
-    isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
-    isPopular: integer("is_popular", { mode: "boolean" })
-      .default(false)
-      .notNull(),
-    displayOrder: integer("display_order").default(0).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    deletedAt: integer("deleted_at", { mode: "timestamp" }),
-  },
-  table => [
-    index("idx_visa_types_destination_active").on(
-      table.destinationCode,
-      table.isActive
-    ),
-    index("idx_visa_types_category").on(table.category),
-    index("idx_visa_types_slug").on(table.slug),
-  ]
-);
-```
 
-### Visa Types I18n Table
+### `blog_posts`
 
-```typescript
-export const visaTypesI18n = sqliteTable(
-  "visa_types_i18n",
-  {
-    id: integer("id").primaryKey({ autoIncrement: true }),
-    visaTypeId: text("visa_type_id")
-      .references(() => visaTypes.id)
-      .notNull(),
-    locale: text("locale").notNull(),
-    name: text("name").notNull(),
-    description: text("description"),
-    requirements: text("requirements", { mode: "json" }).$type<string[]>(),
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-  },
-  table => [
-    unique().on(table.visaTypeId, table.locale),
-    index("idx_visa_types_i18n_visa_locale").on(table.visaTypeId, table.locale),
-  ]
-);
-```
+**Drizzle export**: `blogPosts` in `packages/database/src/schema/blog-posts.ts`
 
-### TypeScript Types
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `slug` | `slug` | text | not null; unique |
+| `author` | `author` | text | not null |
+| `destinations` | `destinations` | text |  |
+| `passports` | `passports` | text |  |
+| `image` | `image` | text |  |
+| `published_at` | `publishedAt` | integer | not null; mode: timestamp |
+| `is_published` | `isPublished` | integer | not null; mode: boolean; default true |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+| `deleted_at` | `deletedAt` | integer | mode: timestamp |
 
-```typescript
-export type VisaType = typeof visaTypes.$inferSelect;
-export type NewVisaType = typeof visaTypes.$inferInsert;
-export type VisaTypeI18n = typeof visaTypesI18n.$inferSelect;
-export type NewVisaTypeI18n = typeof visaTypesI18n.$inferInsert;
+Indexes: `idx_blog_posts_published_at` on table.isPublished, table.publishedAt
 
-export type VisaTypeWithI18n = VisaType & {
-  name: string; // Localized
-  description?: string;
-  requirements: string[]; // Localized
-};
-```
 
----
+### `blog_posts_i18n`
 
-## 🔗 Visa Eligibility Table
+**Drizzle export**: `blogPostsI18n` in `packages/database/src/schema/blog-posts.ts`
 
-**File**: `visa-eligibility.ts`  
-**Purpose**: Many-to-many relationship defining visa requirements for passport-destination-visa combinations.
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `post_id` | `postId` | integer | not null; FK -> blogPosts.id |
+| `locale` | `locale` | text | not null |
+| `title` | `title` | text | not null |
+| `description` | `description` | text | not null |
+| `content` | `content` | text | not null |
+| `meta_keywords` | `metaKeywords` | text |  |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
 
-```typescript
-export const visaEligibility = sqliteTable(
-  "visa_eligibility",
-  {
-    id: text("id").primaryKey(), // UUID
-    passportCountryCode: text("passport_country_code")
-      .references(() => countries.code)
-      .notNull(),
-    destinationCode: text("destination_code")
-      .references(() => countries.code)
-      .notNull(),
-    visaTypeId: text("visa_type_id")
-      .references(() => visaTypes.id)
-      .notNull(),
-    eligibilityStatus: text("eligibility_status", {
-      enum: ["visa_free", "visa_on_arrival", "visa_required", "not_allowed"],
-    }).notNull(),
-    maxStayDays: integer("max_stay_days"), // For visa_free/on_arrival
-    notes: text("notes"), // Special conditions
-    isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    deletedAt: integer("deleted_at", { mode: "timestamp" }),
-  },
-  table => [
-    unique().on(
-      table.passportCountryCode,
-      table.destinationCode,
-      table.visaTypeId
-    ),
-    index("idx_visa_eligibility_passport_dest").on(
-      table.passportCountryCode,
-      table.destinationCode
-    ),
-    index("idx_visa_eligibility_dest_visa").on(
-      table.destinationCode,
-      table.visaTypeId
-    ),
-    index("idx_visa_eligibility_status").on(table.eligibilityStatus),
-  ]
-);
-```
+Indexes: `idx_blog_posts_i18n_post_locale` on table.postId, table.locale
 
-### TypeScript Types
 
-```typescript
-export type VisaEligibility = typeof visaEligibility.$inferSelect;
-export type NewVisaEligibility = typeof visaEligibility.$inferInsert;
+### `blog_tags`
 
-export type VisaEligibilityWithDetails = VisaEligibility & {
-  visaType: VisaTypeWithI18n;
-  destination: CountryWithI18n;
-  passportCountry: CountryWithI18n;
-};
+**Drizzle export**: `blogTags` in `packages/database/src/schema/blog-posts.ts`
 
-export type EligibilityStatus =
-  "visa_free" | "visa_on_arrival" | "visa_required" | "not_allowed";
-```
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `post_id` | `postId` | integer | not null; FK -> blogPosts.id |
+| `tag_id` | `tagId` | integer | not null; FK -> blogTags.id |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+
+
+### `blog_post_tags`
+
+**Drizzle export**: `blogPostTags` in `packages/database/src/schema/blog-posts.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `post_id` | `postId` | integer | not null; FK -> blogPosts.id |
+| `tag_id` | `tagId` | integer | not null; FK -> blogTags.id |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+
+
+### `countries`
+
+**Drizzle export**: `countries` in `packages/database/src/schema/countries.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `code` | `code` | text | PK |
+| `continent` | `continent` | text | not null |
+| `region` | `region` | text |  |
+| `hero_image` | `heroImage` | text |  |
+| `is_active` | `isActive` | integer | not null; mode: boolean; default true |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+| `deleted_at` | `deletedAt` | integer | mode: timestamp |
+
+Indexes: `idx_countries_is_active` on table.isActive
+
+
+### `countries_i18n`
+
+**Drizzle export**: `countriesI18n` in `packages/database/src/schema/countries.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `country_code` | `countryCode` | text | not null; FK -> countries.code |
+| `locale` | `locale` | text | not null |
+| `name` | `name` | text | not null |
+| `name_long` | `name_long` | text |  |
+| `about` | `about` | text |  |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+
+Indexes: `idx_countries_i18n_country_locale` on table.countryCode, table.locale
+
+
+### `visa_eligibility`
+
+**Drizzle export**: `visaEligibility` in `packages/database/src/schema/visa-eligibility.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `destination_code` | `destinationCode` | text | not null; FK -> countries.code |
+| `passport_code` | `passportCode` | text | not null; FK -> countries.code |
+| `visa_type_id` | `visaTypeId` | integer | not null; FK -> visaTypes.id |
+| `eligibility_status` | `eligibilityStatus` | text | not null |
+| `max_stay_days` | `maxStayDays` | integer |  |
+| `last_updated` | `lastUpdated` | integer | not null; mode: timestamp; default now |
+| `is_active` | `isActive` | integer | not null; mode: boolean; default true |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+| `deleted_at` | `deletedAt` | integer | mode: timestamp |
+
+Indexes: `idx_visa_eligibility_passport_destination` on table.passportCode, table.destinationCode
+
+
+### `visa_eligibility_i18n`
+
+**Drizzle export**: `visaEligibilityI18n` in `packages/database/src/schema/visa-eligibility.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `visa_eligibility_id` | `visaEligibilityId` | integer | not null; FK -> visaEligibility.id |
+| `locale` | `locale` | text | not null |
+| `notes` | `notes` | text |  |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+
+
+### `visa_types`
+
+**Drizzle export**: `visaTypes` in `packages/database/src/schema/visa-types.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `destination_code` | `destinationCode` | text | not null; FK -> countries.code |
+| `type` | `type` | text | not null |
+| `duration` | `duration` | integer |  |
+| `max_stay` | `maxStay` | integer |  |
+| `processing_time` | `processingTime` | integer |  |
+| `fee` | `fee` | real |  |
+| `currency` | `currency` | text | not null; default "USD" |
+| `requires_interview` | `requiresInterview` | integer | not null; mode: boolean; default false |
+| `is_multi_entry` | `isMultiEntry` | integer | not null; mode: boolean; default false |
+| `requirements` | `requirements` | text | mode: json |
+| `documents` | `documents` | text | mode: json |
+| `is_active` | `isActive` | integer | not null; mode: boolean; default true |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+| `deleted_at` | `deletedAt` | integer | mode: timestamp |
+| `is_free` | `isFree` | integer | not null; mode: boolean; default false |
+| `source_url` | `sourceUrl` | text |  |
+| `last_verified_at` | `lastVerifiedAt` | integer | mode: timestamp |
+
+Indexes: `idx_visa_types_destination_type` on table.destinationCode, table.type
+
+
+### `visa_types_i18n`
+
+**Drizzle export**: `visaTypesI18n` in `packages/database/src/schema/visa-types.ts`
+
+| Column | Field | Type | Notes |
+| --- | --- | --- | --- |
+| `id` | `id` | integer | autoincrement |
+| `visa_type_id` | `visaTypeId` | integer | not null; FK -> visaTypes.id |
+| `locale` | `locale` | text | not null |
+| `name` | `name` | text | not null |
+| `description` | `description` | text |  |
+| `created_at` | `createdAt` | integer | not null; mode: timestamp; default now |
+| `updated_at` | `updatedAt` | integer | not null; mode: timestamp; default now |
+
+Indexes: `idx_visa_types_i18n_type_locale` on table.visaTypeId, table.locale
 
 ---
 
-## 📝 Blog Posts Table
 
-**File**: `blog-posts.ts`  
-**Purpose**: Travel blog content with MDX support and rich metadata.
+## 🔗 Relationships
 
-```typescript
-export const blogPosts = sqliteTable(
-  "blog_posts",
-  {
-    slug: text("slug").primaryKey(), // URL-friendly unique identifier
-    locale: text("locale").notNull(), // Content language
-    title: text("title").notNull(),
-    description: text("description").notNull(), // Meta description
-    content: text("content").notNull(), // MDX content
-    destinationCode: text("destination_code") // Associated destination
-      .references(() => countries.code),
-    passportCode: text("passport_code") // Relevant passport
-      .references(() => countries.code),
-    relatedVisaTypeIds: text("related_visa_type_ids", { mode: "json" })
-      .$type<string[]>()
-      .default([]),
-    tags: text("tags", { mode: "json" }).$type<string[]>().default([]),
-    image: text("image"), // Featured image URL
-    imageAlt: text("image_alt"), // Alt text for accessibility
-    publishedAt: integer("published_at", { mode: "timestamp" }),
-    isPublished: integer("is_published", { mode: "boolean" })
-      .default(false)
-      .notNull(),
-    isFeatured: integer("is_featured", { mode: "boolean" })
-      .default(false)
-      .notNull(),
-    readingTime: integer("reading_time"), // Estimated minutes
-    authorName: text("author_name"),
-    authorAvatar: text("author_avatar"),
-    seoTitle: text("seo_title"), // Override for SEO
-    seoDescription: text("seo_description"), // Override for SEO
-    canonicalUrl: text("canonical_url"), // For cross-posting
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    deletedAt: integer("deleted_at", { mode: "timestamp" }),
-  },
-  table => [
-    index("idx_blog_posts_locale_published").on(
-      table.locale,
-      table.isPublished
-    ),
-    index("idx_blog_posts_destination").on(table.destinationCode),
-    index("idx_blog_posts_published_at").on(table.publishedAt),
-    index("idx_blog_posts_featured").on(table.isFeatured),
-    index("idx_blog_posts_tags").on(table.tags), // SQLite JSON1 extension
-  ]
-);
-```
+Every foreign key in the schema, as defined in the Drizzle files:
 
-### TypeScript Types
+| Child | Column | References |
+| --- | --- | --- |
+| `countries_i18n` | `country_code` | `countries.code` |
+| `visa_types` | `destination_code` | `countries.code` |
+| `visa_types_i18n` | `visa_type_id` | `visa_types.id` |
+| `visa_eligibility` | `passport_country_code` | `countries.code` |
+| `visa_eligibility` | `destination_code` | `countries.code` |
+| `visa_eligibility` | `visa_type_id` | `visa_types.id` |
+| `visa_eligibility_i18n` | `visa_eligibility_id` | `visa_eligibility.id` |
+| `blog_posts_i18n` | `post_id` | `blog_posts.id` |
+| `blog_post_tags` | `post_id` | `blog_posts.id` |
+| `blog_post_tags` | `tag_id` | `blog_tags.id` |
+| `visa_type_affiliate_partners` | `visa_type_id` | `visa_types.id` |
+| `visa_type_affiliate_partners` | `affiliate_partner_id` | `affiliate_partners.id` |
 
-```typescript
-export type BlogPost = typeof blogPosts.$inferSelect;
-export type NewBlogPost = typeof blogPosts.$inferInsert;
-
-export type BlogPostWithRelations = BlogPost & {
-  destination?: CountryWithI18n;
-  passport?: CountryWithI18n;
-  relatedVisas: VisaTypeWithI18n[];
-};
-```
+`countries.code` is the ISO 3166-1 alpha-2 primary key; every other table uses an autoincrement
+integer `id`. Tags are a real join table (`blog_tags` + `blog_post_tags`), not a JSON column on
+`blog_posts`.
 
 ---
 
-## 🤝 Affiliate Partners Table
+## 📈 Indexes
 
-**File**: `affiliate-partners.ts`  
-**Purpose**: Visa service agency partners with URL templates for application links.
+These are the indexes the schema defines. Each table's index list is also shown with the table
+above.
 
-```typescript
-export const affiliatePartners = sqliteTable(
-  "affiliate_partners",
-  {
-    id: text("id").primaryKey(), // UUID
-    name: text("name").notNull(), // Partner display name
-    logoUrl: text("logo_url"), // Partner logo
-    websiteUrl: text("website_url"), // Partner website
-    urlTemplate: text("url_template").notNull(), // Template with placeholders
-    // Placeholders: {destinationCode}, {passportCode}, {visaTypeId}, {utm_source}, {utm_medium}, {utm_campaign}
-    utmSource: text("utm_source").default("gettravelvisa").notNull(),
-    utmMedium: text("utm_medium").default("affiliate").notNull(),
-    utmCampaign: text("utm_campaign"),
-    supportedDestinations: text("supported_destinations", { mode: "json" })
-      .$type<string[]>()
-      .default([]), // ISO codes, empty = all
-    supportedVisaTypes: text("supported_visa_types", { mode: "json" })
-      .$type<string[]>()
-      .default([]), // Visa type IDs, empty = all
-    commissionRate: integer("commission_rate"), // Basis points (e.g., 2000 = 20%)
-    isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
-    priority: integer("priority").default(0).notNull(), // Display priority
-    createdAt: integer("created_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
-      .default(sql`(strftime('%s', 'now'))`)
-      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
-      .notNull(),
-    deletedAt: integer("deleted_at", { mode: "timestamp" }),
-  },
-  table => [
-    index("idx_affiliate_partners_active").on(table.isActive),
-    index("idx_affiliate_partners_priority").on(table.priority),
-  ]
-);
-```
+| Index | Table | Columns |
+| --- | --- | --- |
+| `idx_countries_is_active` | `countries` | `is_active` |
+| `idx_countries_i18n_country_locale` | `countries_i18n` | `country_code`, `locale` |
+| `idx_visa_types_destination_type` | `visa_types` | `destination_code`, `id` |
+| `idx_visa_types_i18n_type_locale` | `visa_types_i18n` | `visa_type_id`, `locale` |
+| `idx_visa_eligibility_passport_destination` | `visa_eligibility` | `passport_country_code`, `destination_code` |
+| `idx_blog_posts_published_at` | `blog_posts` | `is_published`, `published_at` |
+| `idx_blog_posts_i18n_post_locale` | `blog_posts_i18n` | `post_id`, `locale` |
+| `idx_vtap_visa_type` | `visa_type_affiliate_partners` | `visa_type_id` |
 
-### URL Template Examples
-
-```typescript
-// Example templates:
-// "https://partner.com/apply?dest={destinationCode}&passport={passportCode}&visa={visaTypeId}&utm_source={utm_source}&utm_medium={utm_medium}&utm_campaign={utm_campaign}"
-// "https://visa-agency.com/{destinationCode}/{visaTypeId}?ref=gtv&passport={passportCode}"
-```
-
-### TypeScript Types
-
-```typescript
-export type AffiliatePartner = typeof affiliatePartners.$inferSelect;
-export type NewAffiliatePartner = typeof affiliatePartners.$inferInsert;
-```
+Migrations are the authority for what is actually in D1; read
+`packages/database/drizzle/*.sql` before assuming an index exists in production.
 
 ---
 
-## 🔗 Relationships Diagram
-
-```
-┌─────────────┐       ┌──────────────────┐       ┌─────────────┐
-│  countries  │◀──────│  visa_eligibility │──────▶│ visa_types  │
-│             │       │                  │       │             │
-│ code (PK)   │       │ passport_code    │       │ id (PK)     │
-│ continent   │       │ destination_code │       │ dest_code   │
-│ region      │       │ visa_type_id     │       │ name        │
-│ hero_image  │       │ eligibility_status│      │ fee         │
-│ flag_image  │       │ max_stay_days    │       │ validity    │
-│ is_popular  │       │ notes            │       │ requirements│
-└─────────────┘       └──────────────────┘       └─────────────┘
-       ▲                                                    ▲
-       │                                                    │
-       │              ┌──────────────────┐                  │
-       └──────────────│  countries_i18n  │◀─────────────────┘
-                      │                  │
-                      │ country_code (FK)│
-                      │ locale           │
-                      │ name             │
-                      │ about            │
-                      └──────────────────┘
-```
-
----
-
-## 📈 Key Indexes for Performance
-
-### Countries
-
-```sql
--- Primary lookup by active/popular
-CREATE INDEX idx_countries_is_active ON countries(is_active);
-CREATE INDEX idx_countries_is_popular ON countries(is_popular);
-CREATE INDEX idx_countries_continent ON countries(continent);
-
--- Composite for catalog queries
-CREATE INDEX idx_countries_catalog ON countries(is_active, is_popular, popularity_score DESC)
-WHERE is_active = 1 AND deleted_at IS NULL;
-```
-
-### Countries I18n
-
-```sql
--- Primary lookup by country + locale
-CREATE UNIQUE INDEX idx_countries_i18n_unique ON countries_i18n(country_code, locale);
-CREATE INDEX idx_countries_i18n_locale ON countries_i18n(locale);
-```
-
-### Visa Types
-
-```sql
--- Destination visa lookup
-CREATE INDEX idx_visa_types_dest_active ON visa_types(destination_code, is_active)
-WHERE is_active = 1 AND deleted_at IS NULL;
-
--- Category filtering
-CREATE INDEX idx_visa_types_category ON visa_types(category);
-```
-
-### Visa Eligibility (Critical for Performance)
-
-```sql
--- Core eligibility query: passport × destination
-CREATE INDEX idx_visa_eligibility_passport_dest
-  ON visa_eligibility(passport_country_code, destination_code)
-  WHERE is_active = 1 AND deleted_at IS NULL;
-
--- Destination visa types with eligibility
-CREATE INDEX idx_visa_eligibility_dest_visa
-  ON visa_eligibility(destination_code, visa_type_id)
-  WHERE is_active = 1 AND deleted_at IS NULL;
-
--- Status filtering
-CREATE INDEX idx_visa_eligibility_status
-  ON visa_eligibility(eligibility_status)
-  WHERE is_active = 1 AND deleted_at IS NULL;
-```
-
-### Blog Posts
-
-```sql
--- Published posts by locale
-CREATE INDEX idx_blog_posts_locale_pub ON blog_posts(locale, is_published, published_at DESC)
-WHERE is_published = 1 AND deleted_at IS NULL;
-
--- Destination filtering
-CREATE INDEX idx_blog_posts_dest ON blog_posts(destination_code)
-WHERE is_published = 1 AND deleted_at IS NULL;
-
--- Tag filtering (requires JSON1 extension)
-CREATE INDEX idx_blog_posts_tags ON blog_posts(tags);
-```
-
----
 
 ## 🔄 Migration Commands
 
@@ -534,120 +324,43 @@ pnpm db:migrate
 pnpm db:migrate:remote
 ```
 
+This runs `wrangler d1 migrations apply DB --remote --config ../../apps/website/wrangler.jsonc`,
+so it targets the `DB` binding of the `gtv` Worker, which is the `gtv-db` database. There is no
+separate staging database.
+
 ### Drizzle Studio (Visual DB)
 
+No `db:studio` script is defined in any package. `drizzle-kit` is a dev dependency of
+`@repo/database`, so invoke it directly when you want the visual browser:
+
 ```bash
-pnpm db:studio
+pnpm --filter @repo/database exec drizzle-kit studio
 ```
 
 ---
 
 ## 🌱 Seed Data
 
-### Development Seed Script
+There is no seed script in the repository. `packages/database/scripts/` does not exist, and
+content is not seeded by code: countries, visa types, eligibility rows and blog posts are created
+and edited through the admin panel (`admin.gettravelvisa.com`), which writes to D1 through the
+admin Worker.
 
-```typescript
-// packages/database/scripts/seed.ts
-import { db } from "../src/connection";
-import {
-  countries,
-  countriesI18n,
-  visaTypes,
-  visaTypesI18n,
-  visaEligibility,
-} from "../src/schema";
+The one data job that does run from code is the passport-index sync:
 
-async function seed() {
-  // 1. Insert countries (top 25 destinations + major passport countries)
-  await db.insert(countries).values([
-    {
-      code: "AE",
-      continent: "Asia",
-      region: "Western Asia",
-      heroImage: "/uae.jpg",
-      flagImage: "/flags/ae.svg",
-      isActive: true,
-      isPopular: true,
-      popularityScore: 95,
-    },
-    {
-      code: "US",
-      continent: "North America",
-      region: "Northern America",
-      heroImage: "/usa.jpg",
-      flagImage: "/flags/us.svg",
-      isActive: true,
-      isPopular: true,
-      popularityScore: 90,
-    },
-    // ... more countries
-  ]);
+```bash
+# Local
+pnpm db:sync-passport-index
 
-  // 2. Insert i18n names (all 8 languages)
-  await db.insert(countriesI18n).values([
-    {
-      countryCode: "AE",
-      locale: "en",
-      name: "United Arab Emirates",
-      about: "Modern metropolis meets ancient tradition",
-    },
-    {
-      countryCode: "AE",
-      locale: "ar",
-      name: "الإمارات العربية المتحدة",
-      about: "عصرنة تلتقي بالتقاليد العريقة",
-    },
-    // ... all locales for all countries
-  ]);
-
-  // 3. Insert visa types per destination
-  await db.insert(visaTypes).values([
-    {
-      id: "ae-tourist",
-      destinationCode: "AE",
-      name: "Tourist Visa",
-      slug: "tourist",
-      processingTime: 3,
-      fee: 10000,
-      currency: "USD",
-      validity: 30,
-      stayDuration: 30,
-      entryType: "single",
-      category: "tourism",
-      requirements: ["Passport", "Photo", "Hotel booking"],
-      isActive: true,
-      isPopular: true,
-    },
-    // ... more visa types
-  ]);
-
-  // 4. Insert visa eligibility (passport × destination × visa)
-  await db.insert(visaEligibility).values([
-    {
-      id: "us-ae-tourist",
-      passportCountryCode: "US",
-      destinationCode: "AE",
-      visaTypeId: "ae-tourist",
-      eligibilityStatus: "visa_on_arrival",
-      maxStayDays: 30,
-      isActive: true,
-    },
-    {
-      id: "in-ae-tourist",
-      passportCountryCode: "IN",
-      destinationCode: "AE",
-      visaTypeId: "ae-tourist",
-      eligibilityStatus: "visa_required",
-      isActive: true,
-    },
-    // ... thousands of combinations
-  ]);
-}
-
-seed().catch(console.error);
+# Remote (production D1)
+D1_REMOTE=true pnpm db:sync-passport-index
 ```
 
+`sync-visa-eligibility.yml` runs the same command weekly. Do not add content seeds or
+content-writing migrations; the database is edited through the admin UI or the admin MCP.
+
 ---
+
 
 ## 📝 Schema Conventions
 
@@ -655,15 +368,15 @@ seed().catch(console.error);
 
 - **Tables**: snake_case, plural (`countries`, `visa_types`)
 - **Columns**: snake_case (`created_at`, `destination_code`)
-- **Primary Keys**: `code` for countries (ISO), `id` (UUID) for others
+- **Primary Keys**: `code` (ISO 3166-1 alpha-2) for `countries`, autoincrement integer `id` for every other table
 - **Foreign Keys**: `{table}_code` or `{table}_id`
 - **Indexes**: `idx_{table}_{columns}`
 
 ### Soft Deletes
 
-- All tables have `deleted_at` timestamp
-- Queries must filter: `WHERE deleted_at IS NULL`
-- Use `isActive` boolean for business logic, `deleted_at` for audit
+- Base tables carry `deleted_at` (the `_i18n` and join tables do not)
+- Queries filter `WHERE deleted_at IS NULL`
+- `is_active` is business state; `deleted_at` is the audit trail
 
 ### Timestamps
 
@@ -678,11 +391,12 @@ seed().catch(console.error);
 - Composite unique key: `(entity_id, locale)`
 - Fallback: Application-level fallback to English
 
-### JSON Columns
+### No JSON Columns
 
-- Use `text(..., { mode: 'json' }).$type<T[]>()`
-- SQLite JSON1 extension for querying
-- Store arrays of strings (tags, requirements, visa IDs)
+- Lists are comma-separated text, not JSON: `blog_posts.destinations` (`"US,CA,FR"`),
+  `blog_posts.passports`, `affiliate_partners.country_restrictions`
+- Tags are relational: `blog_tags` plus the `blog_post_tags` join table
+- Split the string in application code; do not rely on the SQLite JSON1 extension
 
 ---
 

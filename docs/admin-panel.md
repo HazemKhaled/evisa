@@ -26,7 +26,10 @@ The admin panel is a separate Next.js application providing CRUD interfaces for 
 
 - **Package**: `@clerk/nextjs` (latest)
 - **Middleware**: `apps/admin/src/middleware.ts` protects all routes
-- **Required Roles**: Admin role required for access
+- **Access model**: there is no application-level role check. Access is controlled in Clerk:
+  sign-up is disabled and only invited accounts exist, so every account that can sign in has full
+  admin access. Server actions are reachable by POST from anyone, so each one must enforce auth
+  itself (see `SECURITY_MODEL.md`)
 - **Session**: Handled by Clerk (JWT in cookies)
 
 ### Environment Variables
@@ -338,7 +341,11 @@ SENTRY_DSN=https://xxx@sentry.io/xxx
 ### Access Control
 
 - **Clerk Authentication**: All routes protected
-- **Role Check**: `session.user.publicMetadata.role === 'admin'`
+- **Session Check**: `requireAdminAuth()` (`packages/auth/src/server.ts`) only verifies that a
+  Clerk session exists (`userId`); it does not read a role or `publicMetadata`. The real boundary
+  is Clerk's sign-up setting plus invited accounts. Machine clients go through
+  `requireMachineAuth()`, which requires an M2M token from a machine listed in
+  `MCP_ALLOWED_MACHINE_IDS` and fails closed when that variable is unset
 - **IP Allowlist**: Optional Cloudflare Access policy
 
 ### Data Validation
@@ -371,7 +378,7 @@ apps/admin/src/
 
 ### Key Test Scenarios
 
-1. **Authentication**: Redirect to sign-in, role validation
+1. **Authentication**: Redirect to sign-in, session required
 2. **CRUD Operations**: Create, read, update, delete for each entity
 3. **Multilingual**: I18n save/load for all 8 languages
 4. **Validation**: Form validation, error states
