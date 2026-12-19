@@ -1,0 +1,99 @@
+import * as dbConnection from "@repo/database";
+
+import { getVisaTypesByDestination } from "../visa-service";
+
+jest.mock("@repo/database", () => jest.requireActual("@repo/database"));
+
+const mockDbConnection = dbConnection as jest.Mocked<typeof dbConnection>;
+
+function createMockQuery<T>(data: T) {
+  const mockQuery = Promise.resolve(data);
+  Object.assign(mockQuery, {
+    from: jest.fn().mockReturnThis(),
+    leftJoin: jest.fn().mockReturnThis(),
+    innerJoin: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    orderBy: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+  });
+  return mockQuery as Promise<T>;
+}
+
+function mockVisaRow(overrides: Record<string, unknown>) {
+  mockDbConnection.getDb.mockReturnValue({
+    select: jest.fn().mockReturnValue(
+      createMockQuery([
+        {
+          id: 1,
+          destinationCode: "AZ",
+          type: "tourist",
+          duration: 30,
+          maxStay: 30,
+          processingTime: 5,
+          fee: 20,
+          currency: "USD",
+          isFree: false,
+          sourceUrl: null,
+          lastVerifiedAt: null,
+          requiresInterview: false,
+          isMultiEntry: false,
+          requirements: ["Valid passport", "Flight itinerary"],
+          documents: ["passport_copy"],
+          localizedRequirements: null,
+          localizedDocuments: null,
+          name: "Tourist",
+          description: null,
+          destinationName: "Azerbaijan",
+          ...overrides,
+        },
+      ])
+    ),
+  } as unknown as ReturnType<typeof mockDbConnection.getDb>);
+}
+
+describe("getVisaTypesByDestination localized requirement text", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("uses the localized requirement and document lists when the locale row has them", async () => {
+    mockVisaRow({
+      localizedRequirements: ["جواز سفر ساري", "خطة رحلة"],
+      localizedDocuments: ["passport_copy", "photos"],
+    });
+
+    const [visa] = await getVisaTypesByDestination("AZ", "ar");
+
+    expect(visa.requirements).toEqual(["جواز سفر ساري", "خطة رحلة"]);
+    expect(visa.documents).toEqual(["passport_copy", "photos"]);
+  });
+
+  it("falls back to the stored English lists when the locale row has none", async () => {
+    mockVisaRow({ localizedRequirements: null, localizedDocuments: null });
+
+    const [visa] = await getVisaTypesByDestination("AZ", "ar");
+
+    expect(visa.requirements).toEqual(["Valid passport", "Flight itinerary"]);
+    expect(visa.documents).toEqual(["passport_copy"]);
+  });
+
+  it("keeps a deliberate empty localized list instead of resurrecting English", async () => {
+    mockVisaRow({ localizedRequirements: [] });
+
+    const [visa] = await getVisaTypesByDestination("AZ", "ar");
+
+    expect(visa.requirements).toEqual([]);
+  });
+
+  it("merges the two fields independently", async () => {
+    mockVisaRow({
+      localizedRequirements: ["جواز سفر ساري"],
+      localizedDocuments: null,
+    });
+
+    const [visa] = await getVisaTypesByDestination("AZ", "ar");
+
+    expect(visa.requirements).toEqual(["جواز سفر ساري"]);
+    expect(visa.documents).toEqual(["passport_copy"]);
+  });
+});
