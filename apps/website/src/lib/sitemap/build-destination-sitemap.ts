@@ -127,20 +127,21 @@ export async function buildDestinationSitemapEntries(
       });
     }
 
-    // High-priority passport-destination combinations (/d/[destination]/p/[passport]);
-    // lowercase paths match the passport page's canonical URL
-    const destLower = code.toLowerCase();
+    // High-priority passport-destination combinations (/d/[destination]/p/[passport]).
+    // The canonical URL uses uppercase ISO codes: a lowercase path answers 301 to
+    // the uppercase one, and a sitemap that lists redirects sends crawlers through
+    // a second hop for every entry.
     for (const passportCode of HIGH_PRIORITY_PASSPORTS) {
-      if (passportCode.toLowerCase() === destLower) continue;
+      if (passportCode.toUpperCase() === code.toUpperCase()) continue;
 
       const passportAlternates: Record<string, string> = {};
       languages.forEach(lang => {
         passportAlternates[lang] =
-          `${base}/${lang}/d/${destLower}/p/${passportCode.toLowerCase()}`;
+          `${base}/${lang}/d/${code}/p/${passportCode}`;
       });
 
       urls.push({
-        loc: `${base}/${locale}/d/${destLower}/p/${passportCode.toLowerCase()}`,
+        loc: `${base}/${locale}/d/${code}/p/${passportCode}`,
         changeFrequency: "weekly",
         priority: 0.8,
         alternates: passportAlternates,
