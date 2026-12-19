@@ -814,6 +814,35 @@ export async function getBlogPostBySlug(
  * Get all unique tags from all blog posts for a locale
  * Cached for 24 hours (86400 seconds) with ISR revalidation tag
  */
+/**
+ * Human name for a tag slug, or null when no row carries that slug.
+ *
+ * The slug is a URL key ("indian-passport"), not something to show a reader, so
+ * titles and headings resolve the stored name instead.
+ */
+export async function getTagDisplayName(slug: string): Promise<string | null> {
+  const cachedFn = unstable_cache(
+    async (): Promise<string | null> => {
+      try {
+        const [row] = await getDb()
+          .select({ name: blogTags.name })
+          .from(blogTags)
+          .where(eq(blogTags.slug, slug))
+          .limit(1);
+
+        return row?.name ?? null;
+      } catch (error) {
+        console.error("Error fetching tag name:", error);
+        throw error;
+      }
+    },
+    ["tag-name", slug],
+    { tags: ["blog"], revalidate: 86400 }
+  );
+
+  return cachedFn();
+}
+
 export async function getAllTagsForLocale(locale: string): Promise<string[]> {
   const cachedFn = unstable_cache(
     async (): Promise<string[]> => {

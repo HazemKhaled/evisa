@@ -1,6 +1,7 @@
 import TagPage, { generateMetadata, revalidate } from "../page";
 
 const mockGetAllTagsForLocale = jest.fn();
+const mockGetTagDisplayName = jest.fn();
 const mockGetBlogPostsByTag = jest.fn();
 const mockBlogCatalogServer = jest.fn((_props?: unknown) => null);
 const mockNotFound = jest.fn(() => {
@@ -26,6 +27,7 @@ jest.mock("@/lib/services/blog-service", () => ({
   getAllUniqueTagsAcrossLocales: jest.fn(async () => []),
   getAllTagsForLocale: (...args: unknown[]) => mockGetAllTagsForLocale(...args),
   getBlogPostsByTag: (...args: unknown[]) => mockGetBlogPostsByTag(...args),
+  getTagDisplayName: (...args: unknown[]) => mockGetTagDisplayName(...args),
   getIndexableTagsForLocale: jest.fn(async () => []),
 }));
 
@@ -58,6 +60,7 @@ describe("Tag blog page", () => {
     (globalThis as { DB?: object }).DB = {};
     mockGetAllTagsForLocale.mockResolvedValue(["visa", "travel"]);
     mockGetBlogPostsByTag.mockResolvedValue([{}, {}, {}]);
+    mockGetTagDisplayName.mockResolvedValue("Visa Requirements");
   });
 
   afterAll(() => {
@@ -77,6 +80,7 @@ describe("Tag blog page", () => {
     expect(mockBlogCatalogServer).toHaveBeenCalledWith({
       locale: "en",
       tag: "visa",
+      tagLabel: "Visa Requirements",
     });
   });
 
@@ -107,7 +111,7 @@ describe("Tag blog page", () => {
       params: Promise.resolve({ locale: "en", tag: "visa" }),
     });
 
-    expect(metadata.title).toBe("visa - title");
+    expect(metadata.title).toBe("Visa Requirements - title");
     expect(metadata.robots).toBeUndefined();
     expect(metadata.openGraph).toMatchObject({
       images: [
@@ -119,6 +123,38 @@ describe("Tag blog page", () => {
         },
       ],
     });
+  });
+
+  it("falls back to a readable slug when the tag has no stored name", async () => {
+    mockGetTagDisplayName.mockResolvedValue(null);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", tag: "visa" }),
+    });
+
+    expect(metadata.title).toBe("Visa - title");
+  });
+
+  it("falls back to a readable slug when the name lookup fails without a D1 binding", async () => {
+    delete (globalThis as { DB?: object }).DB;
+    mockGetTagDisplayName.mockRejectedValue(new Error("no binding"));
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en", tag: "visa" }),
+    });
+
+    expect(metadata.title).toBe("Visa - title");
+  });
+
+  it("rethrows a name lookup failure when a D1 binding is configured", async () => {
+    (globalThis as { DB?: object }).DB = {};
+    mockGetTagDisplayName.mockRejectedValue(new Error("db down"));
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ locale: "en", tag: "visa" }),
+      })
+    ).rejects.toThrow("db down");
   });
 
   it("noindexes thin tags with fewer than 3 posts while keeping follow", async () => {
@@ -139,7 +175,7 @@ describe("Tag blog page", () => {
       params: Promise.resolve({ locale: "en", tag: "visa" }),
     });
 
-    expect(metadata.title).toBe("visa - title");
+    expect(metadata.title).toBe("Visa Requirements - title");
     expect(metadata.robots).toBeUndefined();
   });
 
