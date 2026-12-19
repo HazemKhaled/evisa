@@ -550,6 +550,129 @@ describe("MCP direct-write tools", () => {
       expect(result.error).toMatch(/lastVerifiedAt/);
     });
 
+    it("update_visa_type requires an id", async () => {
+      const result = await callMcpTool("update_visa_type", { fee: 10 }, ctx);
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/id is required/);
+    });
+
+    it("update_visa_type reports a missing row", async () => {
+      resetChain([]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 404, fee: 10 },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/not found/i);
+    });
+
+    it("update_visa_type refuses an empty destinationCode or type", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const noDestination = await callMcpTool(
+        "update_visa_type",
+        { id: 12, destinationCode: "  " },
+        ctx
+      );
+      expect(noDestination.ok).toBe(false);
+      expect(noDestination.error).toMatch(/destinationCode/);
+
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const noType = await callMcpTool(
+        "update_visa_type",
+        { id: 12, type: "" },
+        ctx
+      );
+      expect(noType.ok).toBe(false);
+      expect(noType.error).toMatch(/type cannot be empty/);
+    });
+
+    it("update_visa_type rejects a non-numeric duration, maxStay, processingTime or fee", async () => {
+      for (const [field, value] of [
+        ["duration", "ninety"],
+        ["maxStay", "long"],
+        ["processingTime", "soon"],
+        ["fee", "free"],
+      ] as const) {
+        resetChain([
+          {
+            id: 12,
+            destinationCode: "JP",
+            type: "tourist",
+            currency: "USD",
+            deletedAt: null,
+          },
+        ]);
+        const result = await callMcpTool(
+          "update_visa_type",
+          { id: 12, [field]: value },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+        expect(result.error).toMatch(new RegExp(field));
+      }
+    });
+
+    it("create_visa_type reports a failed insert", async () => {
+      chain.returning = () => Promise.resolve([]);
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "AT",
+          type: "tourist",
+          duration: 90,
+          processingTime: 15,
+          fee: 90,
+          i18n: [{ locale: "en", name: "Tourist Visa" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/Failed to create visa type/);
+    });
+
+    it("create_visa_type rolls the row back when its translations fail", async () => {
+      chain.returning = () => Promise.resolve([{ id: 33 }]);
+      let calls = 0;
+      chain.values = (...args: unknown[]) => {
+        calls += 1;
+        if (calls === 2) throw new Error("i18n insert failed");
+        insertValues(...args);
+        return chain;
+      };
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "AT",
+          type: "tourist",
+          duration: 90,
+          processingTime: 15,
+          fee: 90,
+          i18n: [{ locale: "en", name: "Tourist Visa" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/i18n insert failed/);
+      expect(invalidatePublicVisaTypes).not.toHaveBeenCalled();
+    });
+
     it("update_visa_type rejects an isFree that is not a boolean", async () => {
       resetChain([
         {
