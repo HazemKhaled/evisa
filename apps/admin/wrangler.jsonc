@@ -110,7 +110,7 @@
       "CACHE_PURGE_SECRET": "dev-secret-change-in-production",
       "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com",
       "NEXT_PUBLIC_SENTRY_DSN": "",
-      "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview"
+      "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",
     },
     "d1_databases": [
       {
