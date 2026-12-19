@@ -147,7 +147,7 @@ export async function DestinationsCatalogPage({ locale }: { locale: string }) {
                     key={i}
                     className="bg-card animate-pulse rounded-lg border p-4"
                   >
-                    <div className="bg-muted mb-3 aspect-[3/2] rounded-lg" />
+                    <div className="bg-muted mb-3 aspect-video rounded-lg" />
                     <div className="bg-muted h-4 w-3/4 rounded" />
                     <div className="bg-muted mt-2 h-3 w-1/4 rounded" />
                   </div>

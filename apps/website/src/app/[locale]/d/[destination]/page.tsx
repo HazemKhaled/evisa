@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
-import { DestinationCard } from "@/components/destinations/destination-card";
+import { CountryCard } from "@/components/destinations/country-card";
 import { DestinationHero } from "@/components/destinations/destination-hero";
 import { PassportSync } from "@/components/destinations/passport-sync";
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
@@ -188,12 +188,16 @@ export default async function DestinationPage({
     { t },
     { t: tNav },
     { t: tJsonLd },
+    { t: tCard },
     relatedBlogPosts,
   ] = await Promise.all([
     getVisaRequirements(destination, locale).catch(() => null),
     getTranslation(locale, "destination-page"),
     getTranslation(locale, "navigation"),
     getTranslation(locale, "jsonld"),
+    getTranslation(locale, "destinations-list", {
+      keyPrefix: "destinationCard",
+    }),
     getBlogPostsByDestination(destination, locale, 3).catch(() => []),
   ]);
 
@@ -388,10 +392,16 @@ export default async function DestinationPage({
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {relatedDestinations.map(dest => (
-                  <DestinationCard
+                  <CountryCard
                     key={dest.code}
-                    destination={dest}
-                    locale={locale}
+                    code={dest.code}
+                    localizedName={dest.localizedName}
+                    href={`/${locale}/d/${dest.code}`}
+                    heroImage={dest.heroImage}
+                    imageAlt={tCard("imageAlt", {
+                      name: dest.localizedName,
+                    })}
+                    about={dest.about}
                   />
                 ))}
               </div>

@@ -621,15 +621,16 @@ export function DestinationsCatalogClient({
                   role="list"
                 >
                   {items.map((destination: DestinationMetadata) => (
-                    <CountryCard
-                      key={destination.code}
-                      code={destination.code}
-                      localizedName={destination.localizedName}
-                      visaType={cardVisaType(destination)}
-                      href={`/${locale}/d/${destination.code}`}
-                      heroImage={destination.heroImage}
-                      visaBadges={translations.visaBadges}
-                    />
+                    <div key={destination.code} role="listitem">
+                      <CountryCard
+                        code={destination.code}
+                        localizedName={destination.localizedName}
+                        visaType={cardVisaType(destination)}
+                        href={`/${locale}/d/${destination.code}`}
+                        heroImage={destination.heroImage}
+                        visaBadges={translations.visaBadges}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>
@@ -667,15 +668,16 @@ export function DestinationsCatalogClient({
                       role="list"
                     >
                       {items.map((destination: DestinationMetadata) => (
-                        <CountryCard
-                          key={destination.code}
-                          code={destination.code}
-                          localizedName={destination.localizedName}
-                          visaType={cardVisaType(destination)}
-                          href={`/${locale}/d/${destination.code}`}
-                          heroImage={destination.heroImage}
-                          visaBadges={translations.visaBadges}
-                        />
+                        <div key={destination.code} role="listitem">
+                          <CountryCard
+                            code={destination.code}
+                            localizedName={destination.localizedName}
+                            visaType={cardVisaType(destination)}
+                            href={`/${locale}/d/${destination.code}`}
+                            heroImage={destination.heroImage}
+                            visaBadges={translations.visaBadges}
+                          />
+                        </div>
                       ))}
                     </div>
                   </section>
