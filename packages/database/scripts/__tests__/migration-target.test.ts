@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- the resolver is a CommonJS module so the .mjs scripts and this test share one implementation
+/* eslint-disable @typescript-eslint/no-require-imports -- the resolver is a CommonJS module so the .mjs scripts and this test share one implementation */
 const {
   PRODUCTION_DATABASE_ID,
   PREVIEW_DATABASE_ID,
