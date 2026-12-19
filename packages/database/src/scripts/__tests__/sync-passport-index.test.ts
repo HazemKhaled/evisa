@@ -2,6 +2,7 @@ import {
   createD1SyncStore,
   D1_MAX_ELIGIBILITY_BATCH,
   diffEligibilityRows,
+  diffMaxStayRows,
   type EligibilityUpsertRecord,
   type ExistingEligibilityRecord,
   mapRequirement,
@@ -298,6 +299,100 @@ describe("sync-passport-index", () => {
           deletedAt: null,
         },
       ]);
+    });
+  });
+
+  describe("diffMaxStayRows", () => {
+    const validCodes = new Set(["AZ", "TR", "JP"]);
+
+    const row = (
+      passportCode: string,
+      destinationCode: string,
+      maxStayDays: number | null
+    ) => ({
+      passportCode,
+      destinationCode,
+      eligibilityStatus: "visa_free" as const,
+      maxStayDays,
+    });
+
+    it("carries an agreed stay across with dataset provenance", () => {
+      const now = new Date("2026-12-19T00:00:00.000Z");
+      const result = diffMaxStayRows({
+        rows: [row("GB", "AZ", 30), row("US", "AZ", 30)],
+        validCountryCodes: validCodes,
+        visaTypes: [{ id: 7, destinationCode: "AZ", type: "tourist" }],
+        now,
+      });
+
+      expect(result.updates).toEqual([
+        {
+          visaTypeId: 7,
+          destinationCode: "AZ",
+          maxStayDays: 30,
+          sourceUrl: PASSPORT_INDEX_CSV_URL,
+          updatedAt: now,
+        },
+      ]);
+      expect(result.skippedAmbiguous).toBe(0);
+      expect(result.skippedHumanSource).toBe(0);
+    });
+
+    it("skips a destination whose passports disagree on the stay", () => {
+      const result = diffMaxStayRows({
+        rows: [row("GB", "AZ", 30), row("US", "AZ", 90)],
+        validCountryCodes: validCodes,
+        visaTypes: [{ id: 7, destinationCode: "AZ", type: "tourist" }],
+      });
+
+      expect(result.updates).toEqual([]);
+      expect(result.skippedAmbiguous).toBe(1);
+    });
+
+    it("never overwrites a value that came from another source", () => {
+      const result = diffMaxStayRows({
+        rows: [row("GB", "TR", 90)],
+        validCountryCodes: validCodes,
+        visaTypes: [
+          {
+            id: 9,
+            destinationCode: "TR",
+            type: "tourist",
+            maxStaySourceUrl: "https://www.mfa.gov.tr/visa",
+          },
+        ],
+      });
+
+      expect(result.updates).toEqual([]);
+      expect(result.skippedHumanSource).toBe(1);
+    });
+
+    it("refreshes a value the sync itself wrote earlier", () => {
+      const result = diffMaxStayRows({
+        rows: [row("GB", "TR", 90)],
+        validCountryCodes: validCodes,
+        visaTypes: [
+          {
+            id: 9,
+            destinationCode: "TR",
+            type: "tourist",
+            maxStaySourceUrl: PASSPORT_INDEX_CSV_URL,
+          },
+        ],
+      });
+
+      expect(result.updates).toHaveLength(1);
+      expect(result.updates[0]?.maxStayDays).toBe(90);
+    });
+
+    it("ignores rows with no parsed stay and unknown destinations", () => {
+      const result = diffMaxStayRows({
+        rows: [row("GB", "AZ", null), row("GB", "ZZ", 30)],
+        validCountryCodes: validCodes,
+        visaTypes: [{ id: 7, destinationCode: "AZ", type: "tourist" }],
+      });
+
+      expect(result.updates).toEqual([]);
     });
   });
 

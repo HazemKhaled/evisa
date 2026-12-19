@@ -86,6 +86,24 @@ export interface VisaTypeRecord {
   id: number;
   destinationCode: string;
   type: string;
+  /** Source already recorded for max_stay; a different value means a human set it. */
+  maxStaySourceUrl?: string | null;
+}
+
+export interface MaxStayUpdateRecord {
+  visaTypeId: number;
+  destinationCode: string;
+  maxStayDays: number;
+  sourceUrl: string;
+  updatedAt: Date;
+}
+
+export interface DiffMaxStayResult {
+  updates: MaxStayUpdateRecord[];
+  /** Destinations where the dataset disagrees with itself across passports. */
+  skippedAmbiguous: number;
+  /** Destinations whose max_stay was set from another source (a human). */
+  skippedHumanSource: number;
 }
 
 export interface SyncDatabaseStore {
@@ -96,6 +114,7 @@ export interface SyncDatabaseStore {
     records: EligibilityUpsertRecord[],
     batchSize: number
   ) => Promise<void>;
+  updateMaxStay?: (records: MaxStayUpdateRecord[]) => Promise<void>;
 }
 
 export interface SyncLogger {
@@ -208,6 +227,81 @@ export function mapRequirement(
 /**
  * Parse `passport-index-tidy-iso2.csv` content into normalized eligibility rows.
  */
+
+/**
+ * Max stay in the dataset is per passport-destination pair, while
+ * visa_types.max_stay is one value per destination and visa type. A value is
+ * only carried across when every passport for that destination agrees on it;
+ * disagreement is left to a human rather than averaged or guessed.
+ *
+ * Provenance is written to max_stay_source_url / max_stay_updated_at, which are
+ * separate from source_url / last_verified_at: a dataset value must never make
+ * the record look human-verified. A row whose max_stay_source_url is already a
+ * different source is a human value and is never overwritten.
+ */
+export function diffMaxStayRows(params: {
+  rows: readonly ParsedEligibilityRow[];
+  validCountryCodes: ReadonlySet<string>;
+  visaTypes: readonly VisaTypeRecord[];
+  now?: Date;
+  sourceUrl?: string;
+}): DiffMaxStayResult {
+  const sourceUrl = params.sourceUrl ?? PASSPORT_INDEX_CSV_URL;
+  const now = params.now ?? new Date();
+
+  const staysByDestination = new Map<string, Set<number>>();
+  for (const row of params.rows) {
+    if (row.maxStayDays == null) continue;
+    const code = row.destinationCode.toUpperCase();
+    if (!params.validCountryCodes.has(code)) continue;
+    const stays = staysByDestination.get(code) ?? new Set<number>();
+    stays.add(row.maxStayDays);
+    staysByDestination.set(code, stays);
+  }
+
+  const visaTypesByDestination = new Map<string, VisaTypeRecord[]>();
+  for (const visaType of params.visaTypes) {
+    const code = visaType.destinationCode.toUpperCase();
+    const list = visaTypesByDestination.get(code) ?? [];
+    list.push(visaType);
+    visaTypesByDestination.set(code, list);
+  }
+
+  const updates: MaxStayUpdateRecord[] = [];
+  let skippedAmbiguous = 0;
+  let skippedHumanSource = 0;
+
+  for (const [destinationCode, stays] of staysByDestination) {
+    if (stays.size !== 1) {
+      skippedAmbiguous += 1;
+      continue;
+    }
+    const destinationVisaTypes = visaTypesByDestination.get(destinationCode);
+    if (!destinationVisaTypes || destinationVisaTypes.length === 0) continue;
+    if (
+      destinationVisaTypes.some(
+        visaType =>
+          visaType.maxStaySourceUrl && visaType.maxStaySourceUrl !== sourceUrl
+      )
+    ) {
+      skippedHumanSource += 1;
+      continue;
+    }
+    const [maxStayDays] = [...stays];
+    for (const visaType of destinationVisaTypes) {
+      updates.push({
+        visaTypeId: visaType.id,
+        destinationCode,
+        maxStayDays,
+        sourceUrl,
+        updatedAt: now,
+      });
+    }
+  }
+
+  return { updates, skippedAmbiguous, skippedHumanSource };
+}
+
 export function parsePassportIndexCsv(
   csvContent: string
 ): ParsePassportIndexResult {
@@ -416,6 +510,7 @@ export async function createD1SyncStore(
           id: schema.visaTypes.id,
           destinationCode: schema.visaTypes.destinationCode,
           type: schema.visaTypes.type,
+          maxStaySourceUrl: schema.visaTypes.maxStaySourceUrl,
         })
         .from(schema.visaTypes)
         .where(
@@ -436,6 +531,21 @@ export async function createD1SyncStore(
           deletedAt: schema.visaEligibility.deletedAt,
         })
         .from(schema.visaEligibility);
+    },
+
+    async updateMaxStay(records: MaxStayUpdateRecord[]): Promise<void> {
+      for (const record of records) {
+        await db
+          .update(schema.visaTypes)
+          .set({
+            maxStay: record.maxStayDays,
+            maxStaySourceUrl: record.sourceUrl,
+            maxStayUpdatedAt: record.updatedAt,
+          })
+          .where(
+            sql`${schema.visaTypes.id} = ${record.visaTypeId} AND (${schema.visaTypes.maxStaySourceUrl} IS NULL OR ${schema.visaTypes.maxStaySourceUrl} = ${record.sourceUrl})`
+          );
+      }
     },
 
     async upsertEligibilities(
@@ -576,6 +686,16 @@ export async function syncPassportIndex(
   const changedRecords = [...diff.toInsert, ...diff.toUpdate];
   if (changedRecords.length > 0) {
     await store.upsertEligibilities(changedRecords, batchSize);
+  }
+
+  const maxStay = diffMaxStayRows({
+    rows: parsed.rows,
+    validCountryCodes,
+    visaTypes,
+    now,
+  });
+  if (store.updateMaxStay && maxStay.updates.length > 0) {
+    await store.updateMaxStay(maxStay.updates);
   }
 
   const summary: SyncPassportIndexSummary = {

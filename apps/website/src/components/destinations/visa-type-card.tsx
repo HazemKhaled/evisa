@@ -56,6 +56,15 @@ export function VisaTypeCard({
     verified && visaType.duration != null
       ? formatVisaDaysLabel(visaType.duration, true, tCommon)
       : null;
+  // Max stay may come from the weekly dataset sync rather than a human. Say so
+  // on the tile instead of presenting it as a verified government figure.
+  const maxStayProvenance = visaType.maxStaySourceUrl
+    ? `${visaType.maxStaySourceUrl}${
+        visaType.maxStayUpdatedAt
+          ? ` (read ${new Date(visaType.maxStayUpdatedAt).toISOString().slice(0, 10)})`
+          : ""
+      }`
+    : undefined;
 
   return (
     <Link href={visaUrl} className={cn("group", className)}>
@@ -169,7 +178,10 @@ export function VisaTypeCard({
 
           {/* Max Stay or Entry Type */}
           {visaType.maxStay ? (
-            <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <div
+              className="bg-muted/50 rounded-lg p-3 text-center"
+              title={maxStayProvenance}
+            >
               <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
                 <Hourglass className="h-3 w-3" aria-hidden="true" />
                 <span>{tCommon("labels.maxStay")}</span>

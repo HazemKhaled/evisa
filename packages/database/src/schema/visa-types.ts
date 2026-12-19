@@ -43,6 +43,10 @@ export const visaTypes = sqliteTable(
     isFree: integer("is_free", { mode: "boolean" }).default(false).notNull(), // Explicit free flag; requires sourceUrl to display as Free
     sourceUrl: text("source_url"), // Official source for fee/requirements verification
     lastVerifiedAt: integer("last_verified_at", { mode: "timestamp" }), // Verification timestamp
+    // Max stay provenance, kept separate from the human verification pair above:
+    // a dataset-sourced stay length must not mark the record as human-verified.
+    maxStaySourceUrl: text("max_stay_source_url"),
+    maxStayUpdatedAt: integer("max_stay_updated_at", { mode: "timestamp" }),
   },
   table => [
     unique().on(table.destinationCode, table.type),
