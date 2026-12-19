@@ -536,3 +536,12 @@ input[type="submit"]:tool-submit-active {
   outline-offset: 2px;
 }
 */
+
+/* Arabic needs more leading than Latin. The destinations hero headline paints a
+   gradient clipped to the text, and that background only covers the line box:
+   with the 1.0 leading of text-4xl/5xl/6xl the descenders of ج, ح, ي fall
+   outside it and are cut, and stacked lines collide. Unlayered on purpose so it
+   wins over the text-size utilities; scoped to RTL so English is untouched. */
+[dir="rtl"] .hero-gradient-heading {
+  line-height: 1.45;
+}

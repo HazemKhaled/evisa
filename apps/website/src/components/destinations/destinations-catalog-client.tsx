@@ -397,7 +397,7 @@ export function DestinationsCatalogClient({
         <section className="from-primary/5 relative bg-gradient-to-br via-blue-50 to-purple-50 py-12 sm:py-16 lg:py-20">
           <div className="container mx-auto px-4">
             <div className="mx-auto max-w-4xl text-center">
-              <h1 className="from-primary mb-6 bg-gradient-to-r via-blue-600 to-purple-600 bg-clip-text text-4xl font-bold text-transparent sm:text-5xl lg:text-6xl">
+              <h1 className="hero-gradient-heading from-primary mb-6 bg-gradient-to-r via-blue-600 to-purple-600 bg-clip-text text-4xl font-bold text-transparent sm:text-5xl lg:text-6xl">
                 {translations.heroTitle}
               </h1>
               <p className="text-muted-foreground mx-auto mb-8 max-w-2xl text-xl">
@@ -736,7 +736,7 @@ export function DestinationsCatalogClient({
                       localizedName={destination.localizedName}
                       visaType={
                         destination.hasVisaFreeOptions
-                          ? "check-requirements"
+                          ? "visa-free"
                           : destination.totalVisaTypes > 0
                             ? "evisa"
                             : "visa"
@@ -787,7 +787,7 @@ export function DestinationsCatalogClient({
                           localizedName={destination.localizedName}
                           visaType={
                             destination.hasVisaFreeOptions
-                              ? "check-requirements"
+                              ? "visa-free"
                               : destination.totalVisaTypes > 0
                                 ? "evisa"
                                 : "visa"
