@@ -26,7 +26,7 @@
     "visaOnArrivalAvailable": "Visa bei Ankunft",
     "viewTravelGuides": "Reiseführer ansehen",
     "passportBadge": "Your passport eligibility",
-    "imageAlt": "{{name}} – Landschaft"
+    "imageAlt": "{{name}} landscape"
   },
   "visaOptions": {
     "title": "Visa-Optionen",

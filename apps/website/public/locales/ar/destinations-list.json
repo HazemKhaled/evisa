@@ -27,7 +27,7 @@
     "visaTypes": "أنواع التأشيرة",
     "processingTime": "المعالجة",
     "viewDetails": "عرض التفاصيل",
-    "imageAlt": "{{name}} — منظر طبيعي"
+    "imageAlt": "{{name}} landscape"
   },
   "empty": {
     "title": "لم يتم العثور على وجهات",
@@ -35,11 +35,11 @@
     "clearFilters": "مسح جميع المرشحات"
   },
   "aria": {
-    "clearSearch": "مسح البحث",
-    "removeSearchFilter": "إزالة عامل تصفية البحث",
-    "removeRegionFilter": "إزالة عامل تصفية المنطقة",
-    "destinationsByRegion": "الوجهات حسب المنطقة",
-    "destinationsByLetter": "الوجهات حسب الحرف"
+    "clearSearch": "Clear search",
+    "removeSearchFilter": "Remove search filter",
+    "removeRegionFilter": "Remove region filter",
+    "destinationsByRegion": "Destinations by region",
+    "destinationsByLetter": "Destinations by letter"
   },
   "letterIndex": {
     "jumpTo": "الانتقال إلى الوجهات التي تبدأ بـ"
@@ -56,6 +56,6 @@
     "onArrival": "On Arrival",
     "visa": "Visa"
   },
-  "activeFilters": "عوامل التصفية النشطة:",
-  "other": "أخرى"
+  "activeFilters": "Active filters:",
+  "other": "Other"
 }

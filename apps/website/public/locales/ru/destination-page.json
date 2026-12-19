@@ -26,7 +26,7 @@
     "visaOnArrivalAvailable": "Виза по прибытии",
     "viewTravelGuides": "Посмотреть путеводители",
     "passportBadge": "Your passport eligibility",
-    "imageAlt": "{{name}} — пейзаж"
+    "imageAlt": "{{name}} landscape"
   },
   "visaOptions": {
     "title": "Визовые опции",
