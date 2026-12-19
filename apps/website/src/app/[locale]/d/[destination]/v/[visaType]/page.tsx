@@ -9,6 +9,7 @@ import { VisaTypeAffiliateCta } from "@/components/destinations/visa-type-affili
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import { visaTypeLabel } from "@/lib/i18n/visa-type-labels";
 import {
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
@@ -112,12 +113,15 @@ export async function generateMetadata({
     );
 
     const verified = visaVerifiedFromRecord(visa);
+    const visaHeading = tDestination("visaCard.visaType", {
+      type: visaTypeLabel(tDestination, visa.type),
+    });
     const title = tDestination("visaDetailPage.meta.title", {
-      visaName: visa.name,
+      visaName: visaHeading,
       destinationName: destinationData.localizedName,
     });
     const description = tDestination("visaDetailPage.meta.description", {
-      visaName: visa.name,
+      visaName: visaHeading,
       destinationName: destinationData.localizedName,
       processingTime: verified ? (visa.processingTime ?? "") : "",
       fee: verified ? (visa.fee ?? "") : "",
@@ -221,6 +225,11 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   }
 
   const canonicalVisaSlug = toVisaSlug(visa.type);
+  // The stored name is English-only; the locale files carry the label.
+  const visaTypeName = visaTypeLabel(tDestination, visa.type);
+  const visaHeading = tDestination("visaCard.visaType", {
+    type: visaTypeName,
+  });
 
   const breadcrumbs = [
     { label: tNav("header.home"), href: `/${locale}` },
@@ -230,7 +239,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
       href: `/${locale}/d/${destination}`,
     },
     {
-      label: visa.name,
+      label: visaHeading,
       href: `/${locale}/d/${destination}/v/${canonicalVisaSlug}`,
     },
   ];
@@ -250,11 +259,11 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
       ? formatVisaDaysLabel(visa.duration, true, tCommon)
       : null;
   const visaServiceJsonLd = generateVisaServiceJsonLd({
-    name: visa.name,
+    name: visaHeading,
     description:
       visa.description ||
       tDestination("visaDetailPage.defaultDescription", {
-        visaName: visa.name,
+        visaName: visaHeading,
         destinationName: destinationData.localizedName,
       }),
     url: visaUrl,
@@ -285,7 +294,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
         name: destinationData.localizedName,
         url: `${baseUrl}/${locale}/d/${destination}`,
       },
-      { name: visa.name, url: visaUrl },
+      { name: visaHeading, url: visaUrl },
     ])
   );
 
@@ -305,7 +314,7 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
           <div className="mx-auto max-w-4xl">
             <div className="mb-4">
               <span className="inline-flex items-center rounded-full bg-blue-100 px-4 py-2 text-sm font-medium text-blue-800">
-                {visa.type}
+                {visaTypeName}
               </span>
             </div>
             <h1 className="mb-4 flex items-center gap-3 text-4xl font-bold text-gray-900">
@@ -313,14 +322,14 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                 {getCountryFlagEmoji(destination)}
               </span>
               {tDestination("visaDetailPage.title", {
-                visaName: visa.name,
+                visaName: visaHeading,
                 destinationName: destinationData.localizedName,
               })}
             </h1>
             <p className="text-lg text-gray-600">
               {visa.description ||
                 tDestination("visaDetailPage.defaultDescription", {
-                  visaName: visa.name,
+                  visaName: visaHeading,
                   destinationName: destinationData.localizedName,
                 })}
             </p>

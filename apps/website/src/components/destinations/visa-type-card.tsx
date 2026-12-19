@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { visaTypeLabel } from "@/lib/i18n/visa-type-labels";
 import type { VisaTypeWithI18n } from "@/lib/services/visa-service";
 import {
   formatVisaDaysLabel,
@@ -30,6 +31,8 @@ interface VisaTypeCardProps {
   locale: string;
   className?: string;
   tCommon: (key: string) => string;
+  /** `destination-page` translator, for the visa-type label. */
+  tDestinationPage: (key: string, options?: Record<string, unknown>) => string;
 }
 
 export function VisaTypeCard({
@@ -37,11 +40,14 @@ export function VisaTypeCard({
   locale,
   className,
   tCommon,
+  tDestinationPage,
 }: VisaTypeCardProps) {
   const visaUrl = `/${locale}/d/${visaType.destinationCode}/v/${toVisaSlug(visaType.type)}`;
   const descriptionId = `visa-desc-${visaType.id}`;
   const config = getVisaCategoryConfig(visaType.type);
   const flagEmoji = getCountryFlagEmoji(visaType.destinationCode);
+  const typeName = visaTypeLabel(tDestinationPage, visaType.type);
+  const typeHeading = tDestinationPage("visaCard.visaType", { type: typeName });
   const verified = visaVerifiedFromRecord(visaType);
   const fastProcessing = verified && isFastProcessing(visaType.processingTime);
   const hasDocuments = visaType.documents && visaType.documents.length > 0;
@@ -86,7 +92,7 @@ export function VisaTypeCard({
                   {visaType.destinationName}
                 </span>
                 <h3 className="group-hover:text-primary-600 text-lg font-bold text-gray-900 transition-colors">
-                  {visaType.name}
+                  {typeHeading}
                 </h3>
               </div>
             </div>
@@ -97,7 +103,7 @@ export function VisaTypeCard({
                 config.badgeTextClass
               )}
             >
-              {visaType.type}
+              {typeName}
             </span>
           </div>
         </div>
