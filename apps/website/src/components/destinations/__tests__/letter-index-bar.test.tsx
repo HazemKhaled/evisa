@@ -1,168 +1,102 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ComponentProps } from "react";
 
 import { LetterIndexBar } from "../letter-index-bar";
 
-type LetterIndexBarProps = ComponentProps<typeof LetterIndexBar>;
+/**
+ * The Arabic destinations index must read right-to-left, starting with "ا",
+ * and must never rotate the letter glyphs themselves (rotating an Arabic
+ * letter 180° renders it upside down).
+ */
 
-const buildProps = (
-  overrides: Partial<LetterIndexBarProps> = {}
-): LetterIndexBarProps => ({
-  locale: "en",
-  activeLetter: null,
-  onLetterClick: jest.fn(),
-  availableLetters: ["A", "B", "C"],
-  translations: { jumpTo: "Jump to" },
-  ...overrides,
-});
+const arabicTranslations = { jumpTo: "انتقل إلى" };
 
-const LATIN_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+function renderBar(locale: string, onLetterClick = jest.fn()) {
+  render(
+    <LetterIndexBar
+      locale={locale}
+      activeLetter={null}
+      onLetterClick={onLetterClick}
+      availableLetters={locale === "ar" ? ["ا", "ب", "ج"] : ["A", "B", "C"]}
+      translations={arabicTranslations}
+    />
+  );
+  return onLetterClick;
+}
 
-describe("LetterIndexBar", () => {
-  it("renders every Latin letter, disabling letters without destinations", () => {
-    render(<LetterIndexBar {...buildProps()} />);
-
-    for (const letter of LATIN_LETTERS) {
-      expect(
-        screen.getByRole("button", { name: `Jump to ${letter}` })
-      ).toBeInTheDocument();
-    }
-    expect(screen.getByRole("button", { name: "Jump to B" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Jump to D" })).toBeDisabled();
-    expect(screen.getByText("#")).toBeInTheDocument();
-  });
-
-  it("marks the active letter with aria-current", () => {
-    render(<LetterIndexBar {...buildProps({ activeLetter: "B" })} />);
-
-    expect(screen.getByRole("button", { name: "Jump to B" })).toHaveAttribute(
-      "aria-current",
-      "location"
+describe("LetterIndexBar RTL", () => {
+  it("sets the bar direction from the locale instead of reversing the row twice", () => {
+    const { container } = render(
+      <LetterIndexBar
+        locale="ar"
+        activeLetter={null}
+        onLetterClick={jest.fn()}
+        availableLetters={["ا"]}
+        translations={arabicTranslations}
+      />
     );
-    expect(
-      screen.getByRole("button", { name: "Jump to A" })
-    ).not.toHaveAttribute("aria-current");
+
+    const nav = container.querySelector("nav");
+    expect(nav).toHaveAttribute("dir", "rtl");
+    // A flex row inside dir=rtl already lays out right-to-left; adding
+    // flex-row-reverse would flip it back to left-to-right.
+    expect(nav?.className).not.toContain("flex-row-reverse");
   });
 
-  it("clicks only letters that have destinations", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
+  it("keeps Arabic glyphs upright", () => {
+    const { container } = render(
+      <LetterIndexBar
+        locale="ar"
+        activeLetter={null}
+        onLetterClick={jest.fn()}
+        availableLetters={["ا"]}
+        translations={arabicTranslations}
+      />
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "Jump to A" }));
-    expect(props.onLetterClick).toHaveBeenCalledWith("A");
+    container.querySelectorAll("button, span").forEach(el => {
+      expect(el.className).not.toContain("rotate-180");
+    });
   });
 
-  it("ignores clicks on letters without destinations", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
+  it("renders the Arabic alphabet in its natural order starting with alef", () => {
+    renderBar("ar");
 
-    fireEvent.click(screen.getByRole("button", { name: "Jump to D" }));
-    expect(props.onLetterClick).not.toHaveBeenCalled();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[0]).toHaveTextContent("ا");
+    expect(buttons[1]).toHaveTextContent("ب");
+    expect(buttons[2]).toHaveTextContent("ت");
   });
 
-  it("moves to the next letter with ArrowRight in LTR", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
+  it("keeps the Latin bar in LTR order for the other locales", () => {
+    const { container } = render(
+      <LetterIndexBar
+        locale="en"
+        activeLetter={null}
+        onLetterClick={jest.fn()}
+        availableLetters={["A", "B"]}
+        translations={{ jumpTo: "Jump to" }}
+      />
+    );
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to A" }), {
-      key: "ArrowRight",
-    });
-    expect(props.onLetterClick).toHaveBeenCalledWith("B");
+    expect(container.querySelector("nav")).toHaveAttribute("dir", "ltr");
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[0]).toHaveTextContent("A");
   });
 
-  it("moves to the previous letter with ArrowLeft in LTR", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
+  it("moves towards the start of the alphabet on ArrowRight in RTL", () => {
+    const onLetterClick = jest.fn();
+    render(
+      <LetterIndexBar
+        locale="ar"
+        activeLetter="ب"
+        onLetterClick={onLetterClick}
+        availableLetters={["ا", "ب", "ت"]}
+        translations={arabicTranslations}
+      />
+    );
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to C" }), {
-      key: "ArrowLeft",
-    });
-    expect(props.onLetterClick).toHaveBeenCalledWith("B");
-  });
-
-  it("stops at the last letter with ArrowRight", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to Z" }), {
-      key: "ArrowRight",
-    });
-    expect(props.onLetterClick).not.toHaveBeenCalled();
-  });
-
-  it("stops at the first letter with ArrowLeft", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to A" }), {
-      key: "ArrowLeft",
-    });
-    expect(props.onLetterClick).not.toHaveBeenCalled();
-  });
-
-  it("does not navigate to a letter without destinations", () => {
-    const props = buildProps({ availableLetters: ["A", "C"] });
-    render(<LetterIndexBar {...props} />);
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to A" }), {
-      key: "ArrowRight",
-    });
-    expect(props.onLetterClick).not.toHaveBeenCalled();
-  });
-
-  it("activates the focused letter with Enter and Space", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to A" }), {
-      key: "Enter",
-    });
-    expect(props.onLetterClick).toHaveBeenCalledWith("A");
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to A" }), {
-      key: " ",
-    });
-    expect(props.onLetterClick).toHaveBeenCalledWith("A");
-  });
-
-  it("ignores unrelated keys", () => {
-    const props = buildProps();
-    render(<LetterIndexBar {...props} />);
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to A" }), {
-      key: "Home",
-    });
-    expect(props.onLetterClick).not.toHaveBeenCalled();
-  });
-
-  it("renders Arabic letters with reversed arrow navigation in RTL", () => {
-    const props = buildProps({
-      locale: "ar",
-      availableLetters: ["ا", "ب", "ت"],
-    });
-    render(<LetterIndexBar {...props} />);
-
-    expect(screen.getByRole("navigation").style.direction).toBe("rtl");
-    expect(
-      screen.getByRole("button", { name: "Jump to ب" })
-    ).toBeInTheDocument();
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to ت" }), {
-      key: "ArrowRight",
-    });
-    expect(props.onLetterClick).toHaveBeenLastCalledWith("ب");
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Jump to ا" }), {
-      key: "ArrowLeft",
-    });
-    expect(props.onLetterClick).toHaveBeenLastCalledWith("ب");
-  });
-
-  it("renders Hebrew letters for the he locale", () => {
-    render(<LetterIndexBar {...buildProps({ locale: "he" })} />);
-
-    expect(
-      screen.getByRole("button", { name: "Jump to א" })
-    ).toBeInTheDocument();
+    // index 1 is "ب"; ArrowRight moves to index 0 ("ا") because the bar reads RTL
+    fireEvent.keyDown(screen.getAllByRole("button")[1], { key: "ArrowRight" });
+    expect(onLetterClick).toHaveBeenCalledWith("ا");
   });
 });

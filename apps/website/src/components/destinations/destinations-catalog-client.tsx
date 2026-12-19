@@ -422,12 +422,12 @@ export function DestinationsCatalogClient({
                     placeholder={translations.searchPlaceholder}
                     value={searchQuery}
                     onChange={handleSearchChange}
-                    className="focus:ring-primary focus:border-primary w-full rounded-lg border bg-white/80 px-4 py-3 pr-4 pl-10 shadow-sm backdrop-blur-sm focus:ring-2"
+                    className="focus:ring-primary focus:border-primary w-full rounded-lg border bg-white/80 px-4 py-3 ps-10 shadow-sm backdrop-blur-sm focus:ring-2"
                     autoComplete="off"
                     aria-autocomplete="list"
                   />
                   <svg
-                    className="text-muted-foreground absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2"
+                    className="text-muted-foreground absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -444,7 +444,7 @@ export function DestinationsCatalogClient({
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
+                      className="text-muted-foreground hover:text-foreground absolute end-3 top-1/2 -translate-y-1/2"
                       aria-label="Clear search"
                     >
                       <svg
@@ -489,7 +489,7 @@ export function DestinationsCatalogClient({
                         aria-haspopup="listbox"
                       >
                         <Globe className="h-4 w-4" aria-hidden="true" />
-                        <span className="flex-1 truncate text-left">
+                        <span className="flex-1 truncate text-start">
                           {selectedRegion === "all"
                             ? translations.continentLabel
                             : selectedRegion}
@@ -512,7 +512,7 @@ export function DestinationsCatalogClient({
                               setShowRegionDropdown(false);
                             }}
                             className={cn(
-                              "hover:bg-muted w-full px-4 py-2 text-left",
+                              "hover:bg-muted w-full px-4 py-2 text-start",
                               selectedRegion === "all" &&
                                 "bg-primary/10 text-primary"
                             )}
@@ -529,7 +529,7 @@ export function DestinationsCatalogClient({
                                 setShowRegionDropdown(false);
                               }}
                               className={cn(
-                                "hover:bg-muted w-full px-4 py-2 text-left",
+                                "hover:bg-muted w-full px-4 py-2 text-start",
                                 selectedRegion === region &&
                                   "bg-primary/10 text-primary"
                               )}
@@ -567,7 +567,7 @@ export function DestinationsCatalogClient({
                       <ChevronRight
                         className={cn(
                           "h-4 w-4 transition-transform",
-                          groupBy === "region" && "rotate-90"
+                          groupBy === "region" && "rotate-90 rtl:-rotate-90"
                         )}
                         aria-hidden="true"
                       />
