@@ -170,14 +170,30 @@ export function DestinationsCatalogClient({
   // Scroll to letter
   const scrollToLetter = useCallback((letter: string) => {
     const element = document.getElementById(`letter-${letter}`);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActiveLetter(letter);
-      // Update URL hash without reload
-      if (typeof window !== "undefined") {
-        history.replaceState(null, "", `#letter-${letter}`);
-      }
+    if (!element) return;
+
+    // The letter bar is pinned over the catalog, so the group has to stop below
+    // it. Its height is measured by the bar itself (it changes with the locale
+    // and the viewport) and read back here, with a small breathing gap.
+    const barHeight =
+      document.querySelector<HTMLElement>("[data-letter-index-bar]")
+        ?.offsetHeight ?? 0;
+    const top =
+      element.getBoundingClientRect().top + window.scrollY - barHeight - 8;
+
+    window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+    setActiveLetter(letter);
+
+    // Update URL hash without reload
+    if (typeof window !== "undefined") {
+      history.replaceState(null, "", `#letter-${letter}`);
     }
+
+    // Keyboard users land on the group they asked for instead of staying on the
+    // button while the page moves underneath them.
+    document
+      .getElementById(`heading-${letter}`)
+      ?.focus({ preventScroll: true });
   }, []);
 
   // Handle scroll spy for active letter
@@ -648,12 +664,13 @@ export function DestinationsCatalogClient({
                   <section
                     key={letter}
                     id={`letter-${letter}`}
-                    className="space-y-6"
+                    className="scroll-mt-[calc(var(--letter-index-bar-height,3.5rem)+0.5rem)] space-y-6"
                     role="listitem"
                   >
                     <h2
-                      className="text-foreground border-b pb-2 text-2xl font-bold"
+                      className="text-foreground focus-visible:ring-primary border-b pb-2 text-2xl font-bold outline-none focus-visible:ring-2"
                       id={`heading-${letter}`}
+                      tabIndex={-1}
                     >
                       {letter}
                     </h2>

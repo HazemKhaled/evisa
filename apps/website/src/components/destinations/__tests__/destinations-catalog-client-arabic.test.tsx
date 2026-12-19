@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 
 import type { DestinationMetadata } from "@/lib/services/country-service";
@@ -152,5 +152,48 @@ describe("DestinationsCatalogClient in Arabic", () => {
     destinations.forEach(destination => {
       expect(main.getAllByText(destination.localizedName)).toHaveLength(1);
     });
+  });
+
+  it("scrolls the group clear of the pinned bar and moves focus to its heading", () => {
+    const scrollTo = jest
+      .spyOn(window, "scrollTo")
+      .mockImplementation(() => undefined);
+
+    renderCatalog();
+
+    const bar = document.querySelector(
+      "[data-letter-index-bar]"
+    ) as HTMLElement;
+    Object.defineProperty(bar, "offsetHeight", {
+      value: 57,
+      configurable: true,
+    });
+
+    const section = document.getElementById("letter-ي") as HTMLElement;
+    section.getBoundingClientRect = () =>
+      ({
+        top: 500,
+        bottom: 900,
+        height: 400,
+        left: 0,
+        right: 0,
+        width: 0,
+        x: 0,
+        y: 500,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    const button = screen
+      .getAllByRole("button")
+      .find(el => el.textContent?.trim() === "ي") as HTMLElement;
+    fireEvent.click(button);
+
+    // 500 (section top) - 57 (bar) - 8 (gap)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 435, behavior: "smooth" });
+    expect(document.activeElement).toBe(document.getElementById("heading-ي"));
+    expect(document.getElementById("heading-ي")).toHaveAttribute(
+      "tabindex",
+      "-1"
+    );
   });
 });
