@@ -12,7 +12,7 @@ PNPM monorepo with two Next.js 16 apps deployed to Cloudflare Workers via OpenNe
 | **Public API**     | `apps/website/src/app/api/**`, `.well-known/**`, `apps/website/src/lib/services/**` | `/api/search`, `/api/eligibility`, `/api/mcp` (JSON-RPC tools), `/api/markdown-negotiation` (same-origin fetch, forwards cookies), `/api/health`. Read-only.        |
 | **Admin**          | `apps/admin/src/**` (server actions in `src/actions/*`, pages, `middleware.ts`)     | `admin.gettravelvisa.com` (worker `gtv-admin`); CRUD for countries, visa types, eligibility, blog posts; invalidates public cache (`lib/public-site-cache.ts`).     |
 | **Auth**           | `packages/auth/**`, `apps/admin/src/middleware.ts`                                  | Clerk. `clerkMiddleware()` with no route protection; `requireAdminAuth()` checks only that a userId exists (no role). Read actions (`get*`) do not call it.         |
-| **Database**       | `packages/database/**`, `apps/website/migrations`                                   | Drizzle schema, seeds, migrations; Neon over HTTP.                                                                                                                  |
+| **Database**       | `packages/database/**`, `apps/website/migrations`                                   | Drizzle schema, seeds, migrations; Cloudflare D1 (SQLite).                                                                                                          |
 | **Infrastructure** | `apps/*/wrangler.jsonc`, `apps/*/open-next.config.ts`, `.github/workflows/**`       | Workers, shared D1 tag cache `gtv-opennext-cache`, R2 incremental cache, preview URLs enabled with separate preview D1/R2. CI only runs checks; deploys are manual. |
 
 ## Trust boundaries & entry points
@@ -20,7 +20,7 @@ PNPM monorepo with two Next.js 16 apps deployed to Cloudflare Workers via OpenNe
 - Internet → Website / Public API: anyone, no auth.
 - Internet → Admin: Clerk sign-in. **User: sign-up is disabled; only the owner and invited team members have accounts.** Server actions are reachable by POST to the admin worker by anyone, so each action must enforce auth itself.
 - Admin worker → shared D1 tag cache → Website cache (cross-worker invalidation).
-- Workers → Neon (credential in worker env), Sentry, GTM, Jitsu (client-side).
+- Workers → Cloudflare D1 (binding), Sentry, GTM, Jitsu (client-side).
 
 ## Assets (user: all matter equally)
 

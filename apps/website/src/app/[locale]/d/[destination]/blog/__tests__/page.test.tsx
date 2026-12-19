@@ -203,14 +203,14 @@ describe("DestinationBlog page", () => {
 
   it("propagates production DB errors instead of treating them as empty", async () => {
     mockGetBlogPostsByDestination.mockRejectedValue(
-      new Error("Neon HTTP 402 quota exceeded")
+      new Error("Database quota exceeded")
     );
 
     await expect(
       DestinationBlog({
         params: Promise.resolve({ locale: "en", destination: "US" }),
       })
-    ).rejects.toThrow("Neon HTTP 402 quota exceeded");
+    ).rejects.toThrow("Database quota exceeded");
     expect(mockNotFound).not.toHaveBeenCalled();
   });
 
