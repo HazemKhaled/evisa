@@ -79,7 +79,7 @@ export async function generateStaticParams(): Promise<
   return languages.flatMap(locale =>
     HIGH_PRIORITY_PASSPORTS.map(passportCode => ({
       locale,
-      passport: passportCode,
+      iso: passportCode,
     }))
   );
 }
@@ -87,8 +87,8 @@ export async function generateStaticParams(): Promise<
 export async function generateMetadata({
   params,
 }: PassportHubPageProps): Promise<Metadata> {
-  const { locale, passport } = await params;
-  const passportCode = normalizeAndValidateIso2(passport);
+  const { locale, iso } = await params;
+  const passportCode = normalizeAndValidateIso2(iso);
 
   const { t } = await getTranslation(locale, "destination-page");
 
@@ -146,9 +146,9 @@ export async function generateMetadata({
 export default async function PassportHubPage({
   params,
 }: PassportHubPageProps) {
-  const { locale, passport } = await params;
+  const { locale, iso } = await params;
 
-  const passportCode = normalizeAndValidateIso2(passport);
+  const passportCode = normalizeAndValidateIso2(iso);
 
   if (!passportCode) {
     notFound();

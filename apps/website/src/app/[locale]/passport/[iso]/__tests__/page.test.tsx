@@ -115,8 +115,8 @@ describe("PassportHubPage", () => {
     mockGetDestinationsListWithMetadata.mockResolvedValue([{ code: "AE" }]);
   });
 
-  const makeParams = (locale = "en", passport = "us") => ({
-    params: Promise.resolve({ locale, passport }),
+  const makeParams = (locale = "en", iso = "us") => ({
+    params: Promise.resolve({ locale, iso }),
   });
 
   describe("generateStaticParams", () => {
@@ -124,7 +124,7 @@ describe("PassportHubPage", () => {
       const params = await generateStaticParams();
 
       expect(params).toHaveLength(languages.length * 15);
-      const usPaths = params.filter(p => p.passport === "US");
+      const usPaths = params.filter(p => p.iso === "US");
       expect(usPaths.map(p => p.locale).sort()).toEqual([...languages].sort());
     });
 
@@ -144,7 +144,7 @@ describe("PassportHubPage", () => {
       for (const locale of languages) {
         const metadata = await generateMetadata(makeParams(locale, "us"));
 
-        const expectedCanonical = `https://gettravelvisa.com/${locale}/p/US`;
+        const expectedCanonical = `https://gettravelvisa.com/${locale}/passport/US`;
         expect(metadata.alternates?.canonical).toBe(expectedCanonical);
 
         const languageAlternates = metadata.alternates?.languages as Record<
@@ -153,11 +153,11 @@ describe("PassportHubPage", () => {
         >;
         for (const lang of languages) {
           expect(languageAlternates[lang]).toBe(
-            `https://gettravelvisa.com/${lang}/p/US`
+            `https://gettravelvisa.com/${lang}/passport/US`
           );
         }
         expect(languageAlternates["x-default"]).toBe(
-          "https://gettravelvisa.com/en/p/US"
+          "https://gettravelvisa.com/en/passport/US"
         );
 
         expect(metadata.title).toContain("passportHubPage.meta.title");
@@ -232,7 +232,7 @@ describe("PassportHubPage", () => {
       expect(collection.mainEntity.itemListElement).toHaveLength(4);
       // Cards link to P1-1 destination-passport pages
       expect(collection.mainEntity.itemListElement[0].url).toBe(
-        "https://gettravelvisa.com/en/d/AE/p/US"
+        "https://gettravelvisa.com/en/d/AE/passport/US"
       );
     });
 

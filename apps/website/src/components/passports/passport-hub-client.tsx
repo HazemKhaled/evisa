@@ -116,11 +116,12 @@ export function PassportHubClient({
   }, [destinations, translations.regions]);
 
   const countsByStatus = useMemo(() => {
-    const counts: Record<EligibilityStatus, number> = {
+    const counts: Record<PassportDestinationStatus, number> = {
       visa_free: 0,
       on_arrival: 0,
       eta: 0,
       required: 0,
+      unknown: 0,
       not_allowed: 0,
     };
     for (const destination of destinations) {
