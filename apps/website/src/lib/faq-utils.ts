@@ -1,4 +1,8 @@
 import { humanizeKey, translateWithFallback } from "@/lib/utils/humanize-key";
+import {
+  formatVisaTypeTitle,
+  visaTypeArticle,
+} from "@/lib/utils/visa-type-utils";
 
 export interface VisaTypeFaqSource {
   type: string;
@@ -88,7 +92,17 @@ export function generateFAQItems(
     visa: VisaTypeFaqSource,
     answerValues: Record<string, unknown>
   ) => {
-    const subject = { visaType: visaTypeLabel(visa.type), destination };
+    // `visaType` stays the bare label so the other locales' templates, which
+    // put the word "visa" before the label, keep working. English templates
+    // take the full title plus its article instead, so "evisa" reads "an
+    // Evisa" rather than "a Evisa visa".
+    const title = formatVisaTypeTitle(visa.type);
+    const subject = {
+      visaType: visaTypeLabel(visa.type),
+      visaTypeTitle: title,
+      article: visaTypeArticle(title),
+      destination,
+    };
     const question = translateTemplate(t, field, "question", subject);
     const answer = translateTemplate(t, field, "answer", {
       ...subject,

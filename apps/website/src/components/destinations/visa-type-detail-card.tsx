@@ -53,6 +53,11 @@ export async function VisaTypeDetailCard({
     humanizeKey(visaType.type)
   );
   const visaDetailUrl = `/${locale}/d/${destination.code}/v/${toVisaSlug(visaType.type)}`;
+  // The localized template appends the word for "visa"; a label that already
+  // carries it (the `evisa` token) would render "Evisa visa".
+  const typeTitle = /visa$/i.test(typeLabel)
+    ? typeLabel
+    : t("visaType", { type: typeLabel });
   const verified = visaVerifiedFromRecord(visaType);
   const feeLabel = formatVisaFeeLabel(visaType, t, {
     free: "free",
@@ -117,7 +122,7 @@ export async function VisaTypeDetailCard({
             variant="secondary"
             className={cn("bg-primary/10 text-primary", config.badgeBgClass)}
           >
-            {t("visaType", { type: typeLabel })}
+            {typeTitle}
           </Badge>
         </div>
 

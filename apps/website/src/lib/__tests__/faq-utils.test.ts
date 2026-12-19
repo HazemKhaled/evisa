@@ -145,11 +145,15 @@ describe("generateFAQItems", () => {
     );
     expect(params["faq.field.fee.question"]).toEqual({
       visaType: "turista",
+      visaTypeTitle: "Tourist visa",
+      article: "a",
       destination: "España",
       interpolation: { escapeValue: false },
     });
     expect(params["faq.field.fee.answer"]).toEqual({
       visaType: "turista",
+      visaTypeTitle: "Tourist visa",
+      article: "a",
       destination: "España",
       fee: 30,
       currency: "USD",
@@ -157,6 +161,8 @@ describe("generateFAQItems", () => {
     });
     expect(params["faq.field.processingTime.answer"]).toEqual({
       visaType: "turista",
+      visaTypeTitle: "Tourist visa",
+      article: "a",
       destination: "España",
       days: 5,
       count: 5,
@@ -164,6 +170,8 @@ describe("generateFAQItems", () => {
     });
     expect(params["faq.field.maxStay.answer"]).toEqual({
       visaType: "turista",
+      visaTypeTitle: "Tourist visa",
+      article: "a",
       destination: "España",
       days: 30,
       count: 30,
@@ -171,6 +179,8 @@ describe("generateFAQItems", () => {
     });
     expect(params["faq.field.requirements.answer"]).toEqual({
       visaType: "turista",
+      visaTypeTitle: "Tourist visa",
+      article: "a",
       destination: "España",
       requirements: "Valid passport; Return ticket",
       interpolation: { escapeValue: false },
