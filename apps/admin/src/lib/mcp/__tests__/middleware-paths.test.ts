@@ -157,6 +157,12 @@ describe("middleware MCP vs session protect wiring", () => {
     await handler({ protect }, { nextUrl: { pathname: "/api/mcp" } });
     expect(protect).not.toHaveBeenCalled();
 
+    await handler(
+      { protect },
+      { nextUrl: { pathname: "/.well-known/oauth-protected-resource" } }
+    );
+    expect(protect).not.toHaveBeenCalled();
+
     await handler({ protect }, { nextUrl: { pathname: "/approvals" } });
     expect(protect).toHaveBeenCalledTimes(1);
 

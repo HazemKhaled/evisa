@@ -91,6 +91,50 @@ describe("POST /api/mcp", () => {
     );
   });
 
+  it("audits a token with no user id against its client id", async () => {
+    callMcpTool.mockResolvedValue({ ok: true, data: {} });
+
+    await handleMcpPost(
+      post({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "list_countries", arguments: {} },
+      }),
+      { authInfo: { clientId: "clt_abc", scopes: [] } }
+    );
+
+    expect(callMcpTool).toHaveBeenCalledWith(
+      "list_countries",
+      {},
+      {
+        actor: "client:clt_abc",
+      }
+    );
+  });
+
+  it("audits an unidentifiable token as unknown", async () => {
+    callMcpTool.mockResolvedValue({ ok: true, data: {} });
+
+    await handleMcpPost(
+      post({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: { name: "list_countries", arguments: {} },
+      }),
+      { authInfo: { scopes: [] } }
+    );
+
+    expect(callMcpTool).toHaveBeenCalledWith(
+      "list_countries",
+      {},
+      {
+        actor: "unknown",
+      }
+    );
+  });
+
   it("answers a malformed body with a JSON-RPC parse error", async () => {
     const response = await authedPost(post(null, "{not json"));
 
