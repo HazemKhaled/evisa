@@ -174,7 +174,7 @@ export async function getAllBlogPostSlugsLimited(
       }
     },
     ["blog-post-slugs-limited", postsPerLanguage.toString()],
-    { tags: ["blog", "blog-slugs"], revalidate: 86400 }
+    { tags: ["blog", "blog-slugs"], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -225,7 +225,7 @@ export async function getAllBlogPosts(
       }
     },
     ["all-blog-posts", locale, limit?.toString() || "all"],
-    { tags: ["blog", `blog-${locale}`], revalidate: 86400 }
+    { tags: ["blog", `blog-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -837,7 +837,7 @@ export async function getTagDisplayName(slug: string): Promise<string | null> {
       }
     },
     ["tag-name", slug],
-    { tags: ["blog"], revalidate: 86400 }
+    { tags: ["blog"], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -869,7 +869,7 @@ export async function getAllTagsForLocale(locale: string): Promise<string[]> {
       }
     },
     ["all-tags-for-locale", locale],
-    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -913,7 +913,7 @@ export async function getIndexableTagsForLocale(
       }
     },
     ["indexable-tags-for-locale", locale],
-    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -1096,7 +1096,7 @@ export async function getFeaturedBlogPosts(
       }
     },
     ["featured-blog-posts", locale],
-    { tags: ["blog", "blog-featured", `blog-${locale}`], revalidate: 86400 }
+    { tags: ["blog", "blog-featured", `blog-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -1181,7 +1181,7 @@ export async function getLocalesWithDestinationBlogPosts(
       }
     },
     ["destination-blog-locales", destination],
-    { tags: ["blog", "blog-by-destination"], revalidate: 86400 }
+    { tags: ["blog", "blog-by-destination"], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -1217,7 +1217,7 @@ export async function getAllUniqueTagsAcrossLocales(): Promise<string[]> {
       }
     },
     ["all-unique-tags-across-locales"],
-    { tags: ["blog", "blog-tags-all-locales"], revalidate: 86400 }
+    { tags: ["blog", "blog-tags-all-locales"], revalidate: 2592000 }
   );
 
   return cachedFn();

@@ -328,7 +328,7 @@ export async function getAllCountries(
       }
     },
     ["all-countries", locale],
-    { tags: ["countries", `countries-${locale}`], revalidate: 86400 }
+    { tags: ["countries", `countries-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -597,7 +597,7 @@ export async function getDestinationsListWithMetadata(
       validatedSortBy,
       continent ?? "all",
     ],
-    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+    { tags: ["destinations", `destinations-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -651,7 +651,7 @@ export async function getCatalogDestinations(
       return destinations;
     },
     ["catalog-destinations", locale],
-    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+    { tags: ["destinations", `destinations-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -855,7 +855,7 @@ export async function getDestinationsListWithMetadataPaginated(
       search ?? "",
       continent ?? "all",
     ],
-    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+    { tags: ["destinations", `destinations-${locale}`], revalidate: 2592000 }
   );
 
   try {
@@ -940,7 +940,7 @@ export const getDestinationContinents = unstable_cache(
     }
   },
   ["continents"], // Cache key: [continents] - continent list is global
-  { tags: ["destinations", "continents"], revalidate: 86400 }
+  { tags: ["destinations", "continents"], revalidate: 2592000 }
 );
 
 /**
@@ -1115,7 +1115,7 @@ export async function getDestinationDetails(
         `destination-${destinationCode}`,
         `destinations-${locale}`,
       ],
-      revalidate: 86400,
+      revalidate: 2592000,
     }
   );
 
@@ -1266,7 +1266,7 @@ export async function getDestinationsForSitemap(): Promise<string[]> {
       }
     },
     ["sitemap-destinations"],
-    { tags: ["destinations", "sitemap-destinations"], revalidate: 86400 }
+    { tags: ["destinations", "sitemap-destinations"], revalidate: 2592000 }
   );
 
   return cachedFn();

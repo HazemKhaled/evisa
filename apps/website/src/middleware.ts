@@ -20,6 +20,36 @@ function permanentRedirect(url: URL): NextResponse {
   return response;
 }
 
+// Known crawler/bot user-agent patterns - these should be served from ISR/edge
+// cache without triggering cache regeneration (PUT/PURGE) on every request.
+const KNOWN_CRAWLER_PATTERNS = [
+  /Cloudflare-AI-Search-External/,
+  /GPTBot/,
+  /ChatGPT-User/,
+  /Googlebot-AI/,
+  /Google-Extended/,
+  /meta-externalagent/,
+  /botcrawl/,
+  /AhrefsBot/,
+  /SemrushBot/,
+  /MJ12bot/,
+  /BLEXBot/,
+  /Exabot/,
+  /SearchExplorer/,
+  /YandexBot/,
+  /BaiduSpider/,
+];
+
+/**
+ * Check if the request comes from a known crawler/bot.
+ * These requests should be served from cache to avoid triggering
+ * ISR regeneration (PUT) on every hit.
+ */
+function isCrawler(request: NextRequest): boolean {
+  const userAgent = request.headers.get("user-agent") || "";
+  return KNOWN_CRAWLER_PATTERNS.some(pattern => pattern.test(userAgent));
+}
+
 /**
  * Normalizes ISO 3166-1 alpha-2 country codes in URL paths to uppercase.
  * Matches route segments that hold country codes (destination, passport, etc.)
@@ -163,6 +193,41 @@ export function middleware(request: NextRequest) {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8" },
     });
+  }
+
+  // Known crawlers/bots: serve from cache with long TTL, return cheap 404 for unknown locales
+  // This prevents the crawler surge from triggering ~200 ISR PUTs per hour.
+  if (isCrawler(request)) {
+    // Return 404 cheaply for unknown locales like /dydd/
+    const localeMatch = pathname.match(/^\/([a-z]{2})(?:amente|\/|$)/);
+    if (localeMatch && localeMatch[1]) {
+      const locale = localeMatch[1];
+      if (!languages.includes(locale)) {
+        // Return 404 with long cache TTL for unknown locales from crawlers
+        const response = new NextResponse("Not Found", {
+          status: 404,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+        response.headers.set("Cache-Control", "public, max-age=2592000");
+        return response;
+      }
+    }
+    // For known locales, let the request proceed to be served from ISR cache
+    return NextResponse.next();
+  }
+
+  // Unknown locale paths (e.g., /dydd/) should return 404 without DB/cache operations
+  if (/^\/\w{2}(?:amente|\/|$)/.test(pathname)) {
+    const localeMatch = pathname.match(/^\/([a-z]{2})(?:amente|\/|$)/);
+    if (localeMatch && localeMatch[1]) {
+      const locale = localeMatch[1];
+      if (locale && !languages.includes(locale)) {
+        return new NextResponse("Not Found", {
+          status: 404,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+      }
+    }
   }
 
   // Root-level file-like paths (e.g. /foo.txt) must never become [locale]

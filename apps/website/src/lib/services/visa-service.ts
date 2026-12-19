@@ -321,7 +321,7 @@ export async function checkVisaEligibility(
         `visa-eligibility-${normalizedPassport}-${normalizedDestination}`,
         `visas-${locale}`,
       ],
-      revalidate: 86400,
+      revalidate: 2592000,
     }
   );
 
@@ -573,7 +573,7 @@ export async function getVisaRequirements(
         `visa-requirements-${destinationCode}`,
         `visas-${locale}`,
       ],
-      revalidate: 86400,
+      revalidate: 2592000,
     }
   );
 
@@ -670,7 +670,7 @@ export async function getRandomVisaTypes(
       }
     },
     ["random-visa-types", locale, limit.toString()],
-    { tags: ["visas", `visas-${locale}`], revalidate: 86400 }
+    { tags: ["visas", `visas-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -768,7 +768,7 @@ export async function getVisaTypesByDestination(
     ["visa-types-destination", destinationCode, locale],
     {
       tags: ["visas", `visa-types-${destinationCode}`, `visas-${locale}`],
-      revalidate: 86400,
+      revalidate: 2592000,
     }
   );
 
@@ -863,7 +863,7 @@ export async function getAllVisaTypes(
       }
     },
     ["all-visa-types", locale],
-    { tags: ["visas", `visas-${locale}`], revalidate: 86400 }
+    { tags: ["visas", `visas-${locale}`], revalidate: 2592000 }
   );
 
   return cachedFn();
@@ -963,7 +963,7 @@ export async function getVisaTypeById(
     ["visa-type-by-id", visaTypeId.toString(), locale],
     {
       tags: ["visas", `visa-type-${visaTypeId}`, `visas-${locale}`],
-      revalidate: 86400,
+      revalidate: 2592000,
     }
   );
 
@@ -1129,7 +1129,7 @@ export async function getAffiliatePartnersForVisaType(
       }
     },
     ["affiliate-partners-visa-type", visaTypeId.toString()],
-    { tags: ["affiliate-partners"], revalidate: 86400 }
+    { tags: ["affiliate-partners"], revalidate: 2592000 }
   );
 
   return cachedFn();
