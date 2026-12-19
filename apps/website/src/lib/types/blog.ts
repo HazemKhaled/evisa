@@ -5,6 +5,15 @@
  * to prevent circular dependencies between core and service modules.
  */
 
+/**
+ * A tag as stored: `slug` is the URL key, `name` is the label a reader sees.
+ * `name` is null when the row carries no usable name.
+ */
+export interface BlogTagRef {
+  slug: string;
+  name: string | null;
+}
+
 export interface BlogPostData {
   // Core identifiers
   id?: number; // Database ID (optional for compatibility)
@@ -25,6 +34,11 @@ export interface BlogPostData {
   destinations: string[]; // Array of country codes
   passports?: string[]; // Array of passport country codes
   tags: string[];
+  /**
+   * Display label per tag slug, resolved from `blog_tags.name`. Absent for a
+   * tag whose row carries no name; renderers fall back to a readable slug.
+   */
+  tagLabels?: Record<string, string>;
   related_visas?: string[];
 
   // Status

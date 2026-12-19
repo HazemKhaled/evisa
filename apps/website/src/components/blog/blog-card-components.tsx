@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { resolveTagLinkHref } from "@/lib/seo-metadata";
 import type { BlogPostData } from "@/lib/services/blog-service";
+import { humanizeTagSlug } from "@/lib/utils/tag-slug";
 
 /**
  * Shared styling constants for blog card components
@@ -95,6 +96,8 @@ interface TagBadgesProps {
   showTags: boolean;
   /** Tag slugs indexable in this locale; non-indexable tags render as non-link badges. */
   indexableTags?: string[];
+  /** Stored tag name per slug; the slug is a URL key and is never the label. */
+  tagLabels?: Record<string, string>;
   ariaLabelFunction?: (tag: string) => string;
 }
 
@@ -103,6 +106,7 @@ export function TagBadges({
   locale,
   showTags,
   indexableTags,
+  tagLabels,
   ariaLabelFunction,
 }: TagBadgesProps) {
   if (!showTags || !tags || tags.length === 0) {
@@ -112,10 +116,11 @@ export function TagBadges({
   return (
     <>
       {tags.slice(0, 3).map(tag => {
+        const label = tagLabels?.[tag] ?? humanizeTagSlug(tag);
         const href = resolveTagLinkHref(tag, locale, indexableTags);
         const badge = (
           <Badge variant="outline" className="hover:bg-gray-100">
-            #{tag}
+            #{label}
           </Badge>
         );
 
@@ -129,8 +134,8 @@ export function TagBadges({
             href={href}
             aria-label={
               ariaLabelFunction
-                ? ariaLabelFunction(tag)
-                : `View blog posts tagged with ${tag}`
+                ? ariaLabelFunction(label)
+                : `View blog posts tagged with ${label}`
             }
           >
             {badge}
@@ -283,6 +288,7 @@ export function BlogCardBadges({
       />
       <TagBadges
         tags={post.tags}
+        tagLabels={post.tagLabels}
         locale={locale}
         showTags={showTags}
         indexableTags={indexableTags}
