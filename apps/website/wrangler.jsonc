@@ -51,6 +51,10 @@
       "binding": "DB",
       "database_name": "gtv-db",
       "database_id": "212c10dd-e3db-4fca-85c5-97b9cdc8f1ec",
+      // The Preview database this binding points at for `--preview` operations
+      // (`wrangler d1 migrations apply DB --remote --preview`). Same database as
+      // the `DB` binding in the `previews` block below.
+      "preview_database_id": "82cbd402-8c92-4b26-a824-b8b472deaef4",
       "migrations_dir": "../../packages/database/drizzle",
     },
   ],
