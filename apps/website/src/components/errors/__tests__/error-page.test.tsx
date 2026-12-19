@@ -120,7 +120,7 @@ describe("ErrorPage", () => {
     expect(screen.queryByText(/^errors\./)).not.toBeInTheDocument();
   });
 
-  it("falls back to English copy for keys missing from the Arabic catalogue", () => {
+  it("renders the translated error copy for the Arabic catalogue", () => {
     mockLocale = "ar";
 
     render(
@@ -131,9 +131,12 @@ describe("ErrorPage", () => {
       />
     );
 
+    // The Arabic catalogue carries the errors.* keys, so nothing falls back to
+    // English and no raw key reaches the screen.
     expect(
-      screen.getByRole("heading", { level: 1, name: "Page Not Found" })
+      screen.getByRole("heading", { level: 1, name: "الصفحة غير موجودة" })
     ).toBeInTheDocument();
+    expect(screen.queryByText("Page Not Found")).not.toBeInTheDocument();
     expect(screen.queryByText(/^errors\./)).not.toBeInTheDocument();
   });
 });

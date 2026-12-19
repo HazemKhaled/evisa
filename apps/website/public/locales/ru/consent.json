@@ -1,8 +1,8 @@
 {
   "banner": {
-    "message": "We use cookies to show personalized content and ads. You can choose which cookies to allow.",
-    "accept": "Accept",
-    "reject": "Reject",
-    "policyLink": "Cookie Policy"
+    "message": "Мы используем файлы cookie для показа персонализированного контента и рекламы. Вы можете выбрать, какие файлы cookie разрешить.",
+    "accept": "Принять",
+    "reject": "Отклонить",
+    "policyLink": "Политика в отношении файлов cookie"
   }
 }
