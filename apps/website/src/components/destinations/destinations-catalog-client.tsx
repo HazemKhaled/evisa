@@ -736,7 +736,7 @@ export function DestinationsCatalogClient({
                       localizedName={destination.localizedName}
                       visaType={
                         destination.hasVisaFreeOptions
-                          ? "visa-free"
+                          ? "check-requirements"
                           : destination.totalVisaTypes > 0
                             ? "evisa"
                             : "visa"
@@ -787,7 +787,7 @@ export function DestinationsCatalogClient({
                           localizedName={destination.localizedName}
                           visaType={
                             destination.hasVisaFreeOptions
-                              ? "visa-free"
+                              ? "check-requirements"
                               : destination.totalVisaTypes > 0
                                 ? "evisa"
                                 : "visa"

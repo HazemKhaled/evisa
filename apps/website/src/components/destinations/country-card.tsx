@@ -18,6 +18,13 @@ const VISA_TYPE_LABELS: Record<string, { label: string; color: string }> = {
   evisa: { label: "eVisa", color: "bg-blue-100 text-blue-800" },
   eta: { label: "ETA", color: "bg-green-100 text-green-800" },
   "visa-free": { label: "Visa-free", color: "bg-emerald-100 text-emerald-800" },
+  // A passport-independent surface cannot claim visa-free for a destination:
+  // the answer depends on the traveller's passport, so it states what is true
+  // and sends the reader to the eligibility checker.
+  "check-requirements": {
+    label: "Check requirements",
+    color: "bg-emerald-100 text-emerald-800",
+  },
   "on-arrival": { label: "On Arrival", color: "bg-amber-100 text-amber-800" },
   visa: { label: "Visa", color: "bg-gray-100 text-gray-800" },
 };
