@@ -3,7 +3,9 @@
  */
 import { BlogCatalogServer } from "../blog-catalog-server";
 
-const mockBreadcrumbJsonLd = jest.fn<void, [{ name: string; url: string }[]]>();
+const mockBreadcrumbJsonLd = jest.fn(
+  (items: { name: string; url: string }[]) => items
+);
 
 jest.mock("@/app/i18n", () => ({
   getTranslation: jest.fn(async () => ({
