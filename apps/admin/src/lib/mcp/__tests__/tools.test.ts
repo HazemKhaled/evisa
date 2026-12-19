@@ -366,6 +366,153 @@ describe("MCP direct-write tools", () => {
       );
     });
 
+    it("create_visa_type rejects a non-string source URL", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          sourceUrl: 42,
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/sourceUrl/i);
+    });
+
+    it("create_visa_type rejects a non-http source URL", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          sourceUrl: "ftp://example.com/visa",
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/http/i);
+    });
+
+    it("create_visa_type rejects an invalid verification date", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          lastVerifiedAt: "not-a-date",
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/lastVerifiedAt/i);
+    });
+
+    it("create_visa_type rejects a non-string verification date", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          lastVerifiedAt: 20261201,
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/lastVerifiedAt/i);
+    });
+
+    it("create_visa_type stores empty provenance as null", async () => {
+      chain.returning = () => Promise.resolve([{ id: 15 }]);
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          sourceUrl: "   ",
+          lastVerifiedAt: "",
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(true);
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.objectContaining({ sourceUrl: null, lastVerifiedAt: null })
+      );
+    });
+
+    it("update_visa_type rejects an invalid source URL", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, sourceUrl: "nope" },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/sourceUrl/i);
+    });
+
+    it("update_visa_type rejects an invalid verification date", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, lastVerifiedAt: "nope" },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/lastVerifiedAt/i);
+    });
+
+    it("update_visa_type clears duration and provenance with explicit nulls", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, duration: null, sourceUrl: null, lastVerifiedAt: null },
+        ctx
+      );
+      expect(result.ok).toBe(true);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          duration: null,
+          sourceUrl: null,
+          lastVerifiedAt: null,
+        })
+      );
+    });
+
     it("update_visa_type patches fee", async () => {
       resetChain([
         {
