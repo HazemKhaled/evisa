@@ -174,6 +174,20 @@ export function middleware(request: NextRequest) {
     });
   }
 
+  // A first segment that starts with a dot is never a locale and never a page.
+  // The file-like guard above needs at least one character before the dot, so
+  // paths like /.env used to fall through to the [locale] route and render the
+  // site shell with `<html lang=".env">` and HTTP 200 - a soft 404 for any junk
+  // path a scanner invents. /.well-known is handled by the pass-through above,
+  // so ACME challenge paths still reach their handler.
+  const firstSegment = pathname.split("/")[1] ?? "";
+  if (firstSegment.startsWith(".")) {
+    return new NextResponse("Not Found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
   // Nested paths with a file extension (favicon under a folder, etc.)
   if (pathname.includes(".")) {
     return NextResponse.next();
