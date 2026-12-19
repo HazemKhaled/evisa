@@ -171,7 +171,8 @@
       "description": "Если у вас есть вопросы об этой Политике конфиденциальности, свяжитесь с нами:",
       "email": "Электронная почта",
       "address": "Адрес",
-      "addressValue": ""
+      "addressValue": "",
+      "emailAddress": "privacy@gettravelvisa.com"
     }
   },
   "terms": {
@@ -258,7 +259,8 @@
       "description": "По вопросам об этих Условиях обслуживания, пожалуйста, свяжитесь с нами:",
       "email": "Электронная почта",
       "address": "Адрес",
-      "addressValue": ""
+      "addressValue": "",
+      "emailAddress": "legal@gettravelvisa.com"
     }
   },
   "jsonld": {

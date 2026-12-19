@@ -27,7 +27,9 @@
     "visaTypes": "أنواع التأشيرة",
     "processingTime": "المعالجة",
     "viewDetails": "عرض التفاصيل",
-    "imageAlt": "{{name}} landscape"
+    "imageAlt": "{{name}} landscape",
+    "days": "days",
+    "notAvailable": "N/A"
   },
   "empty": {
     "title": "لم يتم العثور على وجهات",

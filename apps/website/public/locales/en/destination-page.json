@@ -21,7 +21,8 @@
     "visaFreeAvailable": "Visa-free travel available",
     "visaOnArrivalAvailable": "Visa on arrival",
     "viewTravelGuides": "View Travel Guides",
-    "imageAlt": "{{name}} landscape"
+    "imageAlt": "{{name}} landscape",
+    "passportBadge": "Your passport eligibility"
   },
   "visaOptions": {
     "title": "Visa Options",
@@ -193,5 +194,9 @@
       "costVisaFreeAnswer": "Entry to {{destination}} is visa-free for {{passport}} citizens for short-term visits.",
       "costRangeAnswer": "Visa fees for {{destination}} range from {{feeSummary}} depending on the visa type and processing speed."
     }
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "destinations": "Destinations"
   }
 }
