@@ -75,7 +75,7 @@
   "errors": {
     "generic": {
       "title": "Etwas ist schiefgelaufen",
-      "description": "Entschuldigung, es gab einen Fehler beim Laden dieser Seite. Dies könnte ein vorübergehendes Problem sein.",
+      "description": "Wir entschuldigen uns, aber beim Laden dieser Seite ist ein Fehler aufgetreten. Dies könnte ein vorübergehendes Problem sein.",
       "tryAgain": "Erneut versuchen",
       "goHome": "Zur Startseite",
       "browseDestinations": "Reiseziele durchsuchen",
@@ -85,52 +85,52 @@
       "messageLabel": "Nachricht:"
     },
     "notFound": {
-      "title": "Page Not Found",
-      "description": "The page you're looking for doesn't exist or has been moved.",
+      "title": "Seite nicht gefunden",
+      "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
       "tryAgain": "Try Again",
       "goHome": "Go Home",
       "browseDestinations": "Browse Destinations",
-      "helpText": "If you believe this is a mistake, please contact our support team.",
+      "helpText": "Wenn Sie glauben, dass es sich um einen Irrtum handelt, wenden Sie sich bitte an unser Support-Team.",
       "errorDetails": "Error Details",
       "digest": "Digest"
     },
     "serverError": {
-      "title": "Server Error",
-      "description": "We're experiencing server issues. Please try again in a moment.",
+      "title": "Serverfehler",
+      "description": "Es kommt gerade zu Problemen mit unseren Servern. Bitte versuchen Sie es in einem Moment erneut.",
       "tryAgain": "Try Again",
       "goHome": "Go Home",
       "browseDestinations": "Browse Destinations",
-      "helpText": "If the problem persists, please contact our support team.",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
       "errorDetails": "Error Details",
       "digest": "Digest"
     },
     "networkError": {
-      "title": "Connection Error",
-      "description": "We're having trouble connecting to our servers. Please check your internet connection.",
+      "title": "Verbindungsfehler",
+      "description": "Wir haben Probleme, eine Verbindung zu unseren Servern herzustellen. Bitte überprüfen Sie Ihre Internetverbindung.",
       "tryAgain": "Try Again",
       "goHome": "Go Home",
       "browseDestinations": "Browse Destinations",
-      "helpText": "If the problem persists, please contact our support team.",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
       "errorDetails": "Error Details",
       "digest": "Digest"
     },
     "clientError": {
-      "title": "Request Error",
-      "description": "There was an issue with your request. Please check your input and try again.",
+      "title": "Anfragefehler",
+      "description": "Bei Ihrer Anfrage ist ein Fehler aufgetreten. Bitte überprüfen Sie Ihre Eingaben und versuchen Sie es erneut.",
       "tryAgain": "Try Again",
       "goHome": "Go Home",
       "browseDestinations": "Browse Destinations",
-      "helpText": "If the problem persists, please contact our support team.",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
       "errorDetails": "Error Details",
       "digest": "Digest"
     },
     "validationError": {
-      "title": "Validation Error",
-      "description": "Some of the information you provided is invalid. Please correct it and try again.",
+      "title": "Validierungsfehler",
+      "description": "Einige der angegebenen Angaben sind ungültig. Bitte korrigieren Sie diese und versuchen Sie es erneut.",
       "tryAgain": "Try Again",
       "goHome": "Go Home",
       "browseDestinations": "Browse Destinations",
-      "helpText": "If the problem persists, please contact our support team.",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
       "errorDetails": "Error Details",
       "digest": "Digest"
     }
