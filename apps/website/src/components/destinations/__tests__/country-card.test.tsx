@@ -44,6 +44,21 @@ describe("CountryCard", () => {
     expect(screen.getByText("On Arrival")).toBeInTheDocument();
   });
 
+  it("shows a check-requirements badge instead of claiming visa-free", () => {
+    render(
+      <CountryCard
+        code="az"
+        localizedName="Azerbaijan"
+        visaType="check-requirements"
+        href="/en/d/AZ"
+        heroImage={null}
+      />
+    );
+
+    expect(screen.getByText("Check requirements")).toBeInTheDocument();
+    expect(screen.queryByText("Visa-free")).not.toBeInTheDocument();
+  });
+
   it("falls back to the raw type for unknown visa types", () => {
     render(
       <CountryCard
