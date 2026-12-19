@@ -133,39 +133,47 @@ export function LetterIndexBar({
       aria-label="Destinations by letter"
       dir={rtl ? "rtl" : "ltr"}
       className={cn(
-        "bg-background/80 sticky top-16 z-40 flex items-center gap-1 overflow-x-auto border-b px-4 py-3 backdrop-blur-sm",
+        "bg-background/80 sticky top-16 z-40 overflow-x-auto border-b backdrop-blur-sm",
         "scrollbar-hide"
       )}
       role="navigation"
     >
-      {letters.map((letter, index) => {
-        const hasCountries = availableLetters.includes(letter);
-        const isActive = activeLetter === letter;
-        return (
-          <button
-            key={letter}
-            type="button"
-            disabled={!hasCountries}
-            onClick={() => handleLetterClick(letter)}
-            onKeyDown={e => handleKeyDown(e, letter, index)}
-            aria-label={`${translations.jumpTo} ${letter}`}
-            aria-current={isActive ? "location" : undefined}
-            className={cn(
-              "flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium transition-all duration-150",
-              "focus:ring-primary focus:ring-2 focus:ring-offset-2 focus:outline-none",
-              hasCountries
-                ? "text-foreground hover:bg-primary/10 hover:text-primary"
-                : "text-muted-foreground/50 cursor-not-allowed",
-              isActive && "bg-primary text-primary-foreground shadow-sm"
-            )}
-          >
-            {letter}
-          </button>
-        );
-      })}
-      <span className="text-muted-foreground/50 flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium">
-        #
-      </span>
+      {/*
+        The bar centres in every locale without left/right offsets: the inner box is
+        max-content wide and its auto inline margins centre it whenever it fits, in LTR
+        and RTL alike. When the alphabet is wider than the viewport the margins collapse
+        to zero and the row scrolls as one piece from the reading edge.
+      */}
+      <div className="mx-auto flex w-max items-center gap-1 px-4 py-3">
+        {letters.map((letter, index) => {
+          const hasCountries = availableLetters.includes(letter);
+          const isActive = activeLetter === letter;
+          return (
+            <button
+              key={letter}
+              type="button"
+              disabled={!hasCountries}
+              onClick={() => handleLetterClick(letter)}
+              onKeyDown={e => handleKeyDown(e, letter, index)}
+              aria-label={`${translations.jumpTo} ${letter}`}
+              aria-current={isActive ? "location" : undefined}
+              className={cn(
+                "flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium transition-all duration-150",
+                "focus:ring-primary focus:ring-2 focus:ring-offset-2 focus:outline-none",
+                hasCountries
+                  ? "text-foreground hover:bg-primary/10 hover:text-primary"
+                  : "text-muted-foreground/50 cursor-not-allowed",
+                isActive && "bg-primary text-primary-foreground shadow-sm"
+              )}
+            >
+              {letter}
+            </button>
+          );
+        })}
+        <span className="text-muted-foreground/50 flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium">
+          #
+        </span>
+      </div>
     </nav>
   );
 }

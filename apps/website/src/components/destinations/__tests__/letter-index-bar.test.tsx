@@ -100,3 +100,33 @@ describe("LetterIndexBar RTL", () => {
     expect(onLetterClick).toHaveBeenCalledWith("ا");
   });
 });
+
+describe("LetterIndexBar centring", () => {
+  it.each(["en", "ar"])(
+    "centres the letter row in %s with direction-agnostic auto margins",
+    locale => {
+      const { container } = render(
+        <LetterIndexBar
+          locale={locale}
+          activeLetter={null}
+          onLetterClick={jest.fn()}
+          availableLetters={locale === "ar" ? ["ا"] : ["A"]}
+          translations={arabicTranslations}
+        />
+      );
+
+      const nav = container.querySelector("nav");
+      const row = nav?.firstElementChild as HTMLElement;
+
+      // Auto inline margins centre a max-content row in LTR and RTL alike;
+      // left/right offsets would flip with the direction.
+      expect(row.className).toContain("mx-auto");
+      expect(row.className).toContain("w-max");
+      expect(row.className).toContain("flex");
+      // The scroll container itself must not pad or lay out the letters, or the
+      // row cannot be centred as a whole.
+      expect(nav?.className).toContain("overflow-x-auto");
+      expect(nav?.className).not.toContain("px-4");
+    }
+  );
+});
