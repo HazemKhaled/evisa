@@ -20,10 +20,10 @@
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261216.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@repo/typescript-config": "workspace:*",
     "drizzle-kit": "0.31.11",
-    "tsx": "^4.23.15",
-    "wrangler": "4.169.0"
+    "tsx": "^4.23.16",
+    "wrangler": "4.176.0"
   }
 }
