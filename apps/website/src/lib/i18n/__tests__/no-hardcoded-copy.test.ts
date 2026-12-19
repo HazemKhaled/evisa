@@ -11,8 +11,13 @@ import path from "path";
  * and single identifiers are ignored.
  */
 
+// Resolve from this file, not from the working directory: the root `test:ci`
+// runs every project from the repo root, while a single app run starts in
+// apps/website.
+const appRoot = path.resolve(__dirname, "../../../..");
+
 const roots = ["src/components", "src/app"].map(dir =>
-  path.resolve(process.cwd(), dir)
+  path.resolve(appRoot, dir)
 );
 
 /**
@@ -73,7 +78,7 @@ describe("no hardcoded user-visible copy", () => {
 
     for (const file of files) {
       const source = fs.readFileSync(file, "utf8");
-      const relative = path.relative(process.cwd(), file);
+      const relative = path.relative(appRoot, file);
 
       for (const match of source.matchAll(ATTRIBUTE)) {
         const [, attribute, value] = match;
@@ -90,7 +95,7 @@ describe("no hardcoded user-visible copy", () => {
 
     for (const file of files) {
       const source = fs.readFileSync(file, "utf8");
-      const relative = path.relative(process.cwd(), file);
+      const relative = path.relative(appRoot, file);
 
       for (const match of source.matchAll(JSX_TEXT)) {
         const value = match[1].replace(/\s+/g, " ").trim();

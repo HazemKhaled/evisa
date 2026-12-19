@@ -14,7 +14,11 @@ import { languages } from "@/app/i18n/settings";
  * Russian has few/many, English only needs one/other.
  */
 
-const localesDir = path.resolve(process.cwd(), "public/locales");
+// Resolve from this file, not from the working directory: the root `test:ci`
+// runs every project from the repo root, while a single app run starts in
+// apps/website, and a cwd-relative path silently points at the wrong tree.
+const appRoot = path.resolve(__dirname, "../../../..");
+const localesDir = path.resolve(appRoot, "public/locales");
 
 type Catalogue = Record<string, unknown>;
 
