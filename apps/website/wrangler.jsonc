@@ -117,7 +117,7 @@
     "NEXT_PUBLIC_SENTRY_DSN": "https://3b385ea99f6e37f235ec970a5e46cfad@o929566.ingest.us.sentry.io/4509917829005312",
     "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "production",
     "NEXT_PUBLIC_GTM_ID": "GTM-5MVFP6KB",
-    "NEXT_PUBLIC_ADSENSE_CLIENT": "ca-pub-0775499495751821"
+    "NEXT_PUBLIC_ADSENSE_CLIENT": "ca-pub-0775499495751821",
   },
   "images": {
     "binding": "IMAGES",
@@ -132,6 +132,10 @@
    * binding below carries no namespace id.
    */
   "previews": {
+    // Repeated so a Preview keeps production's runtime behaviour even if the
+    // top-level value moves.
+    "compatibility_date": "2026-03-15",
+    "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
     "vars": {
       "NEXT_PUBLIC_SENTRY_DSN": "https://3b385ea99f6e37f235ec970a5e46cfad@o929566.ingest.us.sentry.io/4509917829005312",
       "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",
@@ -171,5 +175,13 @@
     "version_metadata": {
       "binding": "CF_VERSION_METADATA",
     },
+    // OpenNext reads the Worker's own binding for cache revalidation; without
+    // it a Preview silently loses the invalidation path production has.
+    "services": [
+      {
+        "binding": "WORKER_SELF_REFERENCE",
+        "service": "gtv",
+      },
+    ],
   },
 }

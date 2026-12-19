@@ -11,7 +11,9 @@
  *  - If SENTRY_AUTH_TOKEN is NOT set: log a clear message and skip. Build
  *    passes either way.
  *
- * This script is intended to be called AFTER deploy to avoid preview pollution.
+ * This script runs BEFORE deploy, so every deploy that ships has its source
+ * maps already uploaded; a failure here stops the deploy instead of leaving a
+ * shipped build that cannot symbolicate.
  * It uses sentry-cli to upload source maps that were generated alongside
  * the worker bundle.
  */
