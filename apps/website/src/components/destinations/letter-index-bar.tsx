@@ -3,6 +3,8 @@
 import { cn } from "@repo/utils";
 import { useRef } from "react";
 
+import { getIndexLetterSet, OTHER_LETTER } from "@/lib/utils/index-letter";
+
 interface LetterIndexBarProps {
   locale: string;
   activeLetter: string | null;
@@ -15,70 +17,8 @@ interface LetterIndexBarProps {
   };
 }
 
-const LATIN_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-
-// Arabic letters in correct order
-const ARABIC_LETTERS = [
-  "ا",
-  "ب",
-  "ت",
-  "ث",
-  "ج",
-  "ح",
-  "خ",
-  "د",
-  "ذ",
-  "ر",
-  "ز",
-  "س",
-  "ش",
-  "ص",
-  "ض",
-  "ط",
-  "ظ",
-  "ع",
-  "غ",
-  "ف",
-  "ق",
-  "ك",
-  "ل",
-  "م",
-  "ن",
-  "ه",
-  "و",
-  "ي",
-];
-
-// Hebrew letters (if needed in future)
-const HEBREW_LETTERS = [
-  "א",
-  "ב",
-  "ג",
-  "ד",
-  "ה",
-  "ו",
-  "ז",
-  "ח",
-  "ט",
-  "י",
-  "כ",
-  "ל",
-  "מ",
-  "נ",
-  "ס",
-  "ע",
-  "פ",
-  "צ",
-  "ק",
-  "ר",
-  "ש",
-  "ת",
-];
-
 function getLetterSet(locale: string): string[] {
-  if (locale === "ar") return ARABIC_LETTERS;
-  if (locale === "he") return HEBREW_LETTERS;
-  return LATIN_LETTERS;
+  return getIndexLetterSet(locale);
 }
 
 function isRTL(locale: string): boolean {
@@ -172,9 +112,24 @@ export function LetterIndexBar({
             </button>
           );
         })}
-        <span className="text-muted-foreground/50 flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium">
-          #
-        </span>
+        <button
+          type="button"
+          disabled={!availableLetters.includes(OTHER_LETTER)}
+          onClick={() => onLetterClick(OTHER_LETTER)}
+          aria-label={`${translations.jumpTo} ${OTHER_LETTER}`}
+          aria-current={activeLetter === OTHER_LETTER ? "location" : undefined}
+          className={cn(
+            "flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium transition-all duration-150",
+            "focus:ring-primary focus:ring-2 focus:ring-offset-2 focus:outline-none",
+            availableLetters.includes(OTHER_LETTER)
+              ? "text-foreground hover:bg-primary/10 hover:text-primary"
+              : "text-muted-foreground/50 cursor-not-allowed",
+            activeLetter === OTHER_LETTER &&
+              "bg-primary text-primary-foreground shadow-sm"
+          )}
+        >
+          {OTHER_LETTER}
+        </button>
       </div>
     </nav>
   );
