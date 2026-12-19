@@ -67,6 +67,47 @@ function asString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+function parseSourceUrl(
+  value: unknown
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return { ok: false, error: "sourceUrl must be a string" };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, error: "sourceUrl must be a valid URL" };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { ok: false, error: "sourceUrl must be an http or https URL" };
+  }
+  return { ok: true, value: trimmed };
+}
+
+/**
+ * Verification date as the caller supplies it - the date the page was read,
+ * never the time the tool ran.
+ */
+function parseVerifiedAt(
+  value: unknown
+): { ok: true; value: Date | null } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return { ok: false, error: "lastVerifiedAt must be an ISO date string" };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return { ok: false, error: "lastVerifiedAt must be a valid date" };
+  }
+  return { ok: true, value: parsed };
+}
+
 function asNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (
@@ -514,17 +555,24 @@ async function createVisaType(
   const processingTime = asNumber(args.processingTime);
   const fee = asNumber(args.fee);
   const i18n = parseVisaI18n(args.i18n);
-  if (
-    !destinationCode ||
-    !type ||
-    duration === undefined ||
-    processingTime === undefined ||
-    fee === undefined
-  ) {
+  const sourceUrl = parseSourceUrl(args.sourceUrl);
+  if (!sourceUrl.ok) {
     return audit(ctx, "create_visa_type", "visa_type", null, {
       ok: false,
-      error:
-        "destinationCode, type, duration, processingTime, and fee are required",
+      error: sourceUrl.error,
+    });
+  }
+  const lastVerifiedAt = parseVerifiedAt(args.lastVerifiedAt);
+  if (!lastVerifiedAt.ok) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: lastVerifiedAt.error,
+    });
+  }
+  if (!destinationCode || !type || fee === undefined) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: "destinationCode, type, and fee are required",
     });
   }
   if (!i18n.ok) {
@@ -538,9 +586,9 @@ async function createVisaType(
   const row: NewVisaType = {
     destinationCode,
     type,
-    duration,
+    duration: duration ?? null,
     maxStay: asNumber(args.maxStay) ?? null,
-    processingTime,
+    processingTime: processingTime ?? null,
     fee,
     currency: asString(args.currency) ?? "USD",
     requiresInterview: asBoolean(args.requiresInterview) ?? false,
@@ -552,6 +600,8 @@ async function createVisaType(
       ? (args.documents as string[])
       : null,
     isActive: asBoolean(args.isActive) ?? true,
+    sourceUrl: sourceUrl.value,
+    lastVerifiedAt: lastVerifiedAt.value,
   };
   const [created] = await db
     .insert(visaTypes)
@@ -633,11 +683,37 @@ async function updateVisaType(
     }
     patch.type = type;
   }
-  if (args.duration !== undefined) patch.duration = asNumber(args.duration);
+  if (args.duration !== undefined) {
+    patch.duration =
+      args.duration === null ? null : (asNumber(args.duration) ?? null);
+  }
   if (args.maxStay !== undefined)
     patch.maxStay = asNumber(args.maxStay) ?? null;
   if (args.processingTime !== undefined) {
-    patch.processingTime = asNumber(args.processingTime);
+    patch.processingTime =
+      args.processingTime === null
+        ? null
+        : (asNumber(args.processingTime) ?? null);
+  }
+  if (args.sourceUrl !== undefined) {
+    const sourceUrl = parseSourceUrl(args.sourceUrl);
+    if (!sourceUrl.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: sourceUrl.error,
+      });
+    }
+    patch.sourceUrl = sourceUrl.value;
+  }
+  if (args.lastVerifiedAt !== undefined) {
+    const lastVerifiedAt = parseVerifiedAt(args.lastVerifiedAt);
+    if (!lastVerifiedAt.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: lastVerifiedAt.error,
+      });
+    }
+    patch.lastVerifiedAt = lastVerifiedAt.value;
   }
   if (args.fee !== undefined) patch.fee = asNumber(args.fee);
   if (args.currency !== undefined) {

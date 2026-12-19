@@ -222,7 +222,7 @@ describe("MCP direct-write tools", () => {
       expect(result.data).toMatchObject({ visaType: { id: 7 } });
     });
 
-    it("create_visa_type requires fee and duration", async () => {
+    it("create_visa_type requires fee", async () => {
       const result = await callMcpTool(
         "create_visa_type",
         {
@@ -233,7 +233,101 @@ describe("MCP direct-write tools", () => {
         ctx
       );
       expect(result.ok).toBe(false);
-      expect(result.error).toMatch(/duration|fee|processingTime/i);
+      expect(result.error).toMatch(/fee/i);
+    });
+
+    it("create_visa_type accepts a missing duration and processing time", async () => {
+      chain.returning = () => Promise.resolve([{ id: 13 }]);
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(true);
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          duration: null,
+          processingTime: null,
+          sourceUrl: null,
+          lastVerifiedAt: null,
+        })
+      );
+    });
+
+    it("create_visa_type stores the source and the supplied verification date", async () => {
+      chain.returning = () => Promise.resolve([{ id: 14 }]);
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          processingTime: 5,
+          sourceUrl: "https://www.mofa.go.jp/visa",
+          lastVerifiedAt: "2026-12-01",
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(true);
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          processingTime: 5,
+          sourceUrl: "https://www.mofa.go.jp/visa",
+          lastVerifiedAt: new Date("2026-12-01"),
+        })
+      );
+    });
+
+    it("create_visa_type rejects an invalid source URL", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "JP",
+          type: "tourist",
+          fee: 100,
+          sourceUrl: "not-a-url",
+          i18n: [{ locale: "en", name: "Tourist" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/sourceUrl/i);
+    });
+
+    it("update_visa_type can clear a value and set provenance", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        {
+          id: 12,
+          processingTime: null,
+          sourceUrl: "https://www.mofa.go.jp/visa",
+          lastVerifiedAt: "2026-12-01",
+        },
+        ctx
+      );
+      expect(result.ok).toBe(true);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          processingTime: null,
+          sourceUrl: "https://www.mofa.go.jp/visa",
+          lastVerifiedAt: new Date("2026-12-01"),
+        })
+      );
     });
 
     it("create_visa_type succeeds", async () => {
