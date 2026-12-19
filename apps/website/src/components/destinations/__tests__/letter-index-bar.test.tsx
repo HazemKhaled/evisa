@@ -199,3 +199,40 @@ describe("LetterIndexBar sticky behaviour", () => {
     ).toBe("57px");
   });
 });
+
+/**
+ * The index is a list of letters, not prose. A browser or extension
+ * translation used to rewrite it: the Arabic conjunction "و" is a word on its
+ * own, so it came back as "And" and other letters came back transliterated,
+ * leaving a bar whose chips no longer named the letter their group is filed
+ * under.
+ */
+describe("LetterIndexBar is not translatable", () => {
+  it("marks the bar and its chips as letters the browser must not translate", () => {
+    const { container } = render(
+      <LetterIndexBar
+        locale="ar"
+        activeLetter={null}
+        onLetterClick={jest.fn()}
+        availableLetters={["ا", "و"]}
+        translations={arabicTranslations}
+      />
+    );
+
+    const nav = container.querySelector("nav") as HTMLElement;
+    expect(nav).toHaveAttribute("translate", "no");
+    expect(nav).toHaveAttribute("lang", "ar");
+    expect(nav.className).toContain("notranslate");
+
+    // Every chip renders exactly one character from the Arabic index, so a
+    // translated word such as "And" cannot stand where a letter belongs.
+    const chips = Array.from(nav.querySelectorAll("button")).map(button =>
+      (button.textContent ?? "").trim()
+    );
+    expect(chips).toContain("و");
+    chips.forEach(chip => {
+      expect(chip).toHaveLength(1);
+      expect(chip).not.toMatch(/[A-Za-z\s]/);
+    });
+  });
+});

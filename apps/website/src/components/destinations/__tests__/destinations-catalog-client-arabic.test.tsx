@@ -154,6 +154,15 @@ describe("DestinationsCatalogClient in Arabic", () => {
     });
   });
 
+  it("marks the group heading as a letter the browser must not translate", () => {
+    renderCatalog();
+
+    const heading = document.getElementById("heading-ي") as HTMLElement;
+    expect(heading).toHaveAttribute("translate", "no");
+    expect(heading).toHaveAttribute("lang", "ar");
+    expect(heading.className).toContain("notranslate");
+  });
+
   it("scrolls the group clear of the pinned bar and moves focus to its heading", () => {
     const scrollTo = jest
       .spyOn(window, "scrollTo")
