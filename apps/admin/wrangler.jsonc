@@ -105,6 +105,10 @@
    * between the two Preview workers.
    */
   "previews": {
+    // Repeated so a Preview keeps production's runtime behaviour even if the
+    // top-level value moves.
+    "compatibility_date": "2026-03-15",
+    "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
     // Explicit opt-in so middleware may soft-skip Clerk when Preview Base
     // secrets are not set. Never set this on production.
     "vars": {
@@ -135,5 +139,11 @@
     "version_metadata": {
       "binding": "CF_VERSION_METADATA",
     },
+    "services": [
+      {
+        "binding": "WORKER_SELF_REFERENCE",
+        "service": "gtv-admin",
+      },
+    ],
   },
 }
