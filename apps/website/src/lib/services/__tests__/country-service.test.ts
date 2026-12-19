@@ -1,6 +1,7 @@
 import * as dbConnection from "@repo/database";
 
 import {
+  CATALOG_SAFETY_VALVE,
   type DestinationWithVisaTypes,
   getCatalogDestinations,
   getCountriesByCodes,
@@ -8,7 +9,6 @@ import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
   getDestinationWithVisaTypes,
-  MAX_CATALOG_DESTINATIONS,
   validateCountryCode,
 } from "../country-service";
 
@@ -190,20 +190,35 @@ describe("Country Service", () => {
       return mainQuery;
     };
 
-    it("returns every destination instead of stopping at the shared cap of 100", async () => {
-      const mainQuery = mockCatalogDb(buildRows(195));
+    it("returns every destination with no row cap at all", async () => {
+      const mainQuery = mockCatalogDb(buildRows(1200));
 
       const result = await getCatalogDestinations("en");
 
-      expect(MAX_CATALOG_DESTINATIONS).toBeGreaterThan(195);
-      expect(mainQuery.limit).toHaveBeenCalledWith(MAX_CATALOG_DESTINATIONS);
-      expect(result).toHaveLength(195);
-      // The catalog is sorted by name, so assert on membership rather than on
-      // the order the mock returned the rows in.
+      // No limit is applied, so a table larger than any constant still comes
+      // back whole.
+      expect(mainQuery.limit).not.toHaveBeenCalled();
+      expect(result).toHaveLength(1200);
       const names = new Set(result.map(item => item.localizedName));
-      expect(names.size).toBe(195);
+      expect(names.size).toBe(1200);
       expect(names.has("Destination 0")).toBe(true);
-      expect(names.has("Destination 194")).toBe(true);
+      expect(names.has("Destination 1199")).toBe(true);
+    });
+
+    it("logs loudly instead of truncating above the safety valve", async () => {
+      const consoleSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const rows = buildRows(CATALOG_SAFETY_VALVE + 5);
+      mockCatalogDb(rows);
+
+      const result = await getCatalogDestinations("en");
+
+      expect(result).toHaveLength(CATALOG_SAFETY_VALVE + 5);
+      expect(consoleSpy).toHaveBeenCalled();
+      const logged = String(consoleSpy.mock.calls[0]?.[0] ?? "");
+      expect(logged).toContain("catalog_safety_valve");
+      consoleSpy.mockRestore();
     });
 
     it("leaves the shared default cap of 100 in place for other callers", async () => {
