@@ -282,6 +282,38 @@ git commit -m "db: add visa_eligibility.notes column"
 pnpm db:migrate                    # Apply to the local D1
 pnpm db:migrate:remote             # Apply to the production D1 (binding DB -> gtv-db)
 
+# Migrations are a deliberate step, never a side effect of a deploy
+
+Migrations run only through wrangler, by hand, with a command that names the
+database:
+
+```bash
+# production (gtv-db)
+pnpm --filter @repo/database db:migrate:remote
+
+# preview (gtv-app-preview)
+pnpm --filter @repo/database db:migrate:preview
+
+# what is pending, without applying anything
+pnpm --filter @repo/database db:migrations:check:prod
+pnpm --filter @repo/database db:migrations:check:preview
+```
+
+Both Worker deploys run the pending-migrations gate before the build:
+`node packages/database/scripts/check-pending-migrations.mjs --target production`.
+The gate lists what is unapplied and fails the build. It never applies anything,
+so a deploy either proceeds because the database is already migrated, or stops
+and names the migration you forgot.
+
+Preview builds additionally run `apply-preview-migrations.mjs`, which targets an
+explicit preview config (`packages/database/wrangler.migrations.preview.jsonc`)
+with the preview database at the top level. There is no `--preview` flag and no
+fallback: if the resolved database id equals production's, the build fails.
+
+This exists because a schema change reached code without reaching the database,
+and nothing in either deploy path looked. The signal was missing, not the
+tooling.
+
 # Check migration status
 wrangler d1 migrations list DB --remote --config apps/website/wrangler.jsonc
 
