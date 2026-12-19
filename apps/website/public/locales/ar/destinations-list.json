@@ -49,12 +49,12 @@
   },
   "loading": "جاري تحميل الوجهات...",
   "visaBadges": {
-    "evisa": "تأشيرة إلكترونية",
-    "eta": "تصريح سفر إلكتروني",
-    "visaFree": "بدون تأشيرة",
-    "checkRequirements": "تحقق من المتطلبات",
-    "onArrival": "عند الوصول",
-    "visa": "تأشيرة"
+    "evisa": "eVisa",
+    "eta": "ETA",
+    "visaFree": "Visa-free",
+    "checkRequirements": "Check requirements",
+    "onArrival": "On Arrival",
+    "visa": "Visa"
   },
   "activeFilters": "عوامل التصفية النشطة:",
   "other": "أخرى"
