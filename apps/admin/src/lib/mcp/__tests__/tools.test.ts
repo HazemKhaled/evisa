@@ -11,6 +11,13 @@ const updateSet = jest.fn();
 
 const chain: Record<string, unknown> = {};
 
+/** Queued select results, consumed in order, for flows with more than one query. */
+const selectQueue: unknown[][] = [];
+
+function queueSelectResults(...results: unknown[][]): void {
+  selectQueue.push(...results);
+}
+
 function resetChain(selectResult: unknown = []): void {
   for (const key of Object.keys(chain)) {
     chain[key] = undefined;
@@ -33,7 +40,10 @@ function resetChain(selectResult: unknown = []): void {
 
   (chain as { then: unknown }).then = (
     onfulfilled?: ((v: unknown) => unknown) | null
-  ) => Promise.resolve(selectResult).then(onfulfilled);
+  ) => {
+    const next = selectQueue.length > 0 ? selectQueue.shift() : selectResult;
+    return Promise.resolve(next).then(onfulfilled);
+  };
 }
 
 jest.mock("@repo/database", () => {
@@ -105,6 +115,7 @@ describe("MCP direct-write tools", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    selectQueue.length = 0;
     resetChain();
   });
 
@@ -796,6 +807,192 @@ describe("MCP direct-write tools", () => {
       );
       expect(result.ok).toBe(true);
       expect(updateSet).toHaveBeenCalled();
+    });
+  });
+
+  describe("localized content writes", () => {
+    const visaRow = {
+      id: 7,
+      type: "tourist",
+      currency: "USD",
+      requirements: ["Valid passport"],
+      documents: ["passport_copy"],
+      deletedAt: null,
+    };
+
+    it("keeps the English base row untouched when Arabic requirements are written", async () => {
+      resetChain([visaRow, { id: 21, locale: "ar", requirements: null }]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        {
+          id: 7,
+          requirements: [{ locale: "ar", text: "جواز سفر ساري" }],
+        },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      const patches = updateSet.mock.calls.map(call => call[0]);
+      // The base-table patch must never carry a localized requirements value.
+      expect(patches[0]).not.toHaveProperty("requirements");
+      // The localized write lands on the i18n row instead.
+      expect(patches).toContainEqual(
+        expect.objectContaining({ requirements: ["جواز سفر ساري"] })
+      );
+    });
+
+    it("writes the Arabic requirements onto the locale row and reports the locale", async () => {
+      resetChain([visaRow]);
+      queueSelectResults(
+        [visaRow], // visa type lookup
+        [{ id: 21, locale: "ar", requirements: ["جواز سفر ساري"] }] // locale row
+      );
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 7, requirements: [{ locale: "ar", text: "جواز سفر ساري" }] },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      expect(result.data).toEqual({ id: 7, localized: ["requirements:ar"] });
+      const patches = updateSet.mock.calls.map(call => call[0]);
+      expect(patches[0]).not.toHaveProperty("requirements");
+      expect(patches).toContainEqual(
+        expect.objectContaining({ requirements: ["جواز سفر ساري"] })
+      );
+    });
+
+    it("carries existing localized sentences through an i18n replace", async () => {
+      resetChain([visaRow]);
+      queueSelectResults(
+        [visaRow], // visa type lookup
+        [], // the base-row update
+        [{ id: 21, locale: "ar", requirements: ["قديم"], documents: null }]
+      );
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 7, i18n: [{ locale: "ar", name: "تأشيرة سياحية" }] },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({ locale: "ar", requirements: ["قديم"] }),
+        ])
+      );
+    });
+
+    it("inserts a tag name row when the locale has none yet", async () => {
+      resetChain([{ id: 4, name: "News", slug: "news" }]);
+      queueSelectResults(
+        [{ id: 4, name: "News", slug: "news" }], // tag lookup
+        [], // the tag update
+        [] // no i18n row for ar
+      );
+      const result = await callMcpTool(
+        "update_tag",
+        { id: 4, names: { ar: "أخبار" } },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      expect(insertValues).toHaveBeenCalledWith(
+        expect.objectContaining({ tagId: 4, locale: "ar", name: "أخبار" })
+      );
+    });
+
+    it("refuses a localized sentence write when that locale has no row yet", async () => {
+      resetChain([visaRow]);
+      queueSelectResults(
+        [visaRow], // visa type lookup
+        [], // the base-row update
+        [] // no ar row
+      );
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 7, requirements: [{ locale: "ar", text: "جواز سفر ساري" }] },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/no ar row/i);
+      // Nothing was written to the base row for this attempt.
+      expect(updateSet.mock.calls.map(c => c[0])).not.toContainEqual(
+        expect.objectContaining({ requirements: ["جواز سفر ساري"] })
+      );
+    });
+
+    it("updates an existing tag name row instead of inserting a second one", async () => {
+      resetChain([{ id: 4, name: "News", slug: "news" }]);
+      queueSelectResults(
+        [{ id: 4, name: "News", slug: "news" }],
+        [],
+        [{ id: 9, tagId: 4, locale: "ar", name: "قديم" }]
+      );
+      const result = await callMcpTool(
+        "update_tag",
+        { id: 4, names: { ar: "أخبار" } },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      expect(insertValues).not.toHaveBeenCalled();
+      expect(updateSet.mock.calls.map(c => c[0])).toContainEqual(
+        expect.objectContaining({ name: "أخبار" })
+      );
+    });
+
+    it("rejects a mixed string and object array", async () => {
+      resetChain([visaRow]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        {
+          id: 7,
+          requirements: ["Valid passport", { locale: "ar", text: "جواز" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/cannot mix/i);
+    });
+
+    it("rejects a locale outside the eight shipped ones", async () => {
+      resetChain([visaRow]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 7, requirements: [{ locale: "zz", text: "x" }] },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/Invalid locale/i);
+    });
+
+    it("writes tag display names per locale without touching the English name", async () => {
+      resetChain([{ id: 4, name: "News", slug: "news" }]);
+      const result = await callMcpTool(
+        "update_tag",
+        { id: 4, names: { ar: "أخبار" } },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      const patches = updateSet.mock.calls.map(call => call[0]);
+      expect(patches[0]).not.toHaveProperty("name");
+      expect(patches).toContainEqual(
+        expect.objectContaining({ name: "أخبار" })
+      );
+    });
+
+    it("rejects an unknown locale on tag names", async () => {
+      resetChain([{ id: 4, name: "News", slug: "news" }]);
+      const result = await callMcpTool(
+        "update_tag",
+        { id: 4, names: { zz: "x" } },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/Invalid locale/i);
     });
   });
 

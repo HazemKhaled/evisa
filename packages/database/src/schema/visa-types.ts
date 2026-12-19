@@ -64,6 +64,11 @@ export const visaTypesI18n = sqliteTable(
     locale: text("locale").notNull(), // e.g., "en", "ar", "es"
     name: text("name").notNull(),
     description: text("description"),
+    // Localized requirement and document sentences. Null means "use the base
+    // row", so the English columns on `visa_types` stay the source of truth and
+    // a localized write never overwrites them.
+    requirements: text("requirements", { mode: "json" }).$type<string[]>(),
+    documents: text("documents", { mode: "json" }).$type<string[]>(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),

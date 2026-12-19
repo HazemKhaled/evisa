@@ -4,6 +4,7 @@ import {
   blogPostsI18n,
   blogPostTags,
   blogTags,
+  blogTagsI18n,
   countries,
   countriesI18n,
   eq,
@@ -145,6 +146,75 @@ function parseCountryI18n(value: unknown):
     });
   }
   return { ok: true, items };
+}
+
+type LocalizedTextWrite =
+  | { ok: true; mode: "english"; values: string[] }
+  | {
+      ok: true;
+      mode: "localized";
+      values: { locale: string; texts: string[] }[];
+    }
+  | { ok: false; error: string };
+
+/**
+ * `requirements` and `documents` accept either the historical flat string[]
+ * (English, written to the base row) or `{ locale, text }` objects, which write
+ * one locale's sentences to `visa_types_i18n` and never touch the base row.
+ * Mixing the two shapes is rejected rather than guessed at.
+ */
+function parseLocalizedTextArray(
+  value: unknown,
+  field: string
+): LocalizedTextWrite {
+  if (!Array.isArray(value)) {
+    return { ok: false, error: `${field} must be an array` };
+  }
+  const kinds = new Set<string>();
+  for (const raw of value) {
+    if (typeof raw === "string") kinds.add("string");
+    else if (raw && typeof raw === "object") kinds.add("object");
+    else
+      return {
+        ok: false,
+        error: `${field} entries must be strings or { locale, text } objects`,
+      };
+  }
+  if (kinds.size > 1) {
+    return {
+      ok: false,
+      error: `${field} cannot mix plain strings and { locale, text } objects`,
+    };
+  }
+  if (kinds.has("string")) {
+    const values = value.map(v => asString(v) ?? "");
+    if (values.some(v => !v)) {
+      return { ok: false, error: `${field} entries must be non-empty strings` };
+    }
+    return { ok: true, mode: "english", values };
+  }
+  const byLocale = new Map<string, string[]>();
+  for (const raw of value) {
+    const item = raw as Record<string, unknown>;
+    const locale = asString(item.locale);
+    const text = asString(item.text);
+    if (!locale || !text) {
+      return {
+        ok: false,
+        error: `each ${field} entry requires locale and text`,
+      };
+    }
+    const valid = validateLocale(locale);
+    if (!valid.ok) return { ok: false, error: valid.error };
+    const list = byLocale.get(locale) ?? [];
+    list.push(text);
+    byLocale.set(locale, list);
+  }
+  return {
+    ok: true,
+    mode: "localized",
+    values: [...byLocale].map(([locale, texts]) => ({ locale, texts })),
+  };
 }
 
 function parseVisaI18n(value: unknown):
@@ -649,15 +719,24 @@ async function updateVisaType(
   if (args.isMultiEntry !== undefined) {
     patch.isMultiEntry = asBoolean(args.isMultiEntry);
   }
-  if (args.requirements !== undefined) {
-    patch.requirements = Array.isArray(args.requirements)
-      ? (args.requirements as string[])
-      : null;
-  }
-  if (args.documents !== undefined) {
-    patch.documents = Array.isArray(args.documents)
-      ? (args.documents as string[])
-      : null;
+  const localizedWrites: {
+    field: "requirements" | "documents";
+    entries: { locale: string; texts: string[] }[];
+  }[] = [];
+  for (const field of ["requirements", "documents"] as const) {
+    if (args[field] === undefined) continue;
+    const parsed = parseLocalizedTextArray(args[field], field);
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error,
+      });
+    }
+    if (parsed.mode === "english") {
+      patch[field] = parsed.values;
+    } else {
+      localizedWrites.push({ field, entries: parsed.values });
+    }
   }
   if (args.isActive !== undefined) patch.isActive = asBoolean(args.isActive);
 
@@ -671,6 +750,18 @@ async function updateVisaType(
         error: i18n.error,
       });
     }
+    // Replacing i18n must not silently drop localized requirement sentences
+    // that this call does not carry.
+    const existingRows = await db
+      .select()
+      .from(visaTypesI18n)
+      .where(eq(visaTypesI18n.visaTypeId, id));
+    const carried = new Map(
+      existingRows.map(row => [
+        row.locale,
+        { requirements: row.requirements, documents: row.documents },
+      ])
+    );
     await db.delete(visaTypesI18n).where(eq(visaTypesI18n.visaTypeId, id));
     await db.insert(visaTypesI18n).values(
       i18n.items.map(item => ({
@@ -678,14 +769,46 @@ async function updateVisaType(
         locale: item.locale,
         name: item.name,
         description: item.description ?? null,
+        requirements: carried.get(item.locale)?.requirements ?? null,
+        documents: carried.get(item.locale)?.documents ?? null,
       }))
     );
+  }
+
+  for (const write of localizedWrites) {
+    for (const entry of write.entries) {
+      const [row] = await db
+        .select()
+        .from(visaTypesI18n)
+        .where(
+          and(
+            eq(visaTypesI18n.visaTypeId, id),
+            eq(visaTypesI18n.locale, entry.locale)
+          )
+        )
+        .limit(1);
+      if (!row) {
+        return audit(ctx, "update_visa_type", "visa_type", id, {
+          ok: false,
+          error: `no ${entry.locale} row for this visa type; set its localized name first so the sentences are not attached to an invented one`,
+        });
+      }
+      await db
+        .update(visaTypesI18n)
+        .set({ [write.field]: entry.texts, updatedAt: new Date() })
+        .where(eq(visaTypesI18n.id, row.id));
+    }
   }
 
   invalidatePublicVisaTypes();
   return audit(ctx, "update_visa_type", "visa_type", id, {
     ok: true,
-    data: { id },
+    data: {
+      id,
+      localized: localizedWrites.flatMap(write =>
+        write.entries.map(entry => `${write.field}:${entry.locale}`)
+      ),
+    },
   });
 }
 
@@ -1550,9 +1673,69 @@ async function updateTag(
     }
     patch.slug = slug;
   }
+  let localesTouched: string[] = [];
+  if (args.names !== undefined) {
+    if (
+      !args.names ||
+      typeof args.names !== "object" ||
+      Array.isArray(args.names)
+    ) {
+      return audit(ctx, "update_tag", "tag", id, {
+        ok: false,
+        error: "names must be an object of locale to display name",
+      });
+    }
+    const entries = Object.entries(args.names as Record<string, unknown>);
+    if (entries.length === 0) {
+      return audit(ctx, "update_tag", "tag", id, {
+        ok: false,
+        error: "names cannot be empty",
+      });
+    }
+    for (const [locale, raw] of entries) {
+      const valid = validateLocale(locale);
+      if (!valid.ok) {
+        return audit(ctx, "update_tag", "tag", id, {
+          ok: false,
+          error: valid.error,
+        });
+      }
+      const name = asString(raw);
+      if (!name) {
+        return audit(ctx, "update_tag", "tag", id, {
+          ok: false,
+          error: `names.${locale} cannot be empty`,
+        });
+      }
+    }
+    localesTouched = entries.map(([locale]) => locale);
+  }
+
   await db.update(blogTags).set(patch).where(eq(blogTags.id, id));
+
+  for (const locale of localesTouched) {
+    const name =
+      asString((args.names as Record<string, unknown>)[locale]) ?? "";
+    const [existingName] = await db
+      .select()
+      .from(blogTagsI18n)
+      .where(and(eq(blogTagsI18n.tagId, id), eq(blogTagsI18n.locale, locale)))
+      .limit(1);
+    if (existingName) {
+      await db
+        .update(blogTagsI18n)
+        .set({ name, updatedAt: new Date() })
+        .where(eq(blogTagsI18n.id, existingName.id));
+    } else {
+      await db.insert(blogTagsI18n).values({ tagId: id, locale, name });
+    }
+  }
+
   invalidatePublicBlog();
-  return audit(ctx, "update_tag", "tag", id, { ok: true, data: { id } });
+  return audit(ctx, "update_tag", "tag", id, {
+    ok: true,
+    data: { id, localized: localesTouched },
+  });
 }
 
 async function revalidatePaths(
