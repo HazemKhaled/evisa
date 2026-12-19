@@ -85,6 +85,71 @@ function asBoolean(value: unknown): boolean | undefined {
   return undefined;
 }
 
+/**
+ * A number that may legitimately be unknown. `null` is a value (the column is
+ * nullable and HAZ-89 forbids placeholder numbers), so it must survive parsing
+ * instead of collapsing into `undefined`, which means "not provided".
+ */
+interface ParsedNumber {
+  ok: boolean;
+  value?: number | null;
+  error?: string;
+}
+
+function parseNullableNumber(value: unknown, field: string): ParsedNumber {
+  if (value === null) return { ok: true, value: null };
+  const parsed = asNumber(value);
+  if (parsed === undefined) {
+    return { ok: false, error: `${field} must be a number or null` };
+  }
+  return { ok: true, value: parsed };
+}
+
+interface ParsedTimestamp {
+  ok: boolean;
+  value?: Date | null;
+  error?: string;
+}
+
+function parseNullableTimestamp(
+  value: unknown,
+  field: string
+): ParsedTimestamp {
+  if (value === null) return { ok: true, value: null };
+  const raw = asString(value);
+  if (raw === undefined) {
+    return { ok: false, error: `${field} must be an ISO date string or null` };
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) {
+    return { ok: false, error: `${field} is not a valid date` };
+  }
+  return { ok: true, value: parsed };
+}
+
+interface ParsedUrl {
+  ok: boolean;
+  value?: string | null;
+  error?: string;
+}
+
+function parseNullableUrl(value: unknown, field: string): ParsedUrl {
+  if (value === null) return { ok: true, value: null };
+  const raw = asString(value);
+  if (raw === undefined) {
+    return { ok: false, error: `${field} must be an http(s) URL or null` };
+  }
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { ok: false, error: `${field} must be an http(s) URL or null` };
+    }
+    return { ok: true, value: parsed.toString() };
+  } catch {
+    return { ok: false, error: `${field} must be an http(s) URL or null` };
+  }
+}
+
 function audit(
   ctx: ToolCallContext,
   tool: McpToolName,
@@ -580,21 +645,59 @@ async function createVisaType(
 ): Promise<ToolCallResult> {
   const destinationCode = asString(args.destinationCode)?.toUpperCase();
   const type = asString(args.type);
-  const duration = asNumber(args.duration);
-  const processingTime = asNumber(args.processingTime);
-  const fee = asNumber(args.fee);
   const i18n = parseVisaI18n(args.i18n);
   if (
     !destinationCode ||
     !type ||
-    duration === undefined ||
-    processingTime === undefined ||
-    fee === undefined
+    args.duration === undefined ||
+    args.processingTime === undefined ||
+    args.fee === undefined
   ) {
     return audit(ctx, "create_visa_type", "visa_type", null, {
       ok: false,
       error:
-        "destinationCode, type, duration, processingTime, and fee are required",
+        "destinationCode, type, duration, processingTime, and fee are required (pass null for an unknown value)",
+    });
+  }
+  const duration = parseNullableNumber(args.duration, "duration");
+  const processingTime = parseNullableNumber(
+    args.processingTime,
+    "processingTime"
+  );
+  const fee = parseNullableNumber(args.fee, "fee");
+  const maxStay: ParsedNumber =
+    args.maxStay === undefined
+      ? { ok: true, value: null }
+      : parseNullableNumber(args.maxStay, "maxStay");
+  const sourceUrl: ParsedUrl =
+    args.sourceUrl === undefined
+      ? { ok: true, value: null }
+      : parseNullableUrl(args.sourceUrl, "sourceUrl");
+  const lastVerifiedAt: ParsedTimestamp =
+    args.lastVerifiedAt === undefined
+      ? { ok: true, value: null }
+      : parseNullableTimestamp(args.lastVerifiedAt, "lastVerifiedAt");
+  const isFreeValid =
+    args.isFree === undefined || asBoolean(args.isFree) !== undefined;
+  const parsed: { ok: boolean; error?: string }[] = [
+    duration,
+    processingTime,
+    fee,
+    maxStay,
+    sourceUrl,
+    lastVerifiedAt,
+  ];
+  const invalid = parsed.find(entry => !entry.ok);
+  if (invalid) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: invalid.error ?? "Invalid argument",
+    });
+  }
+  if (!isFreeValid) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: "isFree must be a boolean",
     });
   }
   if (!i18n.ok) {
@@ -608,11 +711,14 @@ async function createVisaType(
   const row: NewVisaType = {
     destinationCode,
     type,
-    duration,
-    maxStay: asNumber(args.maxStay) ?? null,
-    processingTime,
-    fee,
+    duration: duration.value ?? null,
+    maxStay: maxStay.value ?? null,
+    processingTime: processingTime.value ?? null,
+    fee: fee.value ?? null,
     currency: asString(args.currency) ?? "USD",
+    isFree: asBoolean(args.isFree) ?? false,
+    sourceUrl: sourceUrl.value ?? null,
+    lastVerifiedAt: lastVerifiedAt.value ?? null,
     requiresInterview: asBoolean(args.requiresInterview) ?? false,
     isMultiEntry: asBoolean(args.isMultiEntry) ?? false,
     requirements: Array.isArray(args.requirements)
@@ -703,13 +809,79 @@ async function updateVisaType(
     }
     patch.type = type;
   }
-  if (args.duration !== undefined) patch.duration = asNumber(args.duration);
-  if (args.maxStay !== undefined)
-    patch.maxStay = asNumber(args.maxStay) ?? null;
-  if (args.processingTime !== undefined) {
-    patch.processingTime = asNumber(args.processingTime);
+  if (args.duration !== undefined) {
+    const parsed = parseNullableNumber(args.duration, "duration");
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error ?? "Invalid duration",
+      });
+    }
+    patch.duration = parsed.value;
   }
-  if (args.fee !== undefined) patch.fee = asNumber(args.fee);
+  if (args.maxStay !== undefined) {
+    const parsed = parseNullableNumber(args.maxStay, "maxStay");
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error ?? "Invalid maxStay",
+      });
+    }
+    patch.maxStay = parsed.value;
+  }
+  if (args.processingTime !== undefined) {
+    const parsed = parseNullableNumber(args.processingTime, "processingTime");
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error ?? "Invalid processingTime",
+      });
+    }
+    patch.processingTime = parsed.value;
+  }
+  if (args.fee !== undefined) {
+    const parsed = parseNullableNumber(args.fee, "fee");
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error ?? "Invalid fee",
+      });
+    }
+    patch.fee = parsed.value;
+  }
+  if (args.sourceUrl !== undefined) {
+    const parsed = parseNullableUrl(args.sourceUrl, "sourceUrl");
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error ?? "Invalid sourceUrl",
+      });
+    }
+    patch.sourceUrl = parsed.value;
+  }
+  if (args.lastVerifiedAt !== undefined) {
+    const parsed = parseNullableTimestamp(
+      args.lastVerifiedAt,
+      "lastVerifiedAt"
+    );
+    if (!parsed.ok) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: parsed.error ?? "Invalid lastVerifiedAt",
+      });
+    }
+    patch.lastVerifiedAt = parsed.value;
+  }
+  if (args.isFree !== undefined) {
+    const parsed = asBoolean(args.isFree);
+    if (parsed === undefined) {
+      return audit(ctx, "update_visa_type", "visa_type", id, {
+        ok: false,
+        error: "isFree must be a boolean",
+      });
+    }
+    patch.isFree = parsed;
+  }
   if (args.currency !== undefined) {
     patch.currency = asString(args.currency) ?? existing.currency;
   }
