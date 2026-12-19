@@ -1,6 +1,11 @@
 import * as dbConnection from "@repo/database";
 
-import { getVisaTypesByDestination } from "../visa-service";
+import {
+  getAllVisaTypes,
+  getRandomVisaTypes,
+  getVisaTypeById,
+  getVisaTypesByDestination,
+} from "../visa-service";
 
 jest.mock("@repo/database", () => jest.requireActual("@repo/database"));
 
@@ -95,5 +100,41 @@ describe("getVisaTypesByDestination localized requirement text", () => {
 
     expect(visa.requirements).toEqual(["جواز سفر ساري"]);
     expect(visa.documents).toEqual(["passport_copy"]);
+  });
+
+  it("applies the same merge on the random visa type query", async () => {
+    mockVisaRow({
+      localizedRequirements: ["جواز سفر ساري"],
+      localizedDocuments: null,
+    });
+
+    const rows = await getRandomVisaTypes("ar", 3);
+
+    expect(rows[0].requirements).toEqual(["جواز سفر ساري"]);
+    expect(rows[0].documents).toEqual(["passport_copy"]);
+  });
+
+  it("applies the same merge on the full visa type list", async () => {
+    mockVisaRow({
+      localizedRequirements: null,
+      localizedDocuments: ["passport_copy", "photos"],
+    });
+
+    const rows = await getAllVisaTypes("ar");
+
+    expect(rows[0].requirements).toEqual(["Valid passport", "Flight itinerary"]);
+    expect(rows[0].documents).toEqual(["passport_copy", "photos"]);
+  });
+
+  it("applies the same merge when a single visa type is read by id", async () => {
+    mockVisaRow({
+      localizedRequirements: ["جواز سفر ساري", "خطة رحلة"],
+      localizedDocuments: ["passport_copy", "photos"],
+    });
+
+    const visa = await getVisaTypeById(1, "ar");
+
+    expect(visa?.requirements).toEqual(["جواز سفر ساري", "خطة رحلة"]);
+    expect(visa?.documents).toEqual(["passport_copy", "photos"]);
   });
 });
