@@ -46,6 +46,7 @@ const REQUIRED_KEYS: Record<string, string[]> = {
     "passportHubPage.tabs.required",
     "passportHubPage.tabs.notAllowed",
     "passportHubPage.list.title",
+    "passportHubPage.card.viewDetails",
     "passportHubPage.regions.label",
     "passportHubPage.regions.all",
     "passportHubPage.regions.africa",

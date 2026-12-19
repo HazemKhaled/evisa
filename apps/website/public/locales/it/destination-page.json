@@ -38,7 +38,8 @@
     },
     "card": {
       "maxStayLabel": "Max stay",
-      "daysTemplate": "{{days}} days"
+      "daysTemplate": "{{days}} days",
+      "viewDetails": "View details"
     },
     "faq": {
       "title": "FAQ",
