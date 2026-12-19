@@ -194,7 +194,8 @@ export const MCP_TOOLS = [
   },
   {
     name: "update_visa_type",
-    description: "Update a visa type by id (replaces i18n when provided).",
+    description:
+      "`requirements` and `documents` accept either a flat string[] (English, written to the base row) or an array of { locale, text } objects, which write that locale's sentences to visa_types_i18n and never touch the base row. Update a visa type by id (replaces i18n when provided).",
     inputSchema: {
       type: "object",
       properties: {
@@ -430,6 +431,12 @@ export const MCP_TOOLS = [
         id: { type: "number" },
         name: { type: "string" },
         slug: { type: "string" },
+        names: {
+          type: "object",
+          description:
+            'Per-locale display names, for example { ar: "تأشيرة سياحية" }. Writes blog_tags_i18n; the top-level name stays the English name and is never overwritten by this.',
+          additionalProperties: { type: "string" },
+        },
       },
       required: ["id"],
     },

@@ -29,6 +29,13 @@
       "when": 1797700029678,
       "tag": "0007_visa_eligibility_partial_index",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797702716725,
+      "tag": "0008_localized_content_writes",
+      "breakpoints": true
     }
   ]
 }

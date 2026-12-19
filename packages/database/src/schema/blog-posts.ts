@@ -79,6 +79,29 @@ export const blogTags = sqliteTable("blog_tags", {
     .notNull(),
 });
 
+export const blogTagsI18n = sqliteTable(
+  "blog_tags_i18n",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tagId: integer("tag_id")
+      .references(() => blogTags.id)
+      .notNull(),
+    locale: text("locale").notNull(),
+    name: text("name").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(strftime('%s', 'now'))`)
+      .$onUpdate(() => sql`(strftime('%s', 'now'))`)
+      .notNull(),
+  },
+  table => [
+    unique().on(table.tagId, table.locale),
+    index("idx_blog_tags_i18n_tag_locale").on(table.tagId, table.locale),
+  ]
+);
+
 export const blogPostTags = sqliteTable(
   "blog_post_tags",
   {
