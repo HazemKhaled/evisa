@@ -81,6 +81,11 @@
       "binding": "DB",
       "database_name": "gtv-db",
       "database_id": "212c10dd-e3db-4fca-85c5-97b9cdc8f1ec",
+      // The preview database, stated on the binding rather than only inside the
+      // `previews` block. Without it a `--preview` migration command has no
+      // declared target, which is how a preview migration can be pointed at the
+      // wrong database. Same database the `previews` block below binds.
+      "preview_database_id": "82cbd402-8c92-4b26-a824-b8b472deaef4",
       "migrations_dir": "../../packages/database/drizzle",
     },
   ],

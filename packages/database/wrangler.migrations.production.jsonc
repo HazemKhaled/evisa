@@ -1,0 +1,16 @@
+{
+  // Migration-only config: `wrangler d1 migrations` commands run against this
+  // file so the target database is stated in the command, not inferred from a
+  // `--preview` flag. Nothing here is deployed; the Workers have their own
+  // configs.
+  "name": "gtv-db-migrations-production",
+  "compatibility_date": "2026-03-15",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gtv-db",
+      "database_id": "212c10dd-e3db-4fca-85c5-97b9cdc8f1ec",
+      "migrations_dir": "./drizzle",
+    },
+  ],
+}
