@@ -20,11 +20,23 @@ describe("flag-utils", () => {
       );
     });
 
-    it("returns the unknown-flag placeholder for non-ISO-2 codes", () => {
+    it("returns the unknown-flag placeholder for malformed codes", () => {
       expect(getCountryFlagUrl("")).toBe("https://flagcdn.com/w320/un.png");
       expect(getCountryFlagUrl("J")).toBe("https://flagcdn.com/w320/un.png");
       expect(getCountryFlagUrl("JPN")).toBe("https://flagcdn.com/w320/un.png");
       expect(getCountryFlagUrl("1A")).toBe("https://flagcdn.com/w320/un.png");
+    });
+
+    it("returns the unknown-flag placeholder for well-formed but unknown codes", () => {
+      // flagcdn serves no /w320/xx.png, so a two-letter non-country code would
+      // render a broken image instead of the fallback.
+      expect(getCountryFlagUrl("XX")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("ZZ")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("xx")).toBe("https://flagcdn.com/w320/un.png");
+    });
+
+    it("keeps the flag for non-ISO codes flagcdn does serve", () => {
+      expect(getCountryFlagUrl("XK")).toBe("https://flagcdn.com/w320/xk.png");
     });
   });
 
