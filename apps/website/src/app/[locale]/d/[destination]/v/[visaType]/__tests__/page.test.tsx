@@ -1,3 +1,5 @@
+import { render, screen } from "@testing-library/react";
+
 import VisaDetailPage, { generateMetadata } from "../page";
 
 const mockGetDestinationDetails = jest.fn();
@@ -27,6 +29,18 @@ jest.mock("@/app/i18n", () => ({
   getTranslation: jest.fn(async () => ({
     t: (key: string) => key,
   })),
+}));
+
+jest.mock("@/components/destinations/visa-type-affiliate-cta", () => ({
+  VisaTypeAffiliateCta: () => null,
+}));
+
+jest.mock("@/components/json-ld", () => ({
+  MultipleJsonLd: () => null,
+}));
+
+jest.mock("@/components/ui/page-breadcrumb", () => ({
+  PageBreadcrumb: () => null,
 }));
 
 describe("Visa detail page database failures", () => {
@@ -173,5 +187,67 @@ describe("Visa detail page database failures", () => {
       })
     ).rejects.toThrow("visa down");
     expect(mockNotFound).not.toHaveBeenCalled();
+  });
+
+  const baseVisa = {
+    type: "tourist",
+    name: "Tourist Visa",
+    processingTime: 3,
+    duration: 30,
+    fee: 50,
+    currency: "USD",
+    isFree: false,
+    requiresInterview: false,
+    isMultiEntry: false,
+  };
+
+  it("omits processing time and duration on the page when the visa is unverified", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+      heroImage: "https://example.com/sa.jpg",
+    });
+    mockGetVisaTypesByDestination.mockResolvedValue([baseVisa]);
+
+    const ui = await VisaDetailPage({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+    render(ui);
+
+    expect(screen.queryByText("labels.processingTime")).not.toBeInTheDocument();
+    expect(screen.queryByText("labels.duration")).not.toBeInTheDocument();
+    expect(screen.queryByText("labels.notYetVerified")).not.toBeInTheDocument();
+  });
+
+  it("shows processing time and duration on the page once the visa is verified", async () => {
+    mockGetDestinationDetails.mockResolvedValue({
+      code: "SA",
+      localizedName: "Saudi Arabia",
+      heroImage: "https://example.com/sa.jpg",
+    });
+    mockGetVisaTypesByDestination.mockResolvedValue([
+      {
+        ...baseVisa,
+        sourceUrl: "https://example.gov/visa",
+        lastVerifiedAt: "2026-12-01T00:00:00.000Z",
+        requirements: ["Valid passport"],
+      },
+    ]);
+
+    const ui = await VisaDetailPage({
+      params: Promise.resolve({
+        locale: "en",
+        destination: "SA",
+        visaType: "tourist",
+      }),
+    });
+    render(ui);
+
+    expect(screen.getByText("labels.processingTime")).toBeInTheDocument();
+    expect(screen.getByText("labels.duration")).toBeInTheDocument();
   });
 });
