@@ -104,19 +104,26 @@ export default async function DataSourcesPage({
           ]}
         />
 
-        <article className="prose prose-gray mx-auto mt-8 max-w-3xl">
-          <h1>{t("dataSources.title")}</h1>
-          <p className="lead">{t("dataSources.subtitle")}</p>
-          <p>{t("dataSources.intro")}</p>
+        <article className="mx-auto mt-8 max-w-3xl text-gray-800">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+            {t("dataSources.title")}
+          </h1>
+          <p className="mt-4 text-lg text-gray-600">
+            {t("dataSources.subtitle")}
+          </p>
+          <p className="mt-6 leading-7">{t("dataSources.intro")}</p>
 
-          <h2>{t("dataSources.sourcesHeading")}</h2>
-          <ul>
+          <h2 className="mt-10 text-2xl font-bold text-gray-900">
+            {t("dataSources.sourcesHeading")}
+          </h2>
+          <ul className="mt-4 list-disc space-y-3 pl-6 leading-7">
             {sources.map(source => (
               <li key={source.url}>
                 <a
                   href={source.url}
                   rel="noopener noreferrer nofollow"
                   target="_blank"
+                  className="font-semibold text-blue-700 underline"
                 >
                   {source.name}
                 </a>{" "}
@@ -125,17 +132,25 @@ export default async function DataSourcesPage({
             ))}
           </ul>
 
-          <h2>{t("dataSources.licenceHeading")}</h2>
-          <p>
+          <h2 className="mt-10 text-2xl font-bold text-gray-900">
+            {t("dataSources.licenceHeading")}
+          </h2>
+          <p className="mt-4 leading-7">
             {t("dataSources.licenceBody")}{" "}
-            <a href={LICENCE_URL} rel="license noopener noreferrer">
+            <a
+              href={LICENCE_URL}
+              rel="license noopener noreferrer"
+              className="font-semibold text-blue-700 underline"
+            >
               CC BY-SA 4.0
             </a>
             .
           </p>
 
-          <h2>{t("dataSources.derivedHeading")}</h2>
-          <p>{t("dataSources.derivedBody")}</p>
+          <h2 className="mt-10 text-2xl font-bold text-gray-900">
+            {t("dataSources.derivedHeading")}
+          </h2>
+          <p className="mt-4 leading-7">{t("dataSources.derivedBody")}</p>
         </article>
       </main>
     </>
