@@ -2,6 +2,7 @@ import { cn } from "@repo/utils";
 import Image from "next/image";
 
 import { getTranslation } from "@/app/i18n";
+import { localizeRegion } from "@/lib/i18n/region-labels";
 import type { DestinationWithVisaTypes } from "@/lib/services/country-service";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 
@@ -21,9 +22,12 @@ export async function DestinationHero({
   className,
   showTravelGuides = false,
 }: DestinationHeroProps) {
-  const { t } = await getTranslation(locale, "destination-page", {
-    keyPrefix: "hero",
-  });
+  const [{ t }, { t: tCommon }] = await Promise.all([
+    getTranslation(locale, "destination-page", { keyPrefix: "hero" }),
+    getTranslation(locale, "common"),
+  ]);
+  const continentLabel = localizeRegion(tCommon, destination.continent);
+  const regionLabel = localizeRegion(tCommon, destination.region);
 
   return (
     <section className={cn("relative overflow-hidden", className)}>
@@ -32,7 +36,7 @@ export async function DestinationHero({
         {destination.heroImage ? (
           <Image
             src={destination.heroImage}
-            alt={`${destination.localizedName} landscape`}
+            alt={t("imageAlt", { name: destination.localizedName })}
             fill
             className="object-cover"
             priority
@@ -153,8 +157,8 @@ export async function DestinationHero({
                   d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                 />
               </svg>
-              {destination.continent}
-              {destination.region && ` • ${destination.region}`}
+              {continentLabel}
+              {regionLabel && ` • ${regionLabel}`}
             </div>
 
             {showTravelGuides && (

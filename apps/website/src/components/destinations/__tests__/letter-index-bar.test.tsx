@@ -8,7 +8,10 @@ import { LetterIndexBar } from "../letter-index-bar";
  * letter 180° renders it upside down).
  */
 
-const arabicTranslations = { jumpTo: "انتقل إلى" };
+const arabicTranslations = {
+  jumpTo: "انتقل إلى",
+  ariaLabel: "الوجهات حسب الحرف",
+};
 
 function renderBar(locale: string, onLetterClick = jest.fn()) {
   render(
@@ -74,7 +77,10 @@ describe("LetterIndexBar RTL", () => {
         activeLetter={null}
         onLetterClick={jest.fn()}
         availableLetters={["A", "B"]}
-        translations={{ jumpTo: "Jump to" }}
+        translations={{
+          jumpTo: "Jump to",
+          ariaLabel: "Destinations by letter",
+        }}
       />
     );
 

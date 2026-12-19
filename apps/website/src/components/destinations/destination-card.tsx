@@ -3,6 +3,7 @@ import { cn } from "@repo/utils";
 import Image from "next/image";
 import Link from "next/link";
 
+import { getTranslation } from "@/app/i18n";
 import type { DestinationMetadata } from "@/lib/services/country-service";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 
@@ -12,11 +13,14 @@ interface DestinationCardProps {
   className?: string;
 }
 
-export function DestinationCard({
+export async function DestinationCard({
   destination,
   locale,
   className,
 }: DestinationCardProps) {
+  const { t } = await getTranslation(locale, "destinations-list", {
+    keyPrefix: "destinationCard",
+  });
   const destinationUrl = `/${locale}/d/${destination.code}`;
 
   return (
@@ -27,7 +31,7 @@ export function DestinationCard({
             {destination.heroImage ? (
               <Image
                 src={destination.heroImage}
-                alt={`${destination.localizedName} landscape`}
+                alt={t("imageAlt", { name: destination.localizedName })}
                 fill
                 className="object-cover transition-transform duration-500 group-hover:scale-110"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

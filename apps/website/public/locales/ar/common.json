@@ -98,5 +98,34 @@
   },
   "aria": {
     "pagination": "ترقيم الصفحات"
+  },
+  "regions": {
+    "africa": "أفريقيا",
+    "asia": "آسيا",
+    "europe": "أوروبا",
+    "north-america": "أمريكا الشمالية",
+    "south-america": "أمريكا الجنوبية",
+    "oceania": "أوقيانوسيا",
+    "australia-and-new-zealand": "أستراليا ونيوزيلندا",
+    "caribbean": "الكاريبي",
+    "central-america": "أمريكا الوسطى",
+    "central-asia": "آسيا الوسطى",
+    "eastern-africa": "شرق أفريقيا",
+    "eastern-asia": "شرق آسيا",
+    "eastern-europe": "شرق أوروبا",
+    "melanesia": "ملينيزيا",
+    "micronesia": "ميكرونيزيا",
+    "middle-africa": "وسط أفريقيا",
+    "northern-africa": "شمال أفريقيا",
+    "northern-america": "شمال أمريكا",
+    "northern-europe": "شمال أوروبا",
+    "polynesia": "بولينيزيا",
+    "south-eastern-asia": "جنوب شرق آسيا",
+    "southern-africa": "جنوب أفريقيا",
+    "southern-asia": "جنوب آسيا",
+    "southern-europe": "جنوب أوروبا",
+    "western-africa": "غرب أفريقيا",
+    "western-asia": "غرب آسيا",
+    "western-europe": "غرب أوروبا"
   }
 }

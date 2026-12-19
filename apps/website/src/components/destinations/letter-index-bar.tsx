@@ -10,6 +10,8 @@ interface LetterIndexBarProps {
   availableLetters: string[];
   translations: {
     jumpTo: string;
+    /** Accessible name for the nav landmark. */
+    ariaLabel: string;
   };
 }
 
@@ -130,7 +132,7 @@ export function LetterIndexBar({
   return (
     <nav
       ref={barRef}
-      aria-label="Destinations by letter"
+      aria-label={translations.ariaLabel}
       dir={rtl ? "rtl" : "ltr"}
       className={cn(
         "bg-background/80 sticky top-16 z-40 overflow-x-auto border-b backdrop-blur-sm",

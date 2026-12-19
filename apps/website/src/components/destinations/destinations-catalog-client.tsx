@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DestinationMetadata } from "@/lib/services/country-service";
 
-import { CountryCard } from "./country-card";
+import { CountryCard, type VisaBadgeLabels } from "./country-card";
 import { LetterIndexBar } from "./letter-index-bar";
 
 export interface DestinationsCatalogTranslations {
@@ -30,6 +30,21 @@ export interface DestinationsCatalogTranslations {
   jumpToLetter: string;
   popularDestinations: string;
   loading: string;
+  /** Badge copy for the catalog cards' visa-type pill. */
+  visaBadges: VisaBadgeLabels;
+  /** Screen-reader copy for controls that show only an icon. */
+  aria: {
+    clearSearch: string;
+    removeSearchFilter: string;
+    removeRegionFilter: string;
+    destinationsByRegion: string;
+    destinationsByLetter: string;
+  };
+  activeFilters: string;
+  /** Label for destinations with no stored region ("Other"). */
+  other: string;
+  /** Stored continent/region value to localized label. */
+  regionLabels: Record<string, string>;
 }
 
 export interface DestinationsCatalogProps {
@@ -234,11 +249,12 @@ function groupByLetter(
 }
 
 function groupByRegion(
-  destinations: DestinationMetadata[]
+  destinations: DestinationMetadata[],
+  otherLabel: string
 ): Record<string, DestinationMetadata[]> {
   const groups: Record<string, DestinationMetadata[]> = {};
   destinations.forEach(dest => {
-    const region = dest.region || dest.continent || "Other";
+    const region = dest.region || dest.continent || otherLabel;
     if (!groups[region]) groups[region] = [];
     groups[region].push(dest);
   });
@@ -346,10 +362,10 @@ export function DestinationsCatalogClient({
   const grouped = useMemo(():
     GroupedDestinations[] | Record<string, DestinationMetadata[]> => {
     if (groupBy === "region") {
-      return groupByRegion(filteredDestinations);
+      return groupByRegion(filteredDestinations, translations.other);
     }
     return groupByLetter(filteredDestinations, locale);
-  }, [filteredDestinations, groupBy, locale]);
+  }, [filteredDestinations, groupBy, locale, translations.other]);
 
   // Get available letters for the index bar
   const availableLetters = useMemo(() => {
@@ -445,7 +461,7 @@ export function DestinationsCatalogClient({
                       type="button"
                       onClick={() => setSearchQuery("")}
                       className="text-muted-foreground hover:text-foreground absolute end-3 top-1/2 -translate-y-1/2"
-                      aria-label="Clear search"
+                      aria-label={translations.aria.clearSearch}
                     >
                       <svg
                         className="h-5 w-5"
@@ -492,7 +508,8 @@ export function DestinationsCatalogClient({
                         <span className="flex-1 truncate text-start">
                           {selectedRegion === "all"
                             ? translations.continentLabel
-                            : selectedRegion}
+                            : (translations.regionLabels[selectedRegion] ??
+                              selectedRegion)}
                         </span>
                         <ChevronDown
                           className={cn(
@@ -534,7 +551,7 @@ export function DestinationsCatalogClient({
                                   "bg-primary/10 text-primary"
                               )}
                             >
-                              {region}
+                              {translations.regionLabels[region] ?? region}
                             </button>
                           ))}
                         </div>
@@ -584,7 +601,7 @@ export function DestinationsCatalogClient({
                 {hasActiveFilters && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-muted-foreground text-sm">
-                      Active filters:
+                      {translations.activeFilters}
                     </span>
                     {searchQuery && (
                       <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs">
@@ -592,7 +609,7 @@ export function DestinationsCatalogClient({
                         <button
                           type="button"
                           onClick={() => setSearchQuery("")}
-                          aria-label="Remove search filter"
+                          aria-label={translations.aria.removeSearchFilter}
                         >
                           <svg
                             className="h-3 w-3"
@@ -612,11 +629,13 @@ export function DestinationsCatalogClient({
                     )}
                     {selectedRegion !== "all" && (
                       <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs">
-                        {translations.regionLabel}: {selectedRegion}
+                        {translations.regionLabel}:{" "}
+                        {translations.regionLabels[selectedRegion] ??
+                          selectedRegion}
                         <button
                           type="button"
                           onClick={() => setSelectedRegion("all")}
-                          aria-label="Remove region filter"
+                          aria-label={translations.aria.removeRegionFilter}
                         >
                           <svg
                             className="h-3 w-3"
@@ -663,7 +682,10 @@ export function DestinationsCatalogClient({
           activeLetter={activeLetter}
           onLetterClick={scrollToLetter}
           availableLetters={availableLetters}
-          translations={{ jumpTo: translations.jumpToLetter }}
+          translations={{
+            jumpTo: translations.jumpToLetter,
+            ariaLabel: translations.aria.destinationsByLetter,
+          }}
         />
       )}
 
@@ -705,7 +727,7 @@ export function DestinationsCatalogClient({
           <div
             className="space-y-12"
             role="list"
-            aria-label="Destinations by region"
+            aria-label={translations.aria.destinationsByRegion}
           >
             {Object.entries(
               grouped as Record<string, DestinationMetadata[]>
@@ -717,7 +739,7 @@ export function DestinationsCatalogClient({
                 role="listitem"
               >
                 <h2 className="text-foreground border-b pb-2 text-2xl font-bold">
-                  {region}
+                  {translations.regionLabels[region] ?? region}
                 </h2>
                 <div
                   className={cn(
@@ -743,6 +765,7 @@ export function DestinationsCatalogClient({
                       }
                       href={`/${locale}/d/${destination.code}`}
                       heroImage={destination.heroImage}
+                      visaBadges={translations.visaBadges}
                     />
                   ))}
                 </div>
@@ -753,7 +776,7 @@ export function DestinationsCatalogClient({
           <div
             className="space-y-8"
             role="list"
-            aria-label="Destinations by letter"
+            aria-label={translations.aria.destinationsByLetter}
           >
             {(grouped as GroupedDestinations[]).map(
               ({ letter, items }) =>
@@ -794,6 +817,7 @@ export function DestinationsCatalogClient({
                           }
                           href={`/${locale}/d/${destination.code}`}
                           heroImage={destination.heroImage}
+                          visaBadges={translations.visaBadges}
                         />
                       ))}
                     </div>

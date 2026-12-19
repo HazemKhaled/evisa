@@ -28,6 +28,30 @@ const translations: CatalogProps["translations"] = {
   jumpToLetter: "Jump to",
   popularDestinations: "Popular destinations",
   loading: "Loading",
+  visaBadges: {
+    evisa: "eVisa",
+    eta: "ETA",
+    visaFree: "Visa-free",
+    checkRequirements: "Check requirements",
+    onArrival: "On Arrival",
+    visa: "Visa",
+  },
+  aria: {
+    clearSearch: "Clear search",
+    removeSearchFilter: "Remove search filter",
+    removeRegionFilter: "Remove region filter",
+    destinationsByRegion: "Destinations by region",
+    destinationsByLetter: "Destinations by letter",
+  },
+  activeFilters: "Active filters:",
+  other: "Other",
+  regionLabels: {
+    Asia: "Asia",
+    Europe: "Europe",
+    "Eastern Asia": "Eastern Asia",
+    "Western Europe": "Western Europe",
+    "South America": "South America",
+  },
 };
 
 const makeDestination = (

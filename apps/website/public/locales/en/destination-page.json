@@ -20,7 +20,8 @@
     "visaTypes": "Visa Types",
     "visaFreeAvailable": "Visa-free travel available",
     "visaOnArrivalAvailable": "Visa on arrival",
-    "viewTravelGuides": "View Travel Guides"
+    "viewTravelGuides": "View Travel Guides",
+    "imageAlt": "{{name}} landscape"
   },
   "visaOptions": {
     "title": "Visa Options",
@@ -151,7 +152,6 @@
   "aria": {
     "breadcrumb": "Destination page breadcrumb navigation"
   },
-
   "visaTypes": {
     "tourist": "Tourist",
     "business": "Business",

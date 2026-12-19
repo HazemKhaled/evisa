@@ -1,6 +1,15 @@
 import { render, screen } from "@testing-library/react";
 
-import { CountryCard } from "../country-card";
+import { CountryCard, type VisaBadgeLabels } from "../country-card";
+
+const visaBadges: VisaBadgeLabels = {
+  evisa: "eVisa",
+  eta: "ETA",
+  visaFree: "Visa-free",
+  checkRequirements: "Check requirements",
+  onArrival: "On Arrival",
+  visa: "Visa",
+};
 
 describe("CountryCard", () => {
   it("renders the name, link, and flag image", () => {
@@ -11,6 +20,7 @@ describe("CountryCard", () => {
         visaType="evisa"
         href="/en/d/JP"
         heroImage={null}
+        visaBadges={visaBadges}
       />
     );
 
@@ -28,6 +38,7 @@ describe("CountryCard", () => {
         visaType="VISA_FREE"
         href="/en/d/JP"
         heroImage={null}
+        visaBadges={visaBadges}
       />
     );
     expect(screen.getByText("Visa-free")).toBeInTheDocument();
@@ -39,6 +50,7 @@ describe("CountryCard", () => {
         visaType="On Arrival"
         href="/en/d/JP"
         heroImage={null}
+        visaBadges={visaBadges}
       />
     );
     expect(screen.getByText("On Arrival")).toBeInTheDocument();
@@ -52,6 +64,7 @@ describe("CountryCard", () => {
         visaType="check-requirements"
         href="/en/d/AZ"
         heroImage={null}
+        visaBadges={visaBadges}
       />
     );
 
@@ -67,6 +80,7 @@ describe("CountryCard", () => {
         visaType="digital_nomad"
         href="/en/d/JP"
         heroImage={null}
+        visaBadges={visaBadges}
       />
     );
 
@@ -81,11 +95,35 @@ describe("CountryCard", () => {
         visaType="visa"
         href="/en/d/BR"
         heroImage={null}
+        visaBadges={visaBadges}
       />
     );
 
     expect(
       document.querySelector('img[src="https://flagcdn.com/w320/br.png"]')
     ).not.toBeNull();
+  });
+
+  it("renders the badge in the page language", () => {
+    render(
+      <CountryCard
+        code="az"
+        localizedName="أذربيجان"
+        visaType="check-requirements"
+        href="/ar/d/AZ"
+        heroImage={null}
+        visaBadges={{
+          evisa: "تأشيرة إلكترونية",
+          eta: "تصريح سفر إلكتروني",
+          visaFree: "بدون تأشيرة",
+          checkRequirements: "تحقق من المتطلبات",
+          onArrival: "عند الوصول",
+          visa: "تأشيرة",
+        }}
+      />
+    );
+
+    expect(screen.getByText("تحقق من المتطلبات")).toBeInTheDocument();
+    expect(screen.queryByText("Check requirements")).not.toBeInTheDocument();
   });
 });
