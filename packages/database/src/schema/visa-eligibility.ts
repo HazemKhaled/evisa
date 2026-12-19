@@ -55,6 +55,21 @@ export const visaEligibility = sqliteTable(
       table.eligibilityStatus,
       table.isActive
     ),
+    // HAZ-231: Partial covering index for existence checks (visa_free/on_arrival)
+    // Supports optimized EXISTS subqueries in getDestinationContinents, getVisaStatsForDestinations
+    // The non-partial index above already exists in production and serves any
+    // query that does not filter on those statuses; dropping it is a separate
+    // decision that should follow a rows_read measurement, not this PR.
+    index("idx_visa_eligibility_dest_status_active")
+      .on(
+        table.destinationCode,
+        table.eligibilityStatus,
+        table.isActive,
+        table.deletedAt
+      )
+      .where(
+        sql`eligibility_status IN ('visa_free', 'on_arrival') AND is_active = 1 AND deleted_at IS NULL`
+      ),
   ]
 );
 
