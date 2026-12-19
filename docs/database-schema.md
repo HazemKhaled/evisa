@@ -346,18 +346,9 @@ content is not seeded by code: countries, visa types, eligibility rows and blog 
 and edited through the admin panel (`admin.gettravelvisa.com`), which writes to D1 through the
 admin Worker.
 
-The one data job that does run from code is the passport-index sync:
-
-```bash
-# Local
-pnpm db:sync-passport-index
-
-# Remote (production D1)
-D1_REMOTE=true pnpm db:sync-passport-index
-```
-
-`sync-visa-eligibility.yml` runs the same command weekly. Do not add content seeds or
-content-writing migrations; the database is edited through the admin UI or the admin MCP.
+There is no automated data job in the repository at this point: the passport-index sync was
+removed because its source stopped moving, and eligibility rows are edited through the admin UI or
+the admin MCP. Do not add content seeds or content-writing migrations.
 
 ---
 

@@ -1,0 +1,1 @@
+CREATE INDEX `idx_visa_eligibility_dest_status_active` ON `visa_eligibility` (`destination_code`,`eligibility_status`,`is_active`,`deleted_at`) WHERE eligibility_status IN ('visa_free', 'on_arrival') AND is_active = 1 AND deleted_at IS NULL;

@@ -473,4 +473,25 @@ describe("DestinationsCatalogClient", () => {
       globalThis.IntersectionObserver = original;
     }
   });
+
+  it("asks for the eligibility check on a destination that has visa-free options", () => {
+    // #226's reasoning: a passport-independent card cannot claim visa-free,
+    // because the answer depends on the visitor's passport. This asserts the
+    // choice where it is made, not just inside the card component, which is
+    // the gap that let a later change flip it back unnoticed.
+    const withVisaFree = [
+      makeDestination({
+        code: "AZ",
+        name: "Azerbaijan",
+        localizedName: "Azerbaijan",
+        hasVisaFreeOptions: true,
+        totalVisaTypes: 2,
+      }),
+    ];
+
+    renderCatalog({}, withVisaFree);
+
+    expect(screen.getByText("Check requirements")).toBeInTheDocument();
+    expect(screen.queryByText("Visa-free")).not.toBeInTheDocument();
+  });
 });

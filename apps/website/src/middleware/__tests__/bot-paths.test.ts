@@ -31,3 +31,24 @@ describe("bot paths return 404 without RangeError", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("dot-paths are never treated as a locale", () => {
+  it.each(["/.env", "/.git/config", "/.aws/credentials", "/.DS_Store"])(
+    "returns 404 for %s",
+    (path: string) => {
+      const response = middleware(request(path));
+      expect(response.status).toBe(404);
+      expect(response.headers.get("location")).toBeNull();
+    }
+  );
+
+  it("still lets /.well-known through so ACME challenges reach their handler", () => {
+    const response = middleware(request("/.well-known/acme-challenge/token"));
+    expect(response.status).not.toBe(404);
+  });
+
+  it("leaves a normal two-segment path alone", () => {
+    const response = middleware(request("/en/blog"));
+    expect(response.status).not.toBe(404);
+  });
+});
