@@ -15,23 +15,6 @@ const selectOrder: string[] = [];
 
 jest.mock("@repo/database", () => {
   const actual = jest.requireActual("@repo/database");
-  const chain = () => {
-    const q: Record<string, unknown> = {};
-    const self = () => q;
-    Object.assign(q, {
-      from: self,
-      leftJoin: self,
-      innerJoin: self,
-      where: self,
-      orderBy: self,
-      limit: self,
-      then: (resolve: (v: unknown) => unknown) => {
-        const key = selectOrder.shift() ?? "unknown";
-        return Promise.resolve(selectResults[key] ?? []).then(resolve);
-      },
-    });
-    return q;
-  };
   return {
     ...actual,
     getDb: () => ({
@@ -68,12 +51,17 @@ jest.mock("../visa-service-internals", () => ({}), { virtual: true });
 describe("getVisaRequirements eligibility split", () => {
   beforeEach(() => {
     selectOrder.length = 0;
-    for (const key of Object.keys(selectResults)) delete selectResults[key];
+    for (const key of Object.keys(selectResults)) {
+      Reflect.deleteProperty(selectResults, key);
+    }
   });
 
   it("groups each status query into the matching requirement list", async () => {
     selectResults.destination = [{ code: "AZ", name: "Azerbaijan" }];
-    selectResults["visa_free"] = [{ passportCode: "SG" }, { passportCode: "MY" }];
+    selectResults["visa_free"] = [
+      { passportCode: "SG" },
+      { passportCode: "MY" },
+    ];
     selectResults["on_arrival"] = [{ passportCode: "GB" }];
     selectResults["eta"] = [{ passportCode: "US" }];
     selectResults["not_allowed"] = [{ passportCode: "KP" }];
