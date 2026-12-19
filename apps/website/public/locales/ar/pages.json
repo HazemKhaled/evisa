@@ -171,7 +171,8 @@
       "description": "إذا كان لديك أي أسئلة حول سياسة الخصوصية هذه، يرجى الاتصال بنا:",
       "email": "البريد الإلكتروني",
       "address": "العنوان",
-      "addressValue": ""
+      "addressValue": "",
+      "emailAddress": "privacy@gettravelvisa.com"
     }
   },
   "terms": {
@@ -258,7 +259,8 @@
       "description": "لأسئلة حول شروط الخدمة هذه، يرجى الاتصال بنا:",
       "email": "البريد الإلكتروني",
       "address": "العنوان",
-      "addressValue": ""
+      "addressValue": "",
+      "emailAddress": "legal@gettravelvisa.com"
     }
   },
   "jsonld": {
