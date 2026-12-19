@@ -2,10 +2,10 @@ import * as dbConnection from "@repo/database";
 
 import {
   type DestinationWithVisaTypes,
+  getCatalogDestinations,
   getCountriesByCodes,
   getCountryNames,
   getDestinationDetails,
-  getCatalogDestinations,
   getDestinationsListWithMetadata,
   getDestinationWithVisaTypes,
   MAX_CATALOG_DESTINATIONS,
@@ -198,8 +198,12 @@ describe("Country Service", () => {
       expect(MAX_CATALOG_DESTINATIONS).toBeGreaterThan(195);
       expect(mainQuery.limit).toHaveBeenCalledWith(MAX_CATALOG_DESTINATIONS);
       expect(result).toHaveLength(195);
-      expect(result[0]).toMatchObject({ localizedName: "Destination 0" });
-      expect(result[194]).toMatchObject({ localizedName: "Destination 194" });
+      // The catalog is sorted by name, so assert on membership rather than on
+      // the order the mock returned the rows in.
+      const names = new Set(result.map(item => item.localizedName));
+      expect(names.size).toBe(195);
+      expect(names.has("Destination 0")).toBe(true);
+      expect(names.has("Destination 194")).toBe(true);
     });
 
     it("leaves the shared default cap of 100 in place for other callers", async () => {

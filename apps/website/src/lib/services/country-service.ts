@@ -624,11 +624,7 @@ export async function getCatalogDestinations(
 ): Promise<DestinationMetadata[]> {
   const cachedFn = unstable_cache(
     async (): Promise<DestinationMetadata[]> =>
-      queryDestinationsList(
-        locale,
-        MAX_CATALOG_DESTINATIONS,
-        "alphabetical"
-      ),
+      queryDestinationsList(locale, MAX_CATALOG_DESTINATIONS, "alphabetical"),
     ["catalog-destinations", locale],
     { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
   );
