@@ -47,6 +47,8 @@ const i18nCountry = {
   },
 };
 
+const nullableNumber = { type: ["number", "null"] } as const;
+
 const i18nVisa = {
   type: "array",
   items: {
@@ -164,17 +166,21 @@ export const MCP_TOOLS = [
   },
   {
     name: "create_visa_type",
-    description: "Create a visa type with i18n (applied immediately).",
+    description:
+      "Create a visa type with i18n (applied immediately). Pass null for an unknown duration, processingTime or fee; never a placeholder number.",
     inputSchema: {
       type: "object",
       properties: {
         destinationCode: { type: "string" },
         type: { type: "string" },
-        duration: { type: "number" },
-        maxStay: { type: "number" },
-        processingTime: { type: "number" },
-        fee: { type: "number" },
+        duration: nullableNumber,
+        maxStay: nullableNumber,
+        processingTime: nullableNumber,
+        fee: nullableNumber,
         currency: { type: "string" },
+        isFree: { type: "boolean" },
+        sourceUrl: { type: ["string", "null"] },
+        lastVerifiedAt: { type: ["string", "null"] },
         requiresInterview: { type: "boolean" },
         isMultiEntry: { type: "boolean" },
         requirements: { type: "array", items: { type: "string" } },
@@ -195,18 +201,21 @@ export const MCP_TOOLS = [
   {
     name: "update_visa_type",
     description:
-      "`requirements` and `documents` accept either a flat string[] (English, written to the base row) or an array of { locale, text } objects, which write that locale's sentences to visa_types_i18n and never touch the base row. Update a visa type by id (replaces i18n when provided).",
+      "`requirements` and `documents` accept either a flat string[] (English, written to the base row) or an array of { locale, text } objects, which write that locale's sentences to visa_types_i18n and never touch the base row. Update a visa type by id (replaces i18n when provided). Pass null to clear duration, processingTime, fee, sourceUrl or lastVerifiedAt.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "number" },
         destinationCode: { type: "string" },
         type: { type: "string" },
-        duration: { type: "number" },
-        maxStay: { type: "number" },
-        processingTime: { type: "number" },
-        fee: { type: "number" },
+        duration: nullableNumber,
+        maxStay: nullableNumber,
+        processingTime: nullableNumber,
+        fee: nullableNumber,
         currency: { type: "string" },
+        isFree: { type: "boolean" },
+        sourceUrl: { type: ["string", "null"] },
+        lastVerifiedAt: { type: ["string", "null"] },
         requiresInterview: { type: "boolean" },
         isMultiEntry: { type: "boolean" },
         requirements: { type: "array", items: { type: "string" } },
