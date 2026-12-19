@@ -73,7 +73,7 @@ export async function BlogPostDetail({
                   key={destination}
                   href={`/${locale}/d/${destination}/blog`}
                   className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-200"
-                  aria-label={`View blog posts for ${destination}`}
+                  aria-label={t("aria.viewPostsFor", { destination })}
                 >
                   📍 {destination}
                 </Link>
@@ -166,7 +166,7 @@ export async function BlogPostDetail({
                     key={tag}
                     href={href}
                     className="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200"
-                    aria-label={`View blog posts tagged with ${tag}`}
+                    aria-label={t("aria.viewPostsTagged", { tag })}
                   >
                     #{tag}
                   </Link>
