@@ -717,3 +717,124 @@ describe("ingest wiring", () => {
     expect(summary.applied).toBe(1);
   });
 });
+
+describe("parser edges the ingest meets in the wild", () => {
+  it("reads a quoted cell, including an escaped quote inside it", () => {
+    const csv = [
+      TRAVELNOW_HEADER_LINE,
+      '"DE","Ger""many, Fed","GB","United Kingdom","vf","90","wikipedia","DE","","","","agree"',
+    ].join("\n");
+
+    const parsed = parseTravelnowMatrix(csv, NOW);
+
+    expect(parsed.rows.get("GB:DE")?.status).toBe("visa_free");
+    expect(parsed.rows.get("GB:DE")?.maxStayDays).toBe(90);
+    expect(parsed.skippedMalformed).toBe(0);
+  });
+
+  it("keeps a stay it cannot read as days unset rather than guessing", () => {
+    const parsed = parseTravelnowMatrix(
+      travelnowCsv([
+        ["DE", "GB", "vf", "0"],
+        ["FR", "GB", "vf", "abc"],
+        ["US", "GB", "vf", "  "],
+      ]),
+      NOW
+    );
+
+    expect(parsed.rows.get("GB:DE")?.maxStayDays).toBeNull();
+    expect(parsed.rows.get("GB:FR")?.maxStayDays).toBeNull();
+    expect(parsed.rows.get("GB:US")?.maxStayDays).toBeNull();
+  });
+
+  it("fails when the matrix file is empty", () => {
+    expect(() => parseTravelnowMatrix("", NOW)).toThrow(
+      "travelnow matrix is empty"
+    );
+  });
+
+  it("counts a short row and a non-ISO row as malformed and keeps going", () => {
+    const csv = [
+      TRAVELNOW_HEADER_LINE,
+      "DE,Name,GB",
+      "DEU,Name,GB,Name,vf,90,wikipedia,DEU,,,,",
+      "FR,Name,GB,Name,vf,90,wikipedia,FR,,,,",
+    ].join("\n");
+
+    const parsed = parseTravelnowMatrix(csv, NOW);
+
+    expect(parsed.skippedMalformed).toBe(2);
+    expect(parsed.rows.get("GB:FR")).toBeDefined();
+  });
+
+  it("fails when the sources file is empty", () => {
+    expect(() => parseTravelnowSources("")).toThrow(
+      "travelnow sources file is empty"
+    );
+  });
+
+  it("skips a sources row whose passport is not an ISO code", () => {
+    const csv = [
+      "passport_iso2,wikipedia_page,revision_url,page_edited_at,last_checked",
+      "ZZZ,https://en.wikipedia.org/wiki/X,https://en.wikipedia.org/w/index.php?oldid=1,2026-12-18T00:00:00Z,2026-12-18T00:00:00Z",
+      "DE,https://en.wikipedia.org/wiki/X,https://en.wikipedia.org/w/index.php?oldid=1,2026-12-18T00:00:00Z,2026-12-19T00:00:00Z",
+    ].join("\n");
+
+    const parsed = parseTravelnowSources(csv);
+
+    expect(parsed.byPassport.has("DE")).toBe(true);
+    expect(parsed.byPassport.size).toBe(1);
+  });
+
+  it("fails when the Riedel status file is not an object", () => {
+    expect(() => parseRiedelStatus("null")).toThrow(
+      "Riedel status file shape changed: not an object"
+    );
+  });
+});
+
+describe("buildIngestPlan change kinds and skips", () => {
+  it("records the disagreement against the field the sources differ on", () => {
+    // The stored rule already matches travelnow's status, so the only thing the
+    // sources disagree about is the stay.
+    const plan = buildIngestPlan({
+      travelnow: observations([["GB", "DE", "visa_free", 180]]),
+      riedel: observations([["GB", "DE", "visa_free", 90]]),
+      validCountryCodes: COUNTRY_CODES,
+      visaTypeIdByDestination: VISA_TYPES,
+      existingRows: [existingRow()],
+      now: NOW,
+    });
+
+    expect(plan.proposals).toHaveLength(1);
+    expect(plan.proposals[0].changeKind).toBe("max_stay");
+  });
+
+  it("records a status change kind when the stored stay matches but the sources disagree on status", () => {
+    const plan = buildIngestPlan({
+      travelnow: observations([["GB", "DE", "visa_free", 180]]),
+      riedel: observations([["GB", "DE", "eta", 180]]),
+      validCountryCodes: COUNTRY_CODES,
+      visaTypeIdByDestination: VISA_TYPES,
+      existingRows: [existingRow()],
+      now: NOW,
+    });
+
+    expect(plan.proposals[0].changeKind).toBe("status");
+  });
+
+  it("counts a pair with no tourist visa type as skipped rather than queued", () => {
+    const plan = buildIngestPlan({
+      travelnow: observations([["CN", "DE", "required", null]]),
+      riedel: observations([["CN", "DE", "required", null]]),
+      validCountryCodes: COUNTRY_CODES,
+      visaTypeIdByDestination: new Map([["GB", 1]]),
+      existingRows: [],
+      now: NOW,
+    });
+
+    expect(plan.skippedMissingCountry).toBe(1);
+    expect(plan.toApply).toHaveLength(0);
+    expect(plan.proposals).toHaveLength(0);
+  });
+});
