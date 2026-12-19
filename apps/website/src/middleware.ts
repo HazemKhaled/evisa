@@ -136,6 +136,17 @@ export function middleware(request: NextRequest) {
     "/icon.svg",
     "/apple-icon.png",
   ]);
+
+  // Bot/crawler paths that should return 404 without locale processing.
+  // These are common bot paths that are not valid site assets and would
+  // otherwise trigger "Invalid language tag" errors during locale parsing.
+  const botPathsReturning404 = new Set([
+    "/SiteMap.aspx",
+    "/sitemap_index.xml",
+    "/sitemap.html",
+    "/news_sitemap.xml",
+  ]);
+
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
@@ -144,6 +155,14 @@ export function middleware(request: NextRequest) {
     knownRootStaticFiles.has(pathname)
   ) {
     return NextResponse.next();
+  }
+
+  // Bot paths that should return a real 404 before locale middleware runs
+  if (botPathsReturning404.has(pathname)) {
+    return new NextResponse("Not Found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   }
 
   // Root-level file-like paths (e.g. /foo.txt) must never become [locale]
