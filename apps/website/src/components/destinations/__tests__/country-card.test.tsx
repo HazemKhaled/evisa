@@ -56,6 +56,27 @@ describe("CountryCard", () => {
     expect(screen.getByText("On Arrival")).toBeInTheDocument();
   });
 
+  it("shows no pill when the card holds no supported claim", () => {
+    // A destination with nothing recorded used to fall through to "Visa",
+    // which asserts a verdict the card cannot support either.
+    render(
+      <CountryCard
+        code="ki"
+        localizedName="Kiribati"
+        visaType={null}
+        href="/en/d/KI"
+        heroImage={null}
+        visaBadges={visaBadges}
+      />
+    );
+
+    const link = screen.getByRole("link", { name: "Kiribati" });
+    expect(link).toHaveAttribute("href", "/en/d/KI");
+    expect(screen.queryByText("Visa")).not.toBeInTheDocument();
+    expect(screen.queryByText("eVisa")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check requirements")).not.toBeInTheDocument();
+  });
+
   it("shows a check-requirements badge instead of claiming visa-free", () => {
     render(
       <CountryCard

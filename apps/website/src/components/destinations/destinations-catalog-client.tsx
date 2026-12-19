@@ -15,6 +15,23 @@ import {
 import { CountryCard, type VisaBadgeLabels } from "./country-card";
 import { LetterIndexBar } from "./letter-index-bar";
 
+/**
+ * The pill a catalog card may show, decided by what we actually know.
+ *
+ * A count of visa type rows is not a fact about the application channel: a
+ * destination with a tourist visa on paper and no eligibility rows was reading
+ * "eVisa", which claimed an e-visa application for Austria, Belgium, Belarus,
+ * Afghanistan, North Korea and Turkmenistan. The card is also
+ * passport-independent, so it cannot state a verdict either. Where we hold no
+ * supported fact, it asks the reader to check requirements, and where we hold
+ * nothing at all it shows no pill instead of falling back to "Visa".
+ */
+function cardVisaType(destination: DestinationMetadata): string | null {
+  return destination.hasVisaFreeOptions || destination.totalVisaTypes > 0
+    ? "check-requirements"
+    : null;
+}
+
 export interface DestinationsCatalogTranslations {
   heroTitle: string;
   heroDescription: string;
@@ -608,13 +625,7 @@ export function DestinationsCatalogClient({
                       key={destination.code}
                       code={destination.code}
                       localizedName={destination.localizedName}
-                      visaType={
-                        destination.hasVisaFreeOptions
-                          ? "check-requirements"
-                          : destination.totalVisaTypes > 0
-                            ? "evisa"
-                            : "visa"
-                      }
+                      visaType={cardVisaType(destination)}
                       href={`/${locale}/d/${destination.code}`}
                       heroImage={destination.heroImage}
                       visaBadges={translations.visaBadges}
@@ -660,13 +671,7 @@ export function DestinationsCatalogClient({
                           key={destination.code}
                           code={destination.code}
                           localizedName={destination.localizedName}
-                          visaType={
-                            destination.hasVisaFreeOptions
-                              ? "check-requirements"
-                              : destination.totalVisaTypes > 0
-                                ? "evisa"
-                                : "visa"
-                          }
+                          visaType={cardVisaType(destination)}
                           href={`/${locale}/d/${destination.code}`}
                           heroImage={destination.heroImage}
                           visaBadges={translations.visaBadges}

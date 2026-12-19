@@ -474,6 +474,44 @@ describe("DestinationsCatalogClient", () => {
     }
   });
 
+  it("does not claim eVisa for a destination that merely has visa type rows", () => {
+    // Austria, Belgium, Belarus, Afghanistan, North Korea and Turkmenistan each
+    // have a visa type row and no eligibility rows, so the old ternary read
+    // "eVisa" for all six. A count of rows is not a fact about the channel.
+    const withTypesOnly = [
+      makeDestination({
+        code: "AT",
+        name: "Austria",
+        localizedName: "Austria",
+        hasVisaFreeOptions: false,
+        totalVisaTypes: 2,
+      }),
+    ];
+
+    renderCatalog({}, withTypesOnly);
+
+    expect(screen.getByText("Check requirements")).toBeInTheDocument();
+    expect(screen.queryByText("eVisa")).not.toBeInTheDocument();
+  });
+
+  it("shows no pill for a destination with nothing recorded", () => {
+    const empty = [
+      makeDestination({
+        code: "KI",
+        name: "Kiribati",
+        localizedName: "Kiribati",
+        hasVisaFreeOptions: false,
+        totalVisaTypes: 0,
+      }),
+    ];
+
+    renderCatalog({}, empty);
+
+    expect(screen.queryByText("Visa")).not.toBeInTheDocument();
+    expect(screen.queryByText("eVisa")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check requirements")).not.toBeInTheDocument();
+  });
+
   it("asks for the eligibility check on a destination that has visa-free options", () => {
     // #226's reasoning: a passport-independent card cannot claim visa-free,
     // because the answer depends on the visitor's passport. This asserts the
