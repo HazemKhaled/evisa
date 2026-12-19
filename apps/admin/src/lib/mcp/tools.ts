@@ -37,6 +37,21 @@ import {
 import { logMcpAudit } from "./audit";
 import { type McpToolName } from "./tool-defs";
 
+/**
+ * Purge the public site's page cache and expire its blog tags for one post.
+ *
+ * Runs on every post mutation: the website caches the blog list for 24h under
+ * its own build id, so without this a save leaves the list pages (and the home
+ * page strip) showing the previous rows.
+ */
+async function purgeBlogCachesForPost(slug: string): Promise<void> {
+  try {
+    await purgeBlogPostIncrementalCache(slug);
+  } catch (error) {
+    console.error("Blog cache purge failed:", error);
+  }
+}
+
 export interface ToolCallContext {
   machineId: string;
 }
@@ -1049,7 +1064,7 @@ async function createBlogPost(
   const [created] = await db
     .insert(blogPosts)
     .values(row)
-    .returning({ id: blogPosts.id });
+    .returning({ id: blogPosts.id, slug: blogPosts.slug });
   if (!created) {
     return audit(ctx, "create_blog_post", "blog_post", null, {
       ok: false,
@@ -1092,6 +1107,7 @@ async function createBlogPost(
     }
   }
   invalidatePublicBlog();
+  await purgeBlogCachesForPost(slug);
   return audit(ctx, "create_blog_post", "blog_post", created.id, {
     ok: true,
     data: { id: created.id, isPublished: row.isPublished },
@@ -1239,13 +1255,8 @@ async function upsertBlogPostLocale(
   // Invalidate cache for this locale's routes
   invalidatePublicBlog();
 
-  // Purge incremental cache for all locales of this blog post
-  const allLocales = await db
-    .select({ locale: blogPostsI18n.locale })
-    .from(blogPostsI18n)
-    .where(eq(blogPostsI18n.postId, postId))
-    .then(rows => rows.map(r => r.locale as string));
-  await purgeBlogPostIncrementalCache(existingPost.slug, allLocales);
+  // Purge the post page, the list pages and the public site's blog tags
+  await purgeBlogCachesForPost(existingPost.slug);
 
   return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
     ok: true,
@@ -1359,6 +1370,9 @@ async function updateBlogPost(
   }
 
   invalidatePublicBlog();
+  await purgeBlogCachesForPost(
+    (patch.slug as string | undefined) ?? existing.slug
+  );
   return audit(ctx, "update_blog_post", "blog_post", id, {
     ok: true,
     data: { id },
@@ -1409,7 +1423,7 @@ async function setBlogPublished(
         eq(blogPosts.isPublished, !isPublished)
       )
     )
-    .returning({ id: blogPosts.id });
+    .returning({ id: blogPosts.id, slug: blogPosts.slug });
   if (updated.length === 0) {
     return audit(ctx, tool, "blog_post", id, {
       ok: false,
@@ -1419,6 +1433,7 @@ async function setBlogPublished(
     });
   }
   invalidatePublicBlog();
+  await purgeBlogCachesForPost(updated[0].slug);
   return audit(ctx, tool, "blog_post", id, {
     ok: true,
     data: { id, isPublished },
