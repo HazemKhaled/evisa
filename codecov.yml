@@ -14,7 +14,11 @@ coverage:
       default:
         target: auto
         threshold: 1%
-        informational: false
+        # Reported, not blocking. Project coverage is measured over the whole
+        # repository, so a toolchain bump or a move between Jest configs can
+        # move it several points without a single test changing. Patch coverage
+        # below is the gate that reflects the change under review.
+        informational: true
     patch:
       default:
         target: auto
