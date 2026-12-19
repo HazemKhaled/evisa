@@ -944,6 +944,21 @@ export async function createD1IngestStore(
         .from(schema.visaEligibility);
     },
 
+    /**
+     * Writes the pairs both sources agree on straight into `visa_eligibility`,
+     * with no human in the loop.
+     *
+     * Authorised design, not a bypass. Hazem Khaled decided on 2026-12-19 at
+     * 22:30 Asia/Riyadh, relayed to this codebase as: consensus writes stay
+     * automatic - where both sources agree the value goes straight to
+     * production, and only disagreements go to the review queue. That decision
+     * amends the standing rule that content changes go only through the admin
+     * UI or the admin MCP, for this one path.
+     *
+     * The guard it rests on is `assertConsensusAgreement`, re-checked for every
+     * record below: a pair whose two source values differ cannot reach this
+     * write, and a pair only one source carries is never planned at all.
+     */
     async applyConsensus(
       records: readonly ConsensusApplyRecord[],
       batchSize: number

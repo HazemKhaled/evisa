@@ -292,5 +292,19 @@
   "errors": {
     "page_not_found": "الصفحة غير موجودة",
     "page_not_found_description": "لم يتم العثور على الصفحة المطلوبة."
+  },
+  "dataSources": {
+    "title": "Data sources",
+    "subtitle": "Where the visa and eligibility information on this site comes from, and under what licence.",
+    "intro": "Visa eligibility on this site is derived from two community-maintained open datasets. Where both sources agree on a rule we publish it; where they disagree, an editor reviews the pair before anything changes.",
+    "sourcesHeading": "The two sources",
+    "travelnowName": "travelnow.info open data",
+    "travelnowDescription": "A daily-updated matrix of visa requirements for 200 passports and 205 destinations, built from Wikipedia.",
+    "riedelName": "Riedel visa requirements dataset",
+    "riedelDescription": "A weekly dataset of visa requirements by passport, parsed from Wikipedia by a published pipeline.",
+    "licenceHeading": "Licence",
+    "licenceBody": "Both datasets are published under Creative Commons Attribution-ShareAlike 4.0. We credit both sources on this page, and the derived data we publish stays under the same licence.",
+    "derivedHeading": "What we change",
+    "derivedBody": "We merge the two datasets, map their status vocabularies onto ours, and compare them pair by pair. Wikipedia is the origin of both, so a mistake in either can reach us; always confirm entry requirements with the destination's embassy or government before you travel."
   }
 }
