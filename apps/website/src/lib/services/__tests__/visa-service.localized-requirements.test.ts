@@ -122,7 +122,10 @@ describe("getVisaTypesByDestination localized requirement text", () => {
 
     const rows = await getAllVisaTypes("ar");
 
-    expect(rows[0].requirements).toEqual(["Valid passport", "Flight itinerary"]);
+    expect(rows[0].requirements).toEqual([
+      "Valid passport",
+      "Flight itinerary",
+    ]);
     expect(rows[0].documents).toEqual(["passport_copy", "photos"]);
   });
 
