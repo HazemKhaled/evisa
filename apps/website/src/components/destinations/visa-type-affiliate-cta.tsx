@@ -46,7 +46,7 @@ export function VisaTypeAffiliateCta({
       }
     >
       <Button size="lg" className="w-full sm:w-auto">
-        Apply Now <ExternalLink className="ml-2 h-4 w-4" />
+        Apply Now <ExternalLink className="ms-2 h-4 w-4" />
       </Button>
     </Link>
   );

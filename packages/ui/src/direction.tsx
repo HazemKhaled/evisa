@@ -1,5 +1,6 @@
 "use client";
 
+import { Direction as DirectionPrimitive } from "radix-ui";
 import * as React from "react";
 
 type Direction = "ltr" | "rtl";
@@ -17,7 +18,13 @@ export function DirectionProvider({
 }: DirectionProviderProps) {
   return (
     <DirectionContext.Provider value={direction}>
-      {children}
+      {/* Radix primitives (dropdown, popover, select, navigation menu, tooltip)
+          resolve side/align and slide animations from their own direction
+          context. Without this, every Radix overlay keeps LTR geometry inside
+          an RTL page. */}
+      <DirectionPrimitive.DirectionProvider dir={direction}>
+        {children}
+      </DirectionPrimitive.DirectionProvider>
     </DirectionContext.Provider>
   );
 }
