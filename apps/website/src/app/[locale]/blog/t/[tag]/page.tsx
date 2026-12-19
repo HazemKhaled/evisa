@@ -20,6 +20,7 @@ import {
   getTagDisplayName,
 } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
+import { humanizeTagSlug } from "@/lib/utils/tag-slug";
 
 export const revalidate = 86400;
 
@@ -61,18 +62,6 @@ async function resolveKnownTag(
   }
 
   return tags.includes(decodedTag) ? decodedTag : null;
-}
-
-/**
- * A tag slug is a URL key, not a label. Prefer the stored name and only fall
- * back to a readable form of the slug when the row is missing.
- */
-function humanizeTagSlug(slug: string): string {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
 }
 
 async function resolveTagLabel(tag: string): Promise<string> {
