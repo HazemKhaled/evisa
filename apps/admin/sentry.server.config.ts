@@ -8,16 +8,26 @@ import { env } from "@/lib/consts/env";
 
 const dsn = process.env.SENTRY_DSN;
 
+// Console logging opt-in: only enable if explicitly requested via env var
+// or in non-production environments (development/preview)
+const consoleLogsEnabled =
+  process.env.SENTRY_CONSOLE_LOGS === "true" || env.NODE_ENV !== "production";
+
 if (dsn) {
+  const integrations = [];
+  if (consoleLogsEnabled) {
+    integrations.push(
+      // send console.log, console.warn, and console.error calls as logs to Sentry
+      Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })
+    );
+  }
+
   Sentry.init({
     dsn,
     environment:
       env.sentryEnvironment ??
       (env.NODE_ENV === "development" ? "development" : "production"),
-    integrations: [
-      // send console.log, console.warn, and console.error calls as logs to Sentry
-      Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
-    ],
+    integrations,
 
     // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
     tracesSampleRate: 0.1,
@@ -60,6 +70,21 @@ if (dsn) {
       }
 
       return event;
+    },
+    /**
+     * beforeSendTransaction:
+     * Strip query strings from transaction names/spans to prevent PII leakage
+     * (query params may contain country codes, search terms, etc.).
+     */
+    beforeSendTransaction(transaction) {
+      if (transaction.transaction) {
+        try {
+          transaction.transaction = new URL(transaction.transaction).pathname;
+        } catch {
+          transaction.transaction = transaction.transaction.split("?")[0];
+        }
+      }
+      return transaction;
     },
   });
 }

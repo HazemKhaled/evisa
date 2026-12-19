@@ -9,9 +9,6 @@ interface Environment {
   // Node.js environment
   NODE_ENV: "development" | "production" | "test";
 
-  // Database configuration
-  databaseUrl: string | undefined;
-
   // Public application URLs
   baseUrl: string;
 
@@ -28,7 +25,6 @@ interface Environment {
  */
 const rawEnv = {
   NODE_ENV: process.env.NODE_ENV || "development",
-  DATABASE_URL: process.env.DATABASE_URL,
   NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
@@ -41,29 +37,12 @@ const rawEnv = {
 export const env: Environment = {
   NODE_ENV: rawEnv.NODE_ENV,
 
-  databaseUrl: rawEnv.DATABASE_URL,
-
   baseUrl: rawEnv.NEXT_PUBLIC_BASE_URL || "https://admin.gettravelvisa.com",
 
   sentryDsn: rawEnv.NEXT_PUBLIC_SENTRY_DSN,
 
   sentryEnvironment: rawEnv.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
 } as const;
-
-/**
- * Validate that required database environment variables are present
- * Used by drizzle.config.ts and database connection
- */
-export function validateDatabaseUrl(): string {
-  if (!env.databaseUrl) {
-    throw new Error(
-      "Missing DATABASE_URL environment variable.\n" +
-        "Please set this variable in your .env.local file or environment."
-    );
-  }
-
-  return env.databaseUrl;
-}
 
 /**
  * Check if we're in development environment
@@ -97,7 +76,6 @@ export const isSentryProduction = env.sentryEnvironment === "production";
  */
 export const {
   NODE_ENV,
-  DATABASE_URL,
   NEXT_PUBLIC_BASE_URL,
   NEXT_PUBLIC_SENTRY_DSN,
   NEXT_PUBLIC_SENTRY_ENVIRONMENT,
