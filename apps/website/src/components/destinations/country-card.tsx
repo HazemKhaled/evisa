@@ -9,7 +9,13 @@ import { getCountryFlagUrl } from "@/lib/utils/flag-utils";
 interface CountryCardProps {
   code: string;
   localizedName: string;
-  visaType: string;
+  /**
+   * The pill to show, or `null` for no pill. A passport-independent card may
+   * only show a pill it can support as a fact about the destination; `null` is
+   * the honest answer when we hold no such fact, and it must render nothing
+   * rather than a vaguer claim.
+   */
+  visaType: string | null;
   href: string;
   heroImage?: string | null;
   /** Badge copy for the card's visa-type pill, from the locale files. */
@@ -44,7 +50,11 @@ export interface VisaBadgeLabels {
   visa: string;
 }
 
-function getVisaTypeInfo(visaType: string, labels: VisaBadgeLabels) {
+function getVisaTypeInfo(
+  visaType: string | null,
+  labels: VisaBadgeLabels
+): { label: string; color: string } | null {
+  if (!visaType) return null;
   const normalized = visaType.toLowerCase().replace(/[_\s-]+/g, "-");
   const entry = VISA_TYPE_STYLES[normalized];
   if (!entry) {
@@ -109,16 +119,18 @@ export function CountryCard({
           {localizedName}
         </h3>
 
-        <div className="mt-2 flex items-center justify-center">
-          <span
-            className={cn(
-              "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-              visaInfo.color
-            )}
-          >
-            {visaInfo.label}
-          </span>
-        </div>
+        {visaInfo ? (
+          <div className="mt-2 flex items-center justify-center">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+                visaInfo.color
+              )}
+            >
+              {visaInfo.label}
+            </span>
+          </div>
+        ) : null}
       </div>
     </Link>
   );
