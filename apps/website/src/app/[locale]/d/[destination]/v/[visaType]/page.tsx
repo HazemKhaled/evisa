@@ -239,12 +239,16 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   const visaUrl = `${baseUrl}/${locale}/d/${destination}/v/${canonicalVisaSlug}`;
   const verified = visaVerifiedFromRecord(visa);
   const feeLabel = formatVisaFeeLabel(visa, tCommon);
-  const processingLabel = formatVisaDaysLabel(
-    visa.processingTime,
-    verified,
-    tCommon
-  );
-  const durationLabel = formatVisaDaysLabel(visa.duration, verified, tCommon);
+  // Hidden rather than hedged when unverified: no invented numbers, no
+  // "not yet verified" placeholder standing in for a fact.
+  const processingLabel =
+    verified && visa.processingTime != null
+      ? formatVisaDaysLabel(visa.processingTime, true, tCommon)
+      : null;
+  const durationLabel =
+    verified && visa.duration != null
+      ? formatVisaDaysLabel(visa.duration, true, tCommon)
+      : null;
   const visaServiceJsonLd = generateVisaServiceJsonLd({
     name: visa.name,
     description:
@@ -335,22 +339,26 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                 {feeLabel}
               </p>
             </div>
-            <div className="rounded-lg border border-gray-200 bg-white p-6">
-              <p className="text-sm font-medium text-gray-600">
-                {tCommon("labels.processingTime")}
-              </p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">
-                {processingLabel}
-              </p>
-            </div>
-            <div className="rounded-lg border border-gray-200 bg-white p-6">
-              <p className="text-sm font-medium text-gray-600">
-                {tCommon("labels.duration")}
-              </p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">
-                {durationLabel}
-              </p>
-            </div>
+            {processingLabel && (
+              <div className="rounded-lg border border-gray-200 bg-white p-6">
+                <p className="text-sm font-medium text-gray-600">
+                  {tCommon("labels.processingTime")}
+                </p>
+                <p className="mt-2 text-2xl font-bold text-gray-900">
+                  {processingLabel}
+                </p>
+              </div>
+            )}
+            {durationLabel && (
+              <div className="rounded-lg border border-gray-200 bg-white p-6">
+                <p className="text-sm font-medium text-gray-600">
+                  {tCommon("labels.duration")}
+                </p>
+                <p className="mt-2 text-2xl font-bold text-gray-900">
+                  {durationLabel}
+                </p>
+              </div>
+            )}
             {visa.maxStay && (
               <div className="rounded-lg border border-gray-200 bg-white p-6">
                 <p className="text-sm font-medium text-gray-600">
