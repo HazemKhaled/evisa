@@ -84,6 +84,9 @@
       "migrations_dir": "../../packages/database/drizzle",
     },
   ],
+  // `CACHE_PURGE_SECRET` is deliberately absent: it is a secret, set with
+  // `wrangler secret put CACHE_PURGE_SECRET`, and the website's
+  // `/api/cache/purge` refuses requests when it is not configured.
   "vars": {
     "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com",
     "NEXT_PUBLIC_SENTRY_DSN": "",
