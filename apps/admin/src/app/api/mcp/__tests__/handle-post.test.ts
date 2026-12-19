@@ -46,8 +46,10 @@ describe("POST /api/mcp", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-    jest.spyOn(console, "info").mockImplementation(() => {});
+    consoleSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    jest.spyOn(console, "info").mockImplementation(() => undefined);
     requireMachineAuth.mockResolvedValue({
       success: true,
       machineId: "mch_test",
