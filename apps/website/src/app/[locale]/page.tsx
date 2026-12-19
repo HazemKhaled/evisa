@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { getLocaleWithRegion } from "@/app/i18n/settings";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
-import { DestinationCard } from "@/components/destinations/destination-card";
+import { CountryCard } from "@/components/destinations/country-card";
 import { VisaTypeCard } from "@/components/destinations/visa-type-card";
 import { SearchForm } from "@/components/search-form";
 import { env } from "@/lib/consts";
@@ -331,7 +331,12 @@ function SearchFormSectionSkeleton() {
 }
 
 async function DestinationsSection({ locale }: { locale: string }) {
-  const { t: tFeatures } = await getTranslation(locale, "features");
+  const [{ t: tFeatures }, { t: tCard }] = await Promise.all([
+    getTranslation(locale, "features"),
+    getTranslation(locale, "destinations-list", {
+      keyPrefix: "destinationCard",
+    }),
+  ]);
   let destinations: Awaited<
     ReturnType<typeof getDestinationsListWithMetadata>
   > = [];
@@ -360,10 +365,14 @@ async function DestinationsSection({ locale }: { locale: string }) {
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {destinations.map(destination => (
-            <DestinationCard
+            <CountryCard
               key={destination.code}
-              destination={destination}
-              locale={locale}
+              code={destination.code}
+              localizedName={destination.localizedName}
+              href={`/${locale}/d/${destination.code}`}
+              heroImage={destination.heroImage}
+              imageAlt={tCard("imageAlt", { name: destination.localizedName })}
+              about={destination.about}
             />
           ))}
         </div>

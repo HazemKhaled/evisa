@@ -68,12 +68,14 @@
     "tryAgain": "Erneut versuchen",
     "goHome": "Zur Startseite",
     "browseDestinations": "Reiseziele durchsuchen",
-    "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team."
+    "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
+    "errorDetails": "Error Details",
+    "digest": "Digest"
   },
   "errors": {
     "generic": {
       "title": "Etwas ist schiefgelaufen",
-      "description": "Entschuldigung, es gab einen Fehler beim Laden dieser Seite. Dies könnte ein vorübergehendes Problem sein.",
+      "description": "Wir entschuldigen uns, aber beim Laden dieser Seite ist ein Fehler aufgetreten. Dies könnte ein vorübergehendes Problem sein.",
       "tryAgain": "Erneut versuchen",
       "goHome": "Zur Startseite",
       "browseDestinations": "Reiseziele durchsuchen",
@@ -81,6 +83,56 @@
       "errorDetails": "Fehlerdetails",
       "digest": "Digest",
       "messageLabel": "Nachricht:"
+    },
+    "notFound": {
+      "title": "Seite nicht gefunden",
+      "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Wenn Sie glauben, dass es sich um einen Irrtum handelt, wenden Sie sich bitte an unser Support-Team.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "serverError": {
+      "title": "Serverfehler",
+      "description": "Es kommt gerade zu Problemen mit unseren Servern. Bitte versuchen Sie es in einem Moment erneut.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "networkError": {
+      "title": "Verbindungsfehler",
+      "description": "Wir haben Probleme, eine Verbindung zu unseren Servern herzustellen. Bitte überprüfen Sie Ihre Internetverbindung.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "clientError": {
+      "title": "Anfragefehler",
+      "description": "Bei Ihrer Anfrage ist ein Fehler aufgetreten. Bitte überprüfen Sie Ihre Eingaben und versuchen Sie es erneut.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "validationError": {
+      "title": "Validierungsfehler",
+      "description": "Einige der angegebenen Angaben sind ungültig. Bitte korrigieren Sie diese und versuchen Sie es erneut.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Wenn das Problem weiterhin besteht, wenden Sie sich bitte an unser Support-Team.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
     }
   },
   "pagination": {

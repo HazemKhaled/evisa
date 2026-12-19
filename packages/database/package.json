@@ -7,13 +7,16 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local --config ../../apps/website/wrangler.jsonc",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config ../../apps/website/wrangler.jsonc",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.migrations.production.jsonc",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.migrations.production.jsonc",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "jest",
     "test:ci": "jest --ci",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "db:migrate:preview": "wrangler d1 migrations apply DB --remote --config wrangler.migrations.preview.jsonc",
+    "db:migrations:check:prod": "node scripts/check-pending-migrations.mjs --target production",
+    "db:migrations:check:preview": "node scripts/check-pending-migrations.mjs --target preview"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4"

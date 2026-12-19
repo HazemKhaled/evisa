@@ -12,7 +12,7 @@ const visaBadges: VisaBadgeLabels = {
 };
 
 describe("CountryCard", () => {
-  it("renders the name, link, and flag image", () => {
+  it("renders the name, link, and badge", () => {
     render(
       <CountryCard
         code="jp"
@@ -28,6 +28,37 @@ describe("CountryCard", () => {
     expect(link).toHaveAttribute("href", "/en/d/JP");
     expect(screen.getByRole("heading", { name: "Japan" })).toBeInTheDocument();
     expect(screen.getByText("eVisa")).toBeInTheDocument();
+  });
+
+  it("hides the decorative country code from the accessible name", () => {
+    render(
+      <CountryCard
+        code="jp"
+        localizedName="Japan"
+        visaType="evisa"
+        href="/en/d/JP"
+        heroImage={null}
+        visaBadges={visaBadges}
+      />
+    );
+
+    expect(screen.getByText("jp")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link")).toHaveAccessibleName("Japan eVisa");
+  });
+
+  it("renders no badge when the caller does not ask for one", () => {
+    render(
+      <CountryCard
+        code="jp"
+        localizedName="Japan"
+        href="/en/d/JP"
+        heroImage={null}
+      />
+    );
+
+    expect(screen.getByRole("link")).toHaveAccessibleName("Japan");
+    expect(screen.queryByText("eVisa")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check requirements")).not.toBeInTheDocument();
   });
 
   it("normalizes supported visa types to display labels", () => {
@@ -108,21 +139,63 @@ describe("CountryCard", () => {
     expect(screen.getByText("digital_nomad")).toBeInTheDocument();
   });
 
-  it("uses the ISO code to source the flag image", () => {
+  it("renders the hero photo with its alt text and no floating flag", () => {
     render(
       <CountryCard
         code="br"
         localizedName="Brasil"
         visaType="visa"
         href="/en/d/BR"
-        heroImage={null}
+        heroImage="https://images.unsplash.com/photo-1"
+        imageAlt="Brasil landscape"
         visaBadges={visaBadges}
       />
     );
 
+    const photo = screen.getByAltText("Brasil landscape");
+    expect(photo).toHaveAttribute("src", "https://images.unsplash.com/photo-1");
+    expect(document.querySelector('img[src*="flagcdn"]')).toBeNull();
+  });
+
+  it("falls back to the flag emoji when there is no hero photo", () => {
+    render(
+      <CountryCard
+        code="br"
+        localizedName="Brasil"
+        href="/en/d/BR"
+        heroImage={null}
+      />
+    );
+
+    expect(screen.getByText("🇧🇷")).toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("renders the description only when one is given", () => {
+    const { rerender } = render(
+      <CountryCard
+        code="jp"
+        localizedName="Japan"
+        href="/en/d/JP"
+        heroImage={null}
+        about="An island country in East Asia."
+      />
+    );
     expect(
-      document.querySelector('img[src="https://flagcdn.com/w320/br.png"]')
-    ).not.toBeNull();
+      screen.getByText("An island country in East Asia.")
+    ).toBeInTheDocument();
+
+    rerender(
+      <CountryCard
+        code="jp"
+        localizedName="Japan"
+        href="/en/d/JP"
+        heroImage={null}
+      />
+    );
+    expect(
+      screen.queryByText("An island country in East Asia.")
+    ).not.toBeInTheDocument();
   });
 
   it("renders the badge in the page language", () => {

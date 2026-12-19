@@ -2,12 +2,14 @@ import { render, screen } from "@testing-library/react";
 
 import { useTranslation } from "../../../app/i18n/client";
 import { ERROR_TYPE } from "../../../lib/types/errors";
-import ErrorPage from "../error-page";
+import ErrorPage, { resolveErrorLocale } from "../error-page";
 
 let mockLocale = "en";
+const mockPathname = "/";
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ locale: mockLocale }),
+  usePathname: () => mockPathname,
 }));
 
 jest.mock("../../../lib/errors/utils", () => ({
@@ -118,7 +120,7 @@ describe("ErrorPage", () => {
     expect(screen.queryByText(/^errors\./)).not.toBeInTheDocument();
   });
 
-  it("falls back to English copy for keys missing from the Arabic catalogue", () => {
+  it("renders the translated error copy for the Arabic catalogue", () => {
     mockLocale = "ar";
 
     render(
@@ -129,9 +131,33 @@ describe("ErrorPage", () => {
       />
     );
 
+    // The Arabic catalogue carries the errors.* keys, so nothing falls back to
+    // English and no raw key reaches the screen.
     expect(
-      screen.getByRole("heading", { level: 1, name: "Page Not Found" })
+      screen.getByRole("heading", { level: 1, name: "الصفحة غير موجودة" })
     ).toBeInTheDocument();
+    expect(screen.queryByText("Page Not Found")).not.toBeInTheDocument();
     expect(screen.queryByText(/^errors\./)).not.toBeInTheDocument();
+  });
+});
+
+describe("resolveErrorLocale", () => {
+  it("prefers the route param", () => {
+    expect(resolveErrorLocale("de", "/ar/irrelevant")).toBe("de");
+  });
+
+  it("reads the locale from the path for the root not-found", () => {
+    // An unmatched path under /ar is rendered by the root not-found, which has
+    // no [locale] param; the first segment still names the locale.
+    expect(resolveErrorLocale(undefined, "/ar/this-page-does-not-exist")).toBe(
+      "ar"
+    );
+    expect(resolveErrorLocale(undefined, "/de/gibt-es-nicht")).toBe("de");
+  });
+
+  it("ignores an unsupported first segment", () => {
+    expect(resolveErrorLocale(undefined, "/nope/whatever")).toBe("en");
+    expect(resolveErrorLocale(undefined, "/")).toBe("en");
+    expect(resolveErrorLocale(undefined, null)).toBe("en");
   });
 });

@@ -171,7 +171,8 @@
       "description": "Se você tem alguma pergunta sobre esta Política de Privacidade, entre em contato conosco:",
       "email": "Email",
       "address": "Endereço",
-      "addressValue": ""
+      "addressValue": "",
+      "emailAddress": "privacy@gettravelvisa.com"
     }
   },
   "terms": {
@@ -258,7 +259,8 @@
       "description": "Para perguntas sobre estes Termos de Serviço, entre em contato conosco:",
       "email": "Email",
       "address": "Endereço",
-      "addressValue": ""
+      "addressValue": "",
+      "emailAddress": "legal@gettravelvisa.com"
     }
   },
   "jsonld": {

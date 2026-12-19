@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { resolveTagLinkHref } from "@/lib/seo-metadata";
 import type { BlogPostData } from "@/lib/services/blog-service";
+import { humanizeTagSlug } from "@/lib/utils/tag-slug";
 
 /**
  * Shared styling constants for blog card components
@@ -39,9 +40,14 @@ export const blogCardStyles = {
   },
 
   meta: {
-    container: "flex items-center space-x-4 text-sm text-gray-500",
+    // The card column is narrow and an Arabic date is a wide string: the row
+    // has to wrap between author and date, never inside the date itself, so
+    // the date keeps `whitespace-nowrap` and the gap replaces `space-x` (which
+    // only sets one physical side and misplaces the gap in RTL).
+    container:
+      "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500",
     author: "font-medium",
-    time: "flex items-center",
+    time: "flex items-center whitespace-nowrap",
   },
 } as const;
 
@@ -95,6 +101,8 @@ interface TagBadgesProps {
   showTags: boolean;
   /** Tag slugs indexable in this locale; non-indexable tags render as non-link badges. */
   indexableTags?: string[];
+  /** Stored tag name per slug; the slug is a URL key and is never the label. */
+  tagLabels?: Record<string, string>;
   ariaLabelFunction?: (tag: string) => string;
 }
 
@@ -103,6 +111,7 @@ export function TagBadges({
   locale,
   showTags,
   indexableTags,
+  tagLabels,
   ariaLabelFunction,
 }: TagBadgesProps) {
   if (!showTags || !tags || tags.length === 0) {
@@ -112,10 +121,11 @@ export function TagBadges({
   return (
     <>
       {tags.slice(0, 3).map(tag => {
+        const label = tagLabels?.[tag] ?? humanizeTagSlug(tag);
         const href = resolveTagLinkHref(tag, locale, indexableTags);
         const badge = (
           <Badge variant="outline" className="hover:bg-gray-100">
-            #{tag}
+            #{label}
           </Badge>
         );
 
@@ -129,8 +139,8 @@ export function TagBadges({
             href={href}
             aria-label={
               ariaLabelFunction
-                ? ariaLabelFunction(tag)
-                : `View blog posts tagged with ${tag}`
+                ? ariaLabelFunction(label)
+                : `View blog posts tagged with ${label}`
             }
           >
             {badge}
@@ -283,6 +293,7 @@ export function BlogCardBadges({
       />
       <TagBadges
         tags={post.tags}
+        tagLabels={post.tagLabels}
         locale={locale}
         showTags={showTags}
         indexableTags={indexableTags}

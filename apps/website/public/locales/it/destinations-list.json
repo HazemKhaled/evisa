@@ -51,12 +51,12 @@
   },
   "loading": "Caricamento destinazioni...",
   "visaBadges": {
-    "evisa": "eVisa",
+    "evisa": "e-visa",
     "eta": "ETA",
-    "visaFree": "Visa-free",
-    "checkRequirements": "Check requirements",
-    "onArrival": "On Arrival",
-    "visa": "Visa"
+    "visaFree": "senza visto",
+    "checkRequirements": "verifica i requisiti",
+    "onArrival": "all'arrivo",
+    "visa": "visto"
   },
   "activeFilters": "Active filters:",
   "other": "Other"

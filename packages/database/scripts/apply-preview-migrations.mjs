@@ -1,22 +1,27 @@
 #!/usr/bin/env node
 /**
- * Apply the D1 migrations to the Preview database as part of a preview build.
+ * Apply the D1 migrations to the preview database as part of a preview build.
  *
  * Workers Builds previews run this before the Worker is uploaded, so a branch
- * preview always has the schema its code expects. Without it the preview
- * database has no tables and the destination and eligibility pages answer 500.
+ * preview always has the schema its code expects.
  *
- * Only preview builds run it: production migrations stay a deliberate,
- * reviewed step, never a side effect of a deploy.
+ * The target is an explicit preview config with the preview database at the top
+ * level. There is no `--preview` flag and no fallback: if the resolved id equals
+ * the production id the build fails rather than migrating production from a
+ * branch build.
  */
 
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import path from "node:path";
 
+const require = createRequire(import.meta.url);
+const {
+  resolveTarget,
+  assertNotProduction,
+} = require("./migration-target.cjs");
+
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
-// The existing website config: the preview database is the `preview_database_id`
-// of the production DB binding, which is what `--preview` targets.
-const config = path.join(repoRoot, "apps/website/wrangler.jsonc");
 
 const isWorkersBuild = process.env.WORKERS_CI === "1";
 const branch = process.env.WORKERS_CI_BRANCH ?? "";
@@ -30,20 +35,26 @@ if (!forced && (!isWorkersBuild || isProductionBranch)) {
   process.exit(0);
 }
 
+let target;
+try {
+  target = assertNotProduction(resolveTarget("preview"));
+} catch (error) {
+  console.error(`preview migrations: ${error.message}`);
+  process.exit(1);
+}
+
 if (!process.env.CLOUDFLARE_API_TOKEN) {
   // A preview that deploys without its migrations looks green and serves 500s.
-  // Fail the build instead, so the missing token is visible as a red check.
   console.error(
     "preview migrations: CLOUDFLARE_API_TOKEN is not set in this build, so the " +
-      "Preview database cannot be migrated. Failing the build rather than " +
-      "deploying an unmigrated preview. Add the token to the Workers Builds " +
-      "environment for this project."
+      "preview database cannot be migrated. Failing the build rather than " +
+      "deploying an unmigrated preview."
   );
   process.exit(1);
 }
 
 console.log(
-  `preview migrations: applying to gtv-app-preview (branch ${branch || "manual"})`
+  `preview migrations: applying to ${target.databaseName} (${target.databaseId}) via ${target.config} (branch ${branch || "manual"})`
 );
 
 execFileSync(
@@ -54,9 +65,8 @@ execFileSync(
     "apply",
     "DB",
     "--remote",
-    "--preview",
     "--config",
-    config,
+    path.join(repoRoot, target.config),
   ],
   { stdio: "inherit", cwd: repoRoot }
 );

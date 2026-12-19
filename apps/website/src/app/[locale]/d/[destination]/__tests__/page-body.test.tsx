@@ -104,8 +104,8 @@ jest.mock("@/components/destinations/destination-hero", () => ({
     mockDestinationHero(props),
 }));
 
-jest.mock("@/components/destinations/destination-card", () => ({
-  DestinationCard: () => null,
+jest.mock("@/components/destinations/country-card", () => ({
+  CountryCard: () => null,
 }));
 
 jest.mock("@/components/blog/blog-post-card", () => ({

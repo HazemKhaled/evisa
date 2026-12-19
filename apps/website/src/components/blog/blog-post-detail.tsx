@@ -9,6 +9,7 @@ import {
   type BlogPostData,
   getIndexableTagsForLocale,
 } from "@/lib/services/blog-service";
+import { humanizeTagSlug } from "@/lib/utils/tag-slug";
 
 import { BlogMarkdownContent } from "./blog-markdown-content";
 import { BlogPostCard } from "./blog-post-card";
@@ -149,6 +150,7 @@ export async function BlogPostDetail({
             <div className="flex flex-wrap gap-2">
               {post.tags.map(tag => {
                 const href = resolveTagLinkHref(tag, locale, indexableTags);
+                const label = post.tagLabels?.[tag] ?? humanizeTagSlug(tag);
 
                 if (!href) {
                   return (
@@ -156,7 +158,7 @@ export async function BlogPostDetail({
                       key={tag}
                       className="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700"
                     >
-                      #{tag}
+                      #{label}
                     </span>
                   );
                 }
@@ -166,9 +168,9 @@ export async function BlogPostDetail({
                     key={tag}
                     href={href}
                     className="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200"
-                    aria-label={t("aria.viewPostsTagged", { tag })}
+                    aria-label={t("aria.viewPostsTagged", { tag: label })}
                   >
-                    #{tag}
+                    #{label}
                   </Link>
                 );
               })}

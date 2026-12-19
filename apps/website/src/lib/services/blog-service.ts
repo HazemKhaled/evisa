@@ -34,6 +34,7 @@ import { MIN_INDEXABLE_TAG_POSTS } from "@/lib/seo-metadata";
 import type {
   BlogFilterOptions,
   BlogPostData,
+  BlogTagRef,
   PaginatedBlogResponse,
 } from "../types/blog";
 
@@ -43,10 +44,20 @@ import type {
 function convertDbToBlogPostData(
   post: unknown,
   i18nContent: unknown,
-  tags: string[] = []
+  tags: BlogTagRef[] = []
 ): BlogPostData {
   const postRecord = post as Record<string, unknown>;
   const i18nRecord = i18nContent as Record<string, unknown>;
+
+  // The card and article footer print the stored name; the slug stays the URL
+  // key only. A tag with no name is left out so renderers can humanize it.
+  const tagLabels: Record<string, string> = {};
+  for (const tag of tags) {
+    const name = tag.name?.trim();
+    if (name) {
+      tagLabels[tag.slug] = name;
+    }
+  }
 
   // Create new flat structure
   const blogPost: BlogPostData = {
@@ -69,7 +80,8 @@ function convertDbToBlogPostData(
     passports: postRecord.passports
       ? String(postRecord.passports).split(",")
       : undefined,
-    tags,
+    tags: tags.map(tag => tag.slug),
+    tagLabels,
     related_visas: postRecord.passports
       ? String(postRecord.passports).split(",")
       : [],
@@ -87,19 +99,23 @@ function convertDbToBlogPostData(
 async function getTagsForPostIds(
   db: ReturnType<typeof getDb>,
   postIds: number[]
-): Promise<Map<number, string[]>> {
+): Promise<Map<number, BlogTagRef[]>> {
   if (postIds.length === 0) return new Map();
   const rows = await selectInChunks(postIds, chunk =>
     db
-      .select({ postId: blogPostTags.postId, tagSlug: blogTags.slug })
+      .select({
+        postId: blogPostTags.postId,
+        tagSlug: blogTags.slug,
+        tagName: blogTags.name,
+      })
       .from(blogPostTags)
       .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
       .where(inArray(blogPostTags.postId, chunk))
   );
-  const map = new Map<number, string[]>();
+  const map = new Map<number, BlogTagRef[]>();
   for (const row of rows) {
     const existing = map.get(row.postId) ?? [];
-    existing.push(row.tagSlug);
+    existing.push({ slug: row.tagSlug, name: row.tagName });
     map.set(row.postId, existing);
   }
   return map;
@@ -789,12 +805,17 @@ export async function getBlogPostBySlug(
 
     // Get tags for the post
     const postTags = await getDb()
-      .select({ tagSlug: blogTags.slug })
+      .select({ tagSlug: blogTags.slug, tagName: blogTags.name })
       .from(blogPostTags)
       .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
       .where(eq(blogPostTags.postId, result.post.id));
 
-    const tags = postTags.map((tag: { tagSlug: string }) => tag.tagSlug);
+    const tags: BlogTagRef[] = postTags.map(
+      (tag: { tagSlug: string; tagName: string | null }) => ({
+        slug: tag.tagSlug,
+        name: tag.tagName,
+      })
+    );
 
     // Cache the found result
     const cachedFn = unstable_cache(

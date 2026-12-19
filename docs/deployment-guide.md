@@ -277,18 +277,54 @@ git commit -m "db: add visa_eligibility.notes column"
 
 ### Migration Commands
 
-```bash
+````bash
 # Local development
 pnpm db:migrate                    # Apply to the local D1
 pnpm db:migrate:remote             # Apply to the production D1 (binding DB -> gtv-db)
 
+# Migrations are a deliberate step, never a side effect of a deploy
+
+Migrations run only through wrangler, by hand, with a command that names the
+database:
+
+```bash
+# production (gtv-db)
+pnpm --filter @repo/database db:migrate:remote
+
+# preview (gtv-app-preview)
+pnpm --filter @repo/database db:migrate:preview
+
+# what is pending, without applying anything
+pnpm --filter @repo/database db:migrations:check:prod
+pnpm --filter @repo/database db:migrations:check:preview
+````
+
+Both Worker deploys run the pending-migrations gate before the build:
+`node packages/database/scripts/check-pending-migrations.mjs --target production`.
+The gate lists what is unapplied and fails the build. It never applies anything,
+so a deploy either proceeds because the database is already migrated, or stops
+and names the migration you forgot.
+
+Preview builds additionally run `apply-preview-migrations.mjs`, which targets an
+explicit preview config (`packages/database/wrangler.migrations.preview.jsonc`)
+with the preview database at the top level. There is no `--preview` flag and no
+fallback: if the resolved database id equals production's, the build fails.
+
+This exists because a schema change reached code without reaching the database,
+and nothing in either deploy path looked. The signal was missing, not the
+tooling.
+
 # Check migration status
+
 wrangler d1 migrations list DB --remote --config apps/website/wrangler.jsonc
 
 # Rollback (if needed)
+
 wrangler d1 migrations apply gtv-db --remote --dry-run
+
 # Then manually create rollback migration
-```
+
+````
 
 ### Production Migration Safety
 
@@ -315,7 +351,7 @@ wrangler secret put JITSU_API_KEY --config apps/website/wrangler.jsonc
 # Admin worker (gtv-admin)
 wrangler secret put CLERK_SECRET_KEY --config apps/admin/wrangler.jsonc
 wrangler secret put CLERK_WEBHOOK_SECRET --config apps/admin/wrangler.jsonc
-```
+````
 
 The admin MCP needs no extra secret: it accepts Clerk OAuth access tokens whose audience is
 `https://admin.gettravelvisa.com/api/mcp`, the URL registered in the Clerk dashboard under
@@ -332,10 +368,9 @@ wrangler secret list --config apps/admin/wrangler.jsonc
 
 Only the two existing workflows read repository secrets:
 
-| Secret                  | Workflow                    | Description                    |
-| ----------------------- | --------------------------- | ------------------------------ |
-| `CODECOV_TOKEN`         | `test.yml`                  | Coverage upload                |
-
+| Secret          | Workflow   | Description     |
+| --------------- | ---------- | --------------- |
+| `CODECOV_TOKEN` | `test.yml` | Coverage upload |
 
 There are no deployment secrets, because nothing in Actions deploys.
 

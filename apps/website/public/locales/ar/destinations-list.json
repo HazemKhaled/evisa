@@ -27,7 +27,9 @@
     "visaTypes": "أنواع التأشيرة",
     "processingTime": "المعالجة",
     "viewDetails": "عرض التفاصيل",
-    "imageAlt": "{{name}} landscape"
+    "imageAlt": "{{name}} landscape",
+    "days": "days",
+    "notAvailable": "N/A"
   },
   "empty": {
     "title": "لم يتم العثور على وجهات",
@@ -49,12 +51,12 @@
   },
   "loading": "جاري تحميل الوجهات...",
   "visaBadges": {
-    "evisa": "eVisa",
-    "eta": "ETA",
-    "visaFree": "Visa-free",
-    "checkRequirements": "Check requirements",
-    "onArrival": "On Arrival",
-    "visa": "Visa"
+    "evisa": "فيزا إلكترونية",
+    "eta": "eTA",
+    "visaFree": "بدون تأشيرة",
+    "checkRequirements": "تحقق من المتطلبات",
+    "onArrival": "عند الوصول",
+    "visa": "تأشيرة"
   },
   "activeFilters": "Active filters:",
   "other": "Other"

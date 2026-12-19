@@ -51,12 +51,12 @@
   },
   "loading": "Загрузка направлений...",
   "visaBadges": {
-    "evisa": "eVisa",
+    "evisa": "Электронная виза",
     "eta": "ETA",
-    "visaFree": "Visa-free",
-    "checkRequirements": "Check requirements",
-    "onArrival": "On Arrival",
-    "visa": "Visa"
+    "visaFree": "без визы",
+    "checkRequirements": "проверить требования",
+    "onArrival": "Виза по прибытии",
+    "visa": "виза"
   },
   "activeFilters": "Active filters:",
   "other": "Other"

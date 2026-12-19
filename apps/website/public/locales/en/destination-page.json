@@ -21,7 +21,8 @@
     "visaFreeAvailable": "Visa-free travel available",
     "visaOnArrivalAvailable": "Visa on arrival",
     "viewTravelGuides": "View Travel Guides",
-    "imageAlt": "{{name}} landscape"
+    "imageAlt": "{{name}} landscape",
+    "passportBadge": "Your passport eligibility"
   },
   "visaOptions": {
     "title": "Visa Options",
@@ -109,24 +110,24 @@
   },
   "faq": {
     "question": "Do I need a visa to travel to {{destination}}?",
-    "answer": "Information about {{visaType}} visa requirements for {{destination}} is available on this page.",
+    "answer": "Information about {{visaTypeTitle}} requirements for {{destination}} is available on this page.",
     "field": {
       "fee": {
-        "question": "What is the fee for a {{visaType}} visa to {{destination}}?",
-        "answer": "The fee for a {{visaType}} visa to {{destination}} is {{fee}} {{currency}}."
+        "question": "What is the fee for {{article}} {{visaTypeTitle}} to {{destination}}?",
+        "answer": "The fee for {{article}} {{visaTypeTitle}} to {{destination}} is {{fee}} {{currency}}."
       },
       "processingTime": {
-        "question": "What is the processing time for a {{visaType}} visa to {{destination}}?",
-        "answer": "The processing time for a {{visaType}} visa to {{destination}} is {{days}} days.",
-        "answer_one": "The processing time for a {{visaType}} visa to {{destination}} is {{days}} day."
+        "question": "What is the processing time for {{article}} {{visaTypeTitle}} to {{destination}}?",
+        "answer": "The processing time for {{article}} {{visaTypeTitle}} to {{destination}} is {{days}} days.",
+        "answer_one": "The processing time for {{article}} {{visaTypeTitle}} to {{destination}} is {{days}} day."
       },
       "maxStay": {
-        "question": "What is the maximum stay allowed with a {{visaType}} visa to {{destination}}?",
-        "answer": "The maximum stay allowed with a {{visaType}} visa to {{destination}} is {{days}} days.",
-        "answer_one": "The maximum stay allowed with a {{visaType}} visa to {{destination}} is {{days}} day."
+        "question": "What is the maximum stay allowed with {{article}} {{visaTypeTitle}} to {{destination}}?",
+        "answer": "The maximum stay allowed with {{article}} {{visaTypeTitle}} to {{destination}} is {{days}} days.",
+        "answer_one": "The maximum stay allowed with {{article}} {{visaTypeTitle}} to {{destination}} is {{days}} day."
       },
       "requirements": {
-        "question": "What are the requirements for a {{visaType}} visa to {{destination}}?",
+        "question": "What are the requirements for {{article}} {{visaTypeTitle}} to {{destination}}?",
         "answer": "{{requirements}}"
       }
     }
@@ -193,5 +194,9 @@
       "costVisaFreeAnswer": "Entry to {{destination}} is visa-free for {{passport}} citizens for short-term visits.",
       "costRangeAnswer": "Visa fees for {{destination}} range from {{feeSummary}} depending on the visa type and processing speed."
     }
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "destinations": "Destinations"
   }
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { useTranslation } from "@/app/i18n/client";
+import { languages } from "@/app/i18n/settings";
 import { classifyError, logError } from "@/lib/errors/utils";
 import { ERROR_TYPE, type ErrorPageProps } from "@/lib/types/errors";
 
@@ -11,6 +12,29 @@ import ErrorActions from "./error-actions";
 
 interface ErrorPageComponentProps extends ErrorPageProps {
   showBrowseDestinations?: boolean;
+}
+
+/**
+ * Locale for the error copy.
+ *
+ * `[locale]/not-found` and `[locale]/error` hand the locale over as a route
+ * param. An unmatched path under `/ar` or `/de` is rendered by the root
+ * not-found, which sits outside the `[locale]` segment and has no param — it
+ * used to fall back to English and render an English 404 inside an otherwise
+ * Arabic site. Reading the first path segment covers that case.
+ */
+export function resolveErrorLocale(
+  paramLocale: string | string[] | undefined,
+  pathname: string | null
+): string {
+  if (typeof paramLocale === "string" && languages.includes(paramLocale)) {
+    return paramLocale;
+  }
+  const [firstSegment] = (pathname ?? "").split("/").filter(Boolean);
+  if (firstSegment && languages.includes(firstSegment)) {
+    return firstSegment;
+  }
+  return "en";
 }
 
 export default function ErrorPage({
@@ -21,7 +45,11 @@ export default function ErrorPage({
   showBrowseDestinations = false,
 }: ErrorPageComponentProps) {
   const params = useParams();
-  const locale = (params?.locale as string) || "en";
+  const pathname = usePathname();
+  const locale = resolveErrorLocale(
+    params?.locale as string | string[] | undefined,
+    pathname
+  );
   const { t } = useTranslation(locale, "common");
 
   // Log the error

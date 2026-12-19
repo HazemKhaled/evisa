@@ -68,12 +68,14 @@
     "tryAgain": "Riprova",
     "goHome": "Vai alla home",
     "browseDestinations": "Sfoglia destinazioni",
-    "helpText": "Se il problema persiste, contatta il nostro team di supporto."
+    "helpText": "Se il problema persiste, contatta il nostro team di supporto.",
+    "errorDetails": "Error Details",
+    "digest": "Digest"
   },
   "errors": {
     "generic": {
       "title": "Qualcosa è andato storto",
-      "description": "Siamo spiacenti, ma c'è stato un errore nel caricamento di questa pagina. Questo potrebbe essere un problema temporaneo.",
+      "description": "Ci scusiamo, ma si è verificato un errore durante il caricamento di questa pagina. Potrebbe trattarsi di un problema temporaneo.",
       "tryAgain": "Riprova",
       "goHome": "Vai alla home",
       "browseDestinations": "Sfoglia destinazioni",
@@ -81,6 +83,56 @@
       "errorDetails": "Dettagli dell'errore",
       "digest": "Digest",
       "messageLabel": "Messaggio:"
+    },
+    "notFound": {
+      "title": "Pagina non trovata",
+      "description": "La pagina che stai cercando non esiste o è stata spostata.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Se pensi che si tratti di un errore, contatta il nostro team di supporto.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "serverError": {
+      "title": "Errore del server",
+      "description": "Stiamo riscontrando problemi con i nostri server. Riprova tra un momento.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Se il problema persiste, contatta il nostro team di supporto.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "networkError": {
+      "title": "Errore di connessione",
+      "description": "Stiamo avendo difficoltà a connetterci ai nostri server. Controlla la tua connessione internet.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Se il problema persiste, contatta il nostro team di supporto.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "clientError": {
+      "title": "Errore della richiesta",
+      "description": "Si è verificato un problema con la tua richiesta. Controlla i dati inseriti e riprova.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Se il problema persiste, contatta il nostro team di supporto.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
+    },
+    "validationError": {
+      "title": "Errore di validazione",
+      "description": "Alcune delle informazioni fornite non sono valide. Correggile e riprova.",
+      "tryAgain": "Try Again",
+      "goHome": "Go Home",
+      "browseDestinations": "Browse Destinations",
+      "helpText": "Se il problema persiste, contatta il nostro team di supporto.",
+      "errorDetails": "Error Details",
+      "digest": "Digest"
     }
   },
   "pagination": {

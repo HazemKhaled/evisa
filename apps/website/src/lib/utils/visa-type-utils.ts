@@ -267,3 +267,20 @@ export function formatVisaTypeLabel(type: string): string {
     .trim()
     .replace(/\b\w/g, char => char.toUpperCase());
 }
+
+/**
+ * Display title for a visa type: "Tourist visa", but never "Evisa visa".
+ *
+ * Several surfaces append the word "visa" to the type label. A type whose
+ * label already ends in "visa" (for example the `evisa` token) would otherwise
+ * render "Evisa visa", so the suffix is skipped when the label carries it.
+ */
+export function formatVisaTypeTitle(type: string): string {
+  const label = formatVisaTypeLabel(type);
+  return /visa$/i.test(label) ? label : `${label} visa`;
+}
+
+/** Indefinite article for a display title, by first letter. */
+export function visaTypeArticle(title: string): string {
+  return /^[aeiou]/i.test(title) ? "an" : "a";
+}
