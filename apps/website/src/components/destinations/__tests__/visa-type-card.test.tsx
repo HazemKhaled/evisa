@@ -6,6 +6,7 @@ import type { VisaTypeWithI18n } from "@/lib/services/visa-service";
 import { VisaTypeCard } from "../visa-type-card";
 
 const tCommon = (key: string) => key;
+const tDestinationPage = (key: string) => key;
 
 const baseVisaType: VisaTypeWithI18n = {
   id: 1,
@@ -39,6 +40,7 @@ describe("VisaTypeCard max stay provenance", () => {
         }}
         locale="en"
         tCommon={tCommon}
+        tDestinationPage={tDestinationPage}
       />
     );
 
@@ -52,7 +54,12 @@ describe("VisaTypeCard max stay provenance", () => {
 
   it("leaves the tile without a title when no source is recorded", () => {
     render(
-      <VisaTypeCard visaType={baseVisaType} locale="en" tCommon={tCommon} />
+      <VisaTypeCard
+        visaType={baseVisaType}
+        locale="en"
+        tCommon={tCommon}
+        tDestinationPage={tDestinationPage}
+      />
     );
 
     const tile = screen
