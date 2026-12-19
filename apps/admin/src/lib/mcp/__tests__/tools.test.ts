@@ -414,6 +414,160 @@ describe("MCP direct-write tools", () => {
         })
       );
     });
+
+    // The four new visa types could not carry a source, so their fees read as
+    // uncited. A rejected source has to fail loudly here: a silently dropped
+    // sourceUrl is the same uncited fee with a green audit row.
+    it("create_visa_type rejects a non-http source scheme", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "AT",
+          type: "tourist",
+          duration: 90,
+          processingTime: 15,
+          fee: 90,
+          sourceUrl: "ftp://bmeia.gv.at/visa",
+          i18n: [{ locale: "en", name: "Tourist Visa" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/sourceUrl/);
+    });
+
+    it("create_visa_type rejects a verification date it cannot parse", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "AT",
+          type: "tourist",
+          duration: 90,
+          processingTime: 15,
+          fee: 90,
+          lastVerifiedAt: "last week",
+          i18n: [{ locale: "en", name: "Tourist Visa" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/lastVerifiedAt/);
+    });
+
+    it("create_visa_type rejects an isFree that is not a boolean", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "AT",
+          type: "tourist",
+          duration: 90,
+          processingTime: 15,
+          fee: 0,
+          isFree: "yes",
+          i18n: [{ locale: "en", name: "Tourist Visa" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/isFree/);
+    });
+
+    it("create_visa_type rejects a maxStay that is not a number", async () => {
+      const result = await callMcpTool(
+        "create_visa_type",
+        {
+          destinationCode: "AT",
+          type: "tourist",
+          duration: 90,
+          processingTime: 15,
+          fee: 90,
+          maxStay: "ninety days",
+          i18n: [{ locale: "en", name: "Tourist Visa" }],
+        },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/maxStay/);
+    });
+
+    it("update_visa_type clears provenance when null is passed", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, sourceUrl: null, lastVerifiedAt: null },
+        ctx
+      );
+      expect(result.ok).toBe(true);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({ sourceUrl: null, lastVerifiedAt: null })
+      );
+    });
+
+    it("update_visa_type rejects an invalid source instead of writing it", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, sourceUrl: "ask the embassy" },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/sourceUrl/);
+      expect(updateSet).not.toHaveBeenCalled();
+    });
+
+    it("update_visa_type rejects an unparseable verification date", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, lastVerifiedAt: "19/12/2026-ish" },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/lastVerifiedAt/);
+    });
+
+    it("update_visa_type rejects an isFree that is not a boolean", async () => {
+      resetChain([
+        {
+          id: 12,
+          destinationCode: "JP",
+          type: "tourist",
+          currency: "USD",
+          deletedAt: null,
+        },
+      ]);
+      const result = await callMcpTool(
+        "update_visa_type",
+        { id: 12, isFree: "true" },
+        ctx
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/isFree/);
+    });
   });
 
   describe("eligibility", () => {
