@@ -169,7 +169,8 @@ describe("getVisaTypesByDestination localized requirement text", () => {
     const queries: {
       name: string;
       run: () => Promise<
-        { requirements: string[] | null; documents: string[] | null } | undefined
+        | { requirements: string[] | null; documents: string[] | null }
+        | undefined
       >;
     }[] = [
       {
