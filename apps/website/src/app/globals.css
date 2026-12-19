@@ -73,6 +73,28 @@
     font-family: var(--font-family-sans);
   }
 
+  /*
+   * Cairo's glyph box is taller than its em box, so Tailwind's paired
+   * line-heights (1.11-1.43x the font size) cut Arabic descenders wherever a
+   * container clips - a line-clamp-2 card title, an overflow-hidden card. At
+   * 14px the font needs ~23px, at 20px ~33px, at 36px ~47px. Arabic therefore
+   * gets the leading its font actually needs, by script and not by component,
+   * so every heading, breadcrumb, card title and button inherits it. Latin
+   * locales keep their existing rhythm untouched.
+   */
+  html[lang="ar"],
+  html[dir="rtl"] {
+    --text-xs--line-height: 1.15rem;
+    --text-sm--line-height: 1.4rem;
+    --text-base--line-height: 1.65rem;
+    --text-lg--line-height: 1.85rem;
+    --text-xl--line-height: 2.05rem;
+    --text-2xl--line-height: 2.45rem;
+    --text-3xl--line-height: 2.8rem;
+    --text-4xl--line-height: 3.15rem;
+    --text-5xl--line-height: 3.6rem;
+  }
+
   body {
     background-color: hsl(var(--color-background));
     color: hsl(var(--color-foreground));
