@@ -513,10 +513,14 @@ export async function getPassportMobility(
         for (const row of rows) {
           if (row.code === normalizedPassport) continue;
 
-          const rowStatus = STATUS_PRIORITY[
-            row.eligibilityStatus as EligibilityStatus
-          ]
-            ? (row.eligibilityStatus as EligibilityStatus)
+          // Own-property check: an inherited key like "constructor" must not
+          // pass validation, so a bad stored status counts as "unknown".
+          const statusKey = row.eligibilityStatus as string;
+          const rowStatus = Object.prototype.hasOwnProperty.call(
+            STATUS_PRIORITY,
+            statusKey
+          )
+            ? (statusKey as EligibilityStatus)
             : null;
 
           const existing = bestByDestination.get(row.code);

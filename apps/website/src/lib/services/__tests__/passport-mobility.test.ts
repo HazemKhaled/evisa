@@ -174,4 +174,21 @@ describe("getPassportMobility", () => {
     const r = result as NonNullable<typeof result>;
     expect(r.destinations[0].destinationName).toBe("AE");
   });
+
+  it("counts an inherited-key status as unknown, never as a real status", async () => {
+    mockDb(
+      [
+        row("US", null, { name: "United States" }),
+        row("AE", "constructor", { name: "United Arab Emirates" }),
+      ],
+      [row("US", null, { name: "United States" })]
+    );
+
+    const result = await getPassportMobility("US", "en");
+
+    expect(result).not.toBeNull();
+    const r = result as NonNullable<typeof result>;
+    expect(r.destinations[0].eligibilityStatus).toBe("unknown");
+    expect(r.statusCounts.unknown).toBe(1);
+  });
 });
