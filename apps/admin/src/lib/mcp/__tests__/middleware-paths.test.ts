@@ -4,6 +4,7 @@
 import {
   isHealthPath,
   isMcpPath,
+  isOAuthMetadataPath,
   isPreviewClerkBypassEnabled,
   isProductionAdminHost,
   missingClerkSecretMode,
@@ -17,6 +18,18 @@ describe("shouldSkipSessionProtect", () => {
     expect(shouldSkipSessionProtect("/api/health")).toBe(true);
     expect(isMcpPath("/api/mcp")).toBe(true);
     expect(isHealthPath("/api/health")).toBe(true);
+  });
+
+  it("skips session protect for the OAuth discovery documents", () => {
+    expect(
+      shouldSkipSessionProtect("/.well-known/oauth-protected-resource")
+    ).toBe(true);
+    expect(
+      shouldSkipSessionProtect("/.well-known/oauth-authorization-server")
+    ).toBe(true);
+    expect(isOAuthMetadataPath("/.well-known/oauth-protected-resource")).toBe(
+      true
+    );
   });
 
   it("does not skip session protect for other admin routes", () => {
@@ -151,7 +164,7 @@ describe("middleware MCP vs session protect wiring", () => {
     expect(mod.shouldSkipSessionProtect("/approvals")).toBe(false);
 
     const matcher = mod.config.matcher as string[];
-    // MCP must be included so Clerk can verify M2M tokens
+    // MCP must be included so Clerk can verify OAuth tokens
     expect(matcher.every(p => !p.includes("mcp"))).toBe(true);
     expect(matcher.some(p => p.includes("health"))).toBe(true);
 

@@ -20,6 +20,7 @@
     "sentry:upload": "pnpm sentry:upload-maps"
   },
   "dependencies": {
+    "@clerk/mcp-tools": "^1.2.1",
     "@hookform/resolvers": "5.9.2",
     "@repo/auth": "workspace:*",
     "@repo/database": "workspace:*",
