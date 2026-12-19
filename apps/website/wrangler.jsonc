@@ -132,10 +132,11 @@
    * binding below carries no namespace id.
    */
   "previews": {
-    // Repeated so a Preview keeps production's runtime behaviour even if the
-    // top-level value moves.
-    "compatibility_date": "2026-03-15",
-    "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+    // compatibility_date and compatibility_flags are NOT valid here: wrangler's
+    // PreviewsConfig schema accepts only bindings, vars and a few observability
+    // keys, and rejects these two with "Unexpected fields found in previews
+    // field". A preview deployment inherits the top-level values above, which is
+    // what keeps previews on the same runtime as production.
     "vars": {
       "NEXT_PUBLIC_SENTRY_DSN": "https://3b385ea99f6e37f235ec970a5e46cfad@o929566.ingest.us.sentry.io/4509917829005312",
       "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",

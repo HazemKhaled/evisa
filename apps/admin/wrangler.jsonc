@@ -105,10 +105,9 @@
    * between the two Preview workers.
    */
   "previews": {
-    // Repeated so a Preview keeps production's runtime behaviour even if the
-    // top-level value moves.
-    "compatibility_date": "2026-03-15",
-    "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+    // compatibility_date and compatibility_flags are NOT valid here: wrangler's
+    // PreviewsConfig schema rejects them ("Unexpected fields found in previews
+    // field"). Previews inherit the top-level values above.
     // Explicit opt-in so middleware may soft-skip Clerk when Preview Base
     // secrets are not set. Never set this on production.
     "vars": {
