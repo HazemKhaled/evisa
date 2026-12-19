@@ -70,7 +70,7 @@ describe("CountryCard", () => {
     );
 
     expect(
-      document.querySelector('img[src="https://flagcdn.com/w320/br.svg"]')
+      document.querySelector('img[src="https://flagcdn.com/w320/br.png"]')
     ).not.toBeNull();
   });
 });
