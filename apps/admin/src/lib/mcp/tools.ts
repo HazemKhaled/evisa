@@ -53,7 +53,8 @@ async function purgeBlogCachesForPost(slug: string): Promise<void> {
 }
 
 export interface ToolCallContext {
-  machineId: string;
+  /** Verified caller identity: the Clerk user id behind the OAuth token. */
+  actor: string;
 }
 
 export interface ToolCallResult {
@@ -91,7 +92,7 @@ function audit(
   result: ToolCallResult
 ): ToolCallResult {
   logMcpAudit({
-    actor: ctx.machineId,
+    actor: ctx.actor,
     tool,
     entity,
     id,

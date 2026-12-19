@@ -14,11 +14,48 @@ interface McpTestResponse {
   };
 }
 
-const requireMachineAuth = jest.fn();
 const callMcpTool = jest.fn();
 
-jest.mock("@repo/auth/server", () => ({
-  requireMachineAuth: (...args: unknown[]) => requireMachineAuth(...args),
+// The route builds its wrapper at import time, before this file's consts are
+// initialised, so the recorded options live on a global instead.
+interface ClerkWrapperGlobal {
+  __clerkMcpWrapper?: { options: unknown[] };
+}
+
+function clerkWrapperCalls(): { options: unknown[] } | undefined {
+  return (globalThis as unknown as ClerkWrapperGlobal).__clerkMcpWrapper;
+}
+
+jest.mock("@clerk/mcp-tools/next", () => ({
+  clerkInstrumentHandler: (
+    handler: (req: Request, opts: { authInfo?: unknown }) => unknown,
+    options: unknown
+  ) => {
+    const store = globalThis as unknown as ClerkWrapperGlobal;
+    store.__clerkMcpWrapper ??= { options: [] };
+    store.__clerkMcpWrapper.options.push(options);
+    // Stands in for Clerk's token check: a request to `?noauth=1` arrives
+    // unverified, everything else carries a verified user.
+    // Stands in for Clerk's token check, challenge included.
+    return (req: Request) => {
+      if (new URL(req.url).searchParams.has("noauth")) {
+        return new Response(
+          JSON.stringify({
+            error: "Unauthorized: OAuth access token required",
+          }),
+          { status: 401, headers: { "content-type": "application/json" } }
+        );
+      }
+
+      return handler(req, {
+        authInfo: {
+          clientId: "clt_test",
+          scopes: ["profile", "email"],
+          extra: { userId: "user_test" },
+        },
+      });
+    };
+  },
 }));
 
 jest.mock("../../../lib/mcp/tools", () => ({
@@ -31,7 +68,14 @@ describe("admin MCP API route", () => {
   });
 
   describe("GET", () => {
-    it("returns ok without auth", async () => {
+    it("returns 401 for an unauthenticated GET (OAuth challenge)", async () => {
+      const response = await GET(
+        new NextRequest("http://localhost/api/mcp?noauth=1")
+      );
+      expect(response.status).toBe(401);
+    });
+
+    it("returns ok with a verified token", async () => {
       const response = await GET(new NextRequest("http://localhost/api/mcp"));
       const body = (await response.json()) as McpTestResponse;
       expect(response.status).toBe(200);
@@ -50,13 +94,15 @@ describe("admin MCP API route", () => {
   });
 
   describe("auth", () => {
-    it("returns 401 when M2M token is missing/invalid", async () => {
-      requireMachineAuth.mockResolvedValue({
-        success: false,
-        error: "Unauthorized: Valid Clerk M2M token required",
+    it("configures Clerk OAuth for the registered MCP URL", () => {
+      expect(clerkWrapperCalls()?.options).toContainEqual({
+        resourceUrl: "https://admin.gettravelvisa.com/api/mcp",
+        requiredScopes: ["profile", "email"],
       });
+    });
 
-      const request = new NextRequest("http://localhost/api/mcp", {
+    it("returns 401 when the request carries no verified token", async () => {
+      const request = new NextRequest("http://localhost/api/mcp?noauth=1", {
         method: "POST",
         body: JSON.stringify({
           jsonrpc: "2.0",
@@ -68,33 +114,10 @@ describe("admin MCP API route", () => {
       const response = await POST(request);
       expect(response.status).toBe(401);
       const body = (await response.json()) as McpTestResponse;
-      expect(String(body.error)).toMatch(/M2M|Unauthorized/i);
+      expect(String(body.error)).toMatch(/OAuth/i);
     });
 
-    it("returns 401 when requireMachineAuth throws (Clerk unavailable)", async () => {
-      requireMachineAuth.mockRejectedValue(
-        new Error("auth() without middleware")
-      );
-
-      const request = new NextRequest("http://localhost/api/mcp", {
-        method: "POST",
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          method: "tools/list",
-          id: 1,
-        }),
-      });
-
-      const response = await POST(request);
-      expect(response.status).toBe(401);
-    });
-
-    it("returns 200 for tools/list with a valid M2M token", async () => {
-      requireMachineAuth.mockResolvedValue({
-        success: true,
-        machineId: "mch_test",
-      });
-
+    it("returns 200 for tools/list with a verified token", async () => {
       const request = new NextRequest("http://localhost/api/mcp", {
         method: "POST",
         body: JSON.stringify({
@@ -125,13 +148,6 @@ describe("admin MCP API route", () => {
   });
 
   describe("tools/call", () => {
-    beforeEach(() => {
-      requireMachineAuth.mockResolvedValue({
-        success: true,
-        machineId: "mch_test",
-      });
-    });
-
     it("rejects unknown tools including delete", async () => {
       callMcpTool.mockResolvedValue({
         ok: false,
@@ -158,13 +174,6 @@ describe("admin MCP API route", () => {
 });
 
 describe("JSON-RPC methods", () => {
-  beforeEach(() => {
-    requireMachineAuth.mockResolvedValue({
-      success: true,
-      machineId: "mch_test",
-    });
-  });
-
   it("handles initialize", async () => {
     const request = new NextRequest("http://localhost/api/mcp", {
       method: "POST",

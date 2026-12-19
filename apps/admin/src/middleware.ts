@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import {
   isHealthPath,
   isMcpPath,
+  isOAuthMetadataPath,
   isPreviewClerkBypassEnabled,
   missingClerkSecretMode,
   shouldSkipSessionProtect,
@@ -12,6 +13,7 @@ import {
 export {
   isHealthPath,
   isMcpPath,
+  isOAuthMetadataPath,
   isPreviewClerkBypassEnabled,
   missingClerkSecretMode,
   shouldSkipSessionProtect,
@@ -20,6 +22,7 @@ export {
 const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/.well-known/(.*)",
   "/robots.txt",
 ]);
 
@@ -37,9 +40,10 @@ const clerkHandler = clerkMiddleware(async (auth, request) => {
  * Missing CLERK_SECRET_KEY fails closed (503) unless
  * ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW is explicitly set (Workers Preview only).
  *
- * MCP stays in the matcher so Clerk can verify M2M tokens in the route handler,
- * but session protect is skipped. Without a secret, MCP gets next() so the
- * route returns 401 (not 503). Health stays matcher-excluded.
+ * MCP stays in the matcher so Clerk can verify OAuth tokens in the route
+ * handler, but session protect is skipped. Without a secret, MCP gets next() so
+ * the route answers with its own 401/5xx (not 503). Health stays
+ * matcher-excluded.
  */
 export default function middleware(
   request: NextRequest,
@@ -52,7 +56,7 @@ export default function middleware(
   }
 
   if (!process.env.CLERK_SECRET_KEY?.trim()) {
-    // MCP: let the route handler return 401 via requireMachineAuth.
+    // MCP: let the route handler answer through clerkInstrumentHandler.
     if (isMcpPath(pathname)) {
       return NextResponse.next();
     }

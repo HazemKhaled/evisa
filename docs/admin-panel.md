@@ -343,9 +343,9 @@ SENTRY_DSN=https://xxx@sentry.io/xxx
 - **Clerk Authentication**: All routes protected
 - **Session Check**: `requireAdminAuth()` (`packages/auth/src/server.ts`) only verifies that a
   Clerk session exists (`userId`); it does not read a role or `publicMetadata`. The real boundary
-  is Clerk's sign-up setting plus invited accounts. Machine clients go through
-  `requireMachineAuth()`, which requires an M2M token from a machine listed in
-  `MCP_ALLOWED_MACHINE_IDS` and fails closed when that variable is unset
+  is Clerk's sign-up setting plus invited accounts. The MCP endpoint is the exception: it takes a
+  Clerk OAuth access token with this server as its audience, verified by `clerkInstrumentHandler`
+  from `@clerk/mcp-tools`. There is no static or machine token
 - **IP Allowlist**: Optional Cloudflare Access policy
 
 ### Data Validation

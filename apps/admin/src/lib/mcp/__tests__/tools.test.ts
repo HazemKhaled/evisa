@@ -101,7 +101,7 @@ jest.mock("../../public-site-cache", () => ({
 }));
 
 describe("MCP direct-write tools", () => {
-  const ctx = { machineId: "mch_test" };
+  const ctx = { actor: "user:user_test" };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -390,7 +390,7 @@ describe("MCP direct-write tools", () => {
       expect(invalidatePublicBlog).toHaveBeenCalled();
       expect(logMcpAudit).toHaveBeenCalledWith(
         expect.objectContaining({
-          actor: "mch_test",
+          actor: "user:user_test",
           tool: "create_blog_post",
           entity: "blog_post",
           id: 99,

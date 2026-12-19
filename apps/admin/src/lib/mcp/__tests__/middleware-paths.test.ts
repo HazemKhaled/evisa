@@ -4,6 +4,7 @@
 import {
   isHealthPath,
   isMcpPath,
+  isOAuthMetadataPath,
   isPreviewClerkBypassEnabled,
   isProductionAdminHost,
   missingClerkSecretMode,
@@ -17,6 +18,18 @@ describe("shouldSkipSessionProtect", () => {
     expect(shouldSkipSessionProtect("/api/health")).toBe(true);
     expect(isMcpPath("/api/mcp")).toBe(true);
     expect(isHealthPath("/api/health")).toBe(true);
+  });
+
+  it("skips session protect for the OAuth discovery documents", () => {
+    expect(
+      shouldSkipSessionProtect("/.well-known/oauth-protected-resource")
+    ).toBe(true);
+    expect(
+      shouldSkipSessionProtect("/.well-known/oauth-authorization-server")
+    ).toBe(true);
+    expect(isOAuthMetadataPath("/.well-known/oauth-protected-resource")).toBe(
+      true
+    );
   });
 
   it("does not skip session protect for other admin routes", () => {
@@ -144,6 +157,12 @@ describe("middleware MCP vs session protect wiring", () => {
     await handler({ protect }, { nextUrl: { pathname: "/api/mcp" } });
     expect(protect).not.toHaveBeenCalled();
 
+    await handler(
+      { protect },
+      { nextUrl: { pathname: "/.well-known/oauth-protected-resource" } }
+    );
+    expect(protect).not.toHaveBeenCalled();
+
     await handler({ protect }, { nextUrl: { pathname: "/approvals" } });
     expect(protect).toHaveBeenCalledTimes(1);
 
@@ -151,7 +170,7 @@ describe("middleware MCP vs session protect wiring", () => {
     expect(mod.shouldSkipSessionProtect("/approvals")).toBe(false);
 
     const matcher = mod.config.matcher as string[];
-    // MCP must be included so Clerk can verify M2M tokens
+    // MCP must be included so Clerk can verify OAuth tokens
     expect(matcher.every(p => !p.includes("mcp"))).toBe(true);
     expect(matcher.some(p => p.includes("health"))).toBe(true);
 
@@ -181,6 +200,30 @@ describe("middleware MCP vs session protect wiring", () => {
 
     // NextResponse.next() is not a plain Response with 401 — route handles auth.
     expect(response).toBeDefined();
+    expect((response as { status?: number }).status).not.toBe(503);
+  });
+
+  it("returns next for a preview host when the bypass flag is set", async () => {
+    process.env.CLERK_SECRET_KEY = "";
+    process.env.ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW = "true";
+
+    jest.resetModules();
+    jest.doMock("@repo/auth/server", () => ({
+      clerkMiddleware: jest.fn(() => () => undefined),
+      createRouteMatcher: () => () => false,
+    }));
+
+    const mod = await import("../../../middleware");
+    const response = mod.default(
+      {
+        nextUrl: {
+          pathname: "/approvals",
+          hostname: "gtv-admin-preview-1a2b.example.workers.dev",
+        },
+      } as never,
+      undefined
+    ) as Response;
+
     expect((response as { status?: number }).status).not.toBe(503);
   });
 
