@@ -57,6 +57,14 @@ describe("missing Clerk secret policy", () => {
   });
 });
 
+describe("missing Clerk secret policy is only for a missing secret", () => {
+  it("refuses to answer when CLERK_SECRET_KEY is set", () => {
+    expect(() =>
+      missingClerkSecretMode({ CLERK_SECRET_KEY: "sk_test_present" } as never)
+    ).toThrow(/while CLERK_SECRET_KEY is set/);
+  });
+});
+
 describe("production host never bypasses Clerk", () => {
   const bypassEnv = {
     CLERK_SECRET_KEY: "",
