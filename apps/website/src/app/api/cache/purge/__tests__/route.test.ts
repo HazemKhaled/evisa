@@ -1,9 +1,8 @@
 /**
  * @jest-environment node
  */
-import { type NextRequest, NextRequest as NextRequestCtor } from "next/server";
-
 import { revalidateTag } from "next/cache";
+import { type NextRequest, NextRequest as NextRequestCtor } from "next/server";
 
 import { POST } from "../route";
 
@@ -46,9 +45,7 @@ describe("POST /api/cache/purge", () => {
   });
 
   it("expires the requested tags in this worker with the immediate profile", async () => {
-    const response = await POST(
-      purgeRequest({ tags: ["blog", "blog-en"] })
-    );
+    const response = await POST(purgeRequest({ tags: ["blog", "blog-en"] }));
     const body = (await response.json()) as PurgeResponse;
 
     expect(response.status).toBe(200);

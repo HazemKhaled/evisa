@@ -3,6 +3,13 @@ import {
   purgePublicSiteIncrementalCache,
 } from "../public-site-cache";
 
+// public-site-cache imports next/cache; the module under test only needs the
+// two revalidation helpers to exist.
+jest.mock("next/cache", () => ({
+  revalidatePath: jest.fn(),
+  revalidateTag: jest.fn(),
+}));
+
 const fetchMock = jest.fn();
 
 interface PurgeBody {
@@ -72,9 +79,10 @@ describe("public site incremental cache purge", () => {
       json: async () => ({ error: "Internal server error" }),
     });
 
-    const result = await purgePublicSiteIncrementalCache(["/en/blog"], [
-      "page",
-    ]);
+    const result = await purgePublicSiteIncrementalCache(
+      ["/en/blog"],
+      ["page"]
+    );
 
     expect(result.success).toBe(false);
     expect(result.results).toEqual({});
