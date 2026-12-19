@@ -17,6 +17,7 @@ import {
   getAllTagsForLocale,
   getAllUniqueTagsAcrossLocales,
   getBlogPostsByTag,
+  getTagDisplayName,
 } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
@@ -62,6 +63,29 @@ async function resolveKnownTag(
   return tags.includes(decodedTag) ? decodedTag : null;
 }
 
+/**
+ * A tag slug is a URL key, not a label. Prefer the stored name and only fall
+ * back to a readable form of the slug when the row is missing.
+ */
+function humanizeTagSlug(slug: string): string {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+async function resolveTagLabel(tag: string): Promise<string> {
+  try {
+    return (await getTagDisplayName(tag)) ?? humanizeTagSlug(tag);
+  } catch (error) {
+    if (!isDatabaseConfigured()) {
+      return humanizeTagSlug(tag);
+    }
+    throw error;
+  }
+}
+
 async function countPostsForTag(
   locale: string,
   tag: string
@@ -98,6 +122,7 @@ export async function generateMetadata({
     return notFoundMetadata;
   }
 
+  const tagLabel = await resolveTagLabel(knownTag);
   const postCount = await countPostsForTag(locale, knownTag);
   const isThinTag = postCount !== null && postCount < MIN_INDEXABLE_TAG_POSTS;
 
@@ -109,11 +134,11 @@ export async function generateMetadata({
 
   return {
     title: t("metadata.tag_title_template", {
-      tag: knownTag,
+      tag: tagLabel,
       title: t("title"),
     }),
-    description: t("metadata.tag_description_template", { tag: knownTag }),
-    keywords: t("metadata.tag_keywords_template", { tag: knownTag }),
+    description: t("metadata.tag_description_template", { tag: tagLabel }),
+    keywords: t("metadata.tag_keywords_template", { tag: tagLabel }),
     ...(isThinTag ? { robots: { index: false, follow: true } } : {}),
     alternates,
     openGraph: {
@@ -131,5 +156,7 @@ export default async function TagPage({ params }: TagPageProps) {
     notFound();
   }
 
-  return BlogCatalogServer({ locale, tag: knownTag });
+  const tagLabel = await resolveTagLabel(knownTag);
+
+  return BlogCatalogServer({ locale, tag: knownTag, tagLabel });
 }

@@ -60,6 +60,7 @@ function buildRouteBreadcrumbs(
   destination: string | undefined,
   destinationLabel: string | undefined,
   tag: string | undefined,
+  tagLabel: string | undefined,
   locale: string,
   baseUrl: string,
   canonicalBlogUrl: string,
@@ -87,7 +88,10 @@ function buildRouteBreadcrumbs(
         decodedLabel: tNav("breadcrumb.blog"),
         url: `${baseUrl}/${locale}/blog`,
       },
-      { decodedLabel: decodedOrOriginalTag(tag), url: canonicalBlogUrl },
+      {
+        decodedLabel: tagLabel ?? decodedOrOriginalTag(tag),
+        url: canonicalBlogUrl,
+      },
     ];
   }
 
@@ -102,6 +106,8 @@ export interface BlogCatalogServerProps {
   destination?: string;
   destinationLabel?: string;
   tag?: string;
+  /** Human name for the tag; falls back to the slug when a caller has none. */
+  tagLabel?: string;
   /** 1-based page for path-based ISR (/blog/page/N). Defaults to 1. */
   page?: number;
 }
@@ -111,9 +117,11 @@ export async function BlogCatalogServer({
   destination: routeDestination,
   destinationLabel,
   tag: routeTag,
+  tagLabel,
   page = 1,
 }: BlogCatalogServerProps) {
   const decodedRouteTag = routeTag ? decodedOrOriginalTag(routeTag) : undefined;
+  const displayTag = tagLabel ?? decodedRouteTag;
   const displayDestination = destinationLabel ?? routeDestination;
 
   const [{ t }, { t: tNav }, posts, indexableTags] = await Promise.all([
@@ -145,8 +153,8 @@ export async function BlogCatalogServer({
   let pageTitle = t("title");
   let pageSubtitle = t("subtitle");
   if (decodedRouteTag) {
-    pageTitle = t("tag.title", { tag: decodedRouteTag });
-    pageSubtitle = t("tag.subtitle", { tag: decodedRouteTag });
+    pageTitle = t("tag.title", { tag: displayTag });
+    pageSubtitle = t("tag.subtitle", { tag: displayTag });
   } else if (displayDestination) {
     pageTitle = t("destination.title", { destination: displayDestination });
     pageSubtitle = t("destination.subtitle", {
@@ -184,6 +192,7 @@ export async function BlogCatalogServer({
     routeDestination,
     displayDestination,
     decodedRouteTag,
+    tagLabel,
     locale,
     baseUrl,
     canonicalBlogUrl,
