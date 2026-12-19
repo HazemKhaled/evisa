@@ -161,4 +161,51 @@ describe("getVisaTypesByDestination localized requirement text", () => {
     expect(warn).toHaveBeenCalledTimes(4);
     warn.mockRestore();
   });
+
+  it("takes both sides of the fallback on every query", async () => {
+    // Branch coverage, not statement coverage: each `localized ?? base` needs
+    // the null side and the non-null side exercised per query, or Codecov
+    // counts the line as a partial and the patch gate fails.
+    const queries: {
+      name: string;
+      run: () => Promise<
+        { requirements: string[] | null; documents: string[] | null } | undefined
+      >;
+    }[] = [
+      {
+        name: "getVisaTypesByDestination",
+        run: async () => (await getVisaTypesByDestination("AZ", "ar"))[0],
+      },
+      {
+        name: "getRandomVisaTypes",
+        run: async () => (await getRandomVisaTypes("ar", 3))[0],
+      },
+      {
+        name: "getAllVisaTypes",
+        run: async () => (await getAllVisaTypes("ar"))[0],
+      },
+      {
+        name: "getVisaTypeById",
+        run: async () => (await getVisaTypeById(1, "ar")) ?? undefined,
+      },
+    ];
+
+    for (const query of queries) {
+      mockVisaRow({ localizedRequirements: null, localizedDocuments: null });
+      const fallback = await query.run();
+      expect(fallback?.requirements).toEqual([
+        "Valid passport",
+        "Flight itinerary",
+      ]);
+      expect(fallback?.documents).toEqual(["passport_copy"]);
+
+      mockVisaRow({
+        localizedRequirements: ["جواز سفر ساري"],
+        localizedDocuments: ["passport_copy", "photos"],
+      });
+      const localized = await query.run();
+      expect(localized?.requirements).toEqual(["جواز سفر ساري"]);
+      expect(localized?.documents).toEqual(["passport_copy", "photos"]);
+    }
+  });
 });
