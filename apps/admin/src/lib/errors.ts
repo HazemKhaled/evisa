@@ -21,28 +21,31 @@ export function handleActionError(
   error: unknown,
   fallbackMessage: string
 ): ActionResult {
+  // The full error goes to the Worker log; the caller gets a message that
+  // carries no database internals, table or column names, or SQL text. Server
+  // action results are serialized back to the browser.
   console.error(fallbackMessage, error);
 
   if (error instanceof Error) {
+    const detail = error.message.toLowerCase();
+
     // Handle known database constraint errors
-    if (error.message.includes("duplicate key")) {
+    if (
+      detail.includes("duplicate key") ||
+      detail.includes("unique constraint")
+    ) {
       return {
         success: false,
         error: "A record with these values already exists",
       };
     }
 
-    if (error.message.includes("foreign key constraint")) {
+    if (detail.includes("foreign key constraint")) {
       return {
         success: false,
         error: "Cannot perform this operation due to existing relationships",
       };
     }
-
-    return {
-      success: false,
-      error: error.message,
-    };
   }
 
   return {
