@@ -277,7 +277,7 @@ git commit -m "db: add visa_eligibility.notes column"
 
 ### Migration Commands
 
-```bash
+````bash
 # Local development
 pnpm db:migrate                    # Apply to the local D1
 pnpm db:migrate:remote             # Apply to the production D1 (binding DB -> gtv-db)
@@ -297,7 +297,7 @@ pnpm --filter @repo/database db:migrate:preview
 # what is pending, without applying anything
 pnpm --filter @repo/database db:migrations:check:prod
 pnpm --filter @repo/database db:migrations:check:preview
-```
+````
 
 Both Worker deploys run the pending-migrations gate before the build:
 `node packages/database/scripts/check-pending-migrations.mjs --target production`.
@@ -315,12 +315,16 @@ and nothing in either deploy path looked. The signal was missing, not the
 tooling.
 
 # Check migration status
+
 wrangler d1 migrations list DB --remote --config apps/website/wrangler.jsonc
 
 # Rollback (if needed)
+
 wrangler d1 migrations apply gtv-db --remote --dry-run
+
 # Then manually create rollback migration
-```
+
+````
 
 ### Production Migration Safety
 
@@ -347,7 +351,7 @@ wrangler secret put JITSU_API_KEY --config apps/website/wrangler.jsonc
 # Admin worker (gtv-admin)
 wrangler secret put CLERK_SECRET_KEY --config apps/admin/wrangler.jsonc
 wrangler secret put CLERK_WEBHOOK_SECRET --config apps/admin/wrangler.jsonc
-```
+````
 
 The admin MCP needs no extra secret: it accepts Clerk OAuth access tokens whose audience is
 `https://admin.gettravelvisa.com/api/mcp`, the URL registered in the Clerk dashboard under
@@ -364,10 +368,9 @@ wrangler secret list --config apps/admin/wrangler.jsonc
 
 Only the two existing workflows read repository secrets:
 
-| Secret                  | Workflow                    | Description                    |
-| ----------------------- | --------------------------- | ------------------------------ |
-| `CODECOV_TOKEN`         | `test.yml`                  | Coverage upload                |
-
+| Secret          | Workflow   | Description     |
+| --------------- | ---------- | --------------- |
+| `CODECOV_TOKEN` | `test.yml` | Coverage upload |
 
 There are no deployment secrets, because nothing in Actions deploys.
 

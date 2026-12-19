@@ -16,7 +16,10 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const { resolveTarget, assertNotProduction } = require("./migration-target.cjs");
+const {
+  resolveTarget,
+  assertNotProduction,
+} = require("./migration-target.cjs");
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
@@ -56,7 +59,15 @@ console.log(
 
 execFileSync(
   path.join(repoRoot, "node_modules/.bin/wrangler"),
-  ["d1", "migrations", "apply", "DB", "--remote", "--config", path.join(repoRoot, target.config)],
+  [
+    "d1",
+    "migrations",
+    "apply",
+    "DB",
+    "--remote",
+    "--config",
+    path.join(repoRoot, target.config),
+  ],
   { stdio: "inherit", cwd: repoRoot }
 );
 

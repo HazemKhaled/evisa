@@ -13,12 +13,16 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const { resolveTarget, assertNotProduction } = require("./migration-target.cjs");
+const {
+  resolveTarget,
+  assertNotProduction,
+} = require("./migration-target.cjs");
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const args = process.argv.slice(2);
 const targetFlagIndex = args.indexOf("--target");
-const targetName = targetFlagIndex >= 0 ? args[targetFlagIndex + 1] : "production";
+const targetName =
+  targetFlagIndex >= 0 ? args[targetFlagIndex + 1] : "production";
 const dryRun = args.includes("--dry-run");
 
 let target;
@@ -31,7 +35,17 @@ try {
 }
 
 if (dryRun) {
-  console.log(JSON.stringify({ target: target.name, database: target.databaseName, config: target.config }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        target: target.name,
+        database: target.databaseName,
+        config: target.config,
+      },
+      null,
+      2
+    )
+  );
   process.exit(0);
 }
 
@@ -57,8 +71,13 @@ try {
   process.exit(1);
 }
 
-const lines = output.split("\n").map(line => line.trim()).filter(Boolean);
-const clean = /no migrations to apply|no migrations to be applied/i.test(output);
+const lines = output
+  .split("\n")
+  .map(line => line.trim())
+  .filter(Boolean);
+const clean = /no migrations to apply|no migrations to be applied/i.test(
+  output
+);
 
 if (clean) {
   console.log(`migrations gate: ${target.databaseName} is up to date.`);
@@ -69,7 +88,9 @@ const pending = lines.filter(line => /\.sql/.test(line));
 console.error(
   `migrations gate: ${target.databaseName} has unapplied migrations. ` +
     "This deploy would ship code expecting a schema the database does not have.\n" +
-    (pending.length > 0 ? pending.map(line => `  - ${line}`).join("\n") : output) +
+    (pending.length > 0
+      ? pending.map(line => `  - ${line}`).join("\n")
+      : output) +
     "\nApply them deliberately first: pnpm --filter @repo/database db:migrate:remote " +
     "(production) or db:migrate:preview (preview). Nothing here applies them for you."
 );

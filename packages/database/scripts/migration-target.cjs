@@ -57,7 +57,8 @@ function assertNotProduction(target) {
  */
 function selectTargetForBranch({ isWorkersBuild, branch, forcedPreview }) {
   if (forcedPreview) return resolveTarget("preview");
-  if (isWorkersBuild && branch && branch !== "main") return resolveTarget("preview");
+  if (isWorkersBuild && branch && branch !== "main")
+    return resolveTarget("preview");
   return resolveTarget("production");
 }
 

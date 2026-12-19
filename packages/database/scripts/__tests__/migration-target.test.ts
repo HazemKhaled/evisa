@@ -69,8 +69,11 @@ describe("migration target", () => {
       "production"
     );
     expect(
-      selectTargetForBranch({ isWorkersBuild: true, branch: "main", forcedPreview: true })
-        .name
+      selectTargetForBranch({
+        isWorkersBuild: true,
+        branch: "main",
+        forcedPreview: true,
+      }).name
     ).toBe("preview");
   });
 });
