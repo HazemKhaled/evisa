@@ -1,11 +1,11 @@
 import {
   assertConsensusAgreement,
-  buildDestinationVisaTypeMap,
-  createD1IngestStore,
   assertSourcesFresh,
+  buildDestinationVisaTypeMap,
   buildIngestPlan,
   type ConsensusApplyRecord,
   ConsensusViolationError,
+  createD1IngestStore,
   type ExistingEligibilityRecord,
   type IngestDatabaseStore,
   type ObservationMap,
