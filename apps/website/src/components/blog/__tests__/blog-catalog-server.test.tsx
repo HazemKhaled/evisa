@@ -3,7 +3,7 @@
  */
 import { BlogCatalogServer } from "../blog-catalog-server";
 
-const mockBreadcrumbJsonLd = jest.fn(() => ({}));
+const mockBreadcrumbJsonLd = jest.fn<void, [{ name: string; url: string }[]]>();
 
 jest.mock("@/app/i18n", () => ({
   getTranslation: jest.fn(async () => ({
@@ -50,7 +50,7 @@ jest.mock("@/components/blog/blog-catalog-client", () => ({
 
 function breadcrumbLabels(): string[] {
   const call = mockBreadcrumbJsonLd.mock.calls.at(-1);
-  const items = (call?.[0] ?? []) as { name: string }[];
+  const items = call?.[0] ?? [];
   return items.map(item => item.name);
 }
 
