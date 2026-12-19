@@ -108,10 +108,9 @@
     // compatibility_date and compatibility_flags are NOT valid here: wrangler's
     // PreviewsConfig schema rejects them ("Unexpected fields found in previews
     // field"). Previews inherit the top-level values above.
-    // Explicit opt-in so middleware may soft-skip Clerk when Preview Base
-    // secrets are not set. Never set this on production.
+    // Previews need the same Clerk secrets as production; there is no
+    // unauthenticated preview mode.
     "vars": {
-      "ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW": "true",
       "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com",
       "NEXT_PUBLIC_SENTRY_DSN": "",
       "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",
