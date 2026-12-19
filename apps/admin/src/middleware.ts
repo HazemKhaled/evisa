@@ -5,8 +5,6 @@ import {
   isHealthPath,
   isMcpPath,
   isOAuthMetadataPath,
-  isPreviewClerkBypassEnabled,
-  missingClerkSecretMode,
   shouldSkipSessionProtect,
 } from "@/lib/mcp/middleware-paths";
 
@@ -14,8 +12,6 @@ export {
   isHealthPath,
   isMcpPath,
   isOAuthMetadataPath,
-  isPreviewClerkBypassEnabled,
-  missingClerkSecretMode,
   shouldSkipSessionProtect,
 };
 
@@ -37,8 +33,10 @@ const clerkHandler = clerkMiddleware(async (auth, request) => {
 });
 
 /**
- * Missing CLERK_SECRET_KEY fails closed (503) unless
- * ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW is explicitly set (Workers Preview only).
+ * Missing CLERK_SECRET_KEY always fails closed (503). There is no bypass, in
+ * previews or anywhere else: a preview needs the same Clerk secrets as
+ * production, and without them every admin page answers 503 rather than
+ * serving unauthenticated.
  *
  * MCP stays in the matcher so Clerk can verify OAuth tokens in the route
  * handler, but session protect is skipped. Without a secret, MCP gets next() so
@@ -58,18 +56,6 @@ export default function middleware(
   if (!process.env.CLERK_SECRET_KEY?.trim()) {
     // MCP: let the route handler answer through clerkInstrumentHandler.
     if (isMcpPath(pathname)) {
-      return NextResponse.next();
-    }
-
-    const hostname =
-      request.nextUrl?.hostname || request.headers?.get("host") || "";
-
-    if (
-      missingClerkSecretMode(
-        process.env as Record<string, string | undefined>,
-        hostname
-      ) === "bypass"
-    ) {
       return NextResponse.next();
     }
 
