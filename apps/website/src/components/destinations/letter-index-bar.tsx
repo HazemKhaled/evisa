@@ -131,12 +131,11 @@ export function LetterIndexBar({
     <nav
       ref={barRef}
       aria-label="Destinations by letter"
+      dir={rtl ? "rtl" : "ltr"}
       className={cn(
         "bg-background/80 sticky top-16 z-40 flex items-center gap-1 overflow-x-auto border-b px-4 py-3 backdrop-blur-sm",
-        "scrollbar-hide",
-        rtl && "flex-row-reverse"
+        "scrollbar-hide"
       )}
-      style={{ direction: rtl ? "rtl" : "ltr" }}
       role="navigation"
     >
       {letters.map((letter, index) => {
@@ -157,20 +156,14 @@ export function LetterIndexBar({
               hasCountries
                 ? "text-foreground hover:bg-primary/10 hover:text-primary"
                 : "text-muted-foreground/50 cursor-not-allowed",
-              isActive && "bg-primary text-primary-foreground shadow-sm",
-              rtl && "rtl:rotate-180"
+              isActive && "bg-primary text-primary-foreground shadow-sm"
             )}
           >
             {letter}
           </button>
         );
       })}
-      <span
-        className={cn(
-          "text-muted-foreground/50 flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium",
-          rtl && "rtl:rotate-180"
-        )}
-      >
+      <span className="text-muted-foreground/50 flex h-8 w-8 min-w-[2rem] items-center justify-center rounded-md text-sm font-medium">
         #
       </span>
     </nav>

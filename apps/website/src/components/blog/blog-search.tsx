@@ -74,7 +74,7 @@ export function BlogSearch({
     <div className={cn("w-full", className)}>
       <div className="relative mb-6">
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3">
+          <div className="absolute inset-y-0 start-0 flex items-center ps-3">
             <svg
               className="h-4 w-4 text-gray-400"
               fill="none"
@@ -102,7 +102,7 @@ export function BlogSearch({
             <Button
               type="button"
               onClick={handleClear}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+              className="absolute inset-y-0 end-0 flex items-center pe-3 text-gray-400 hover:text-gray-600"
               aria-label={t("aria.clearSearch")}
             >
               <svg

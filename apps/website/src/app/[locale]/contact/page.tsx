@@ -241,7 +241,8 @@ export default async function ContactPage({ params }: ContactPageProps) {
                       </p>
                       <a
                         href={`mailto:${t("contact.info.email")}`}
-                        className="text-blue-600 hover:text-blue-800"
+                        dir="ltr"
+                        className="inline-block text-blue-600 hover:text-blue-800"
                       >
                         {t("contact.info.email")}
                       </a>
@@ -259,7 +260,8 @@ export default async function ContactPage({ params }: ContactPageProps) {
                         </p>
                         <a
                           href={`tel:${t("contact.info.phone")}`}
-                          className="text-blue-600 hover:text-blue-800"
+                          dir="ltr"
+                          className="inline-block text-blue-600 hover:text-blue-800"
                         >
                           {t("contact.info.phone")}
                         </a>

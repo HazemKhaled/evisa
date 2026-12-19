@@ -81,7 +81,7 @@ export default function ErrorPage({
 
             {/* Error Details (Development Only) */}
             {process.env.NODE_ENV === "development" && (
-              <details className="mt-4 text-left">
+              <details className="mt-4 text-start">
                 <summary className="cursor-pointer text-sm font-medium text-gray-700 hover:text-gray-900">
                   {t(`errors.${errorKey}.errorDetails`)}
                 </summary>
