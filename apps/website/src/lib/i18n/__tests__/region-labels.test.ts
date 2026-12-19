@@ -11,7 +11,9 @@ import {
   regionLabelKey,
 } from "@/lib/i18n/region-labels";
 
-const localesDir = path.resolve(process.cwd(), "public/locales");
+// Resolve from this file, not from process.cwd(): the repo-root jest run
+// (test:ci) starts at the repository root, where "public/locales" does not exist.
+const localesDir = path.resolve(__dirname, "../../../../public/locales");
 
 function readCommon(locale: string): Record<string, unknown> {
   const file = path.join(localesDir, locale, "common.json");
