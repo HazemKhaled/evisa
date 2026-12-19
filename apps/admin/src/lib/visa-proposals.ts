@@ -211,7 +211,6 @@ export async function getProposalCounts(): Promise<{
   };
 }
 
-
 /**
  * Approve a pending proposal: write the chosen source's values to
  * `visa_eligibility` and record who approved it and when. Returns the values
