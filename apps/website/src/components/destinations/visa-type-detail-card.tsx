@@ -107,7 +107,7 @@ export async function VisaTypeDetailCard({
             </span>
             <h3 className={cn("text-xl font-semibold", config.textClass)}>
               <Link href={visaDetailUrl} className="hover:underline">
-                {visaType.name}
+                {t("visaType", { type: typeLabel })}
               </Link>
             </h3>
           </div>

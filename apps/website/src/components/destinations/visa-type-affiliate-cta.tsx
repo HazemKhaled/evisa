@@ -4,6 +4,7 @@ import { Button } from "@repo/ui";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
+import { useTranslation } from "@/app/i18n/client";
 import { pushAffiliateClick } from "@/lib/analytics/affiliate-click";
 import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
 
@@ -23,6 +24,7 @@ export function VisaTypeAffiliateCta({
   destinationCode,
   locale,
 }: VisaTypeAffiliateCtaProps) {
+  const { t } = useTranslation(locale, "common");
   const affiliateUrl = generateAffiliateUrl({
     partnerSlug: "iVisa",
     destinationCode,
@@ -46,7 +48,8 @@ export function VisaTypeAffiliateCta({
       }
     >
       <Button size="lg" className="w-full sm:w-auto">
-        Apply Now <ExternalLink className="ms-2 h-4 w-4" />
+        {t("buttons.startApplication")}{" "}
+        <ExternalLink className="ms-2 h-4 w-4" />
       </Button>
     </Link>
   );

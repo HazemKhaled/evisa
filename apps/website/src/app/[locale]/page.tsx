@@ -397,6 +397,10 @@ function DestinationsSectionSkeleton() {
 async function VisaTypesSection({ locale }: { locale: string }) {
   const { t: tCommon } = await getTranslation(locale, "common");
   const { t: tFeatures } = await getTranslation(locale, "features");
+  const { t: tDestinationPage } = await getTranslation(
+    locale,
+    "destination-page"
+  );
   let visaTypes: Awaited<ReturnType<typeof getRandomVisaTypes>> = [];
 
   try {
@@ -428,6 +432,7 @@ async function VisaTypesSection({ locale }: { locale: string }) {
               visaType={visaType}
               locale={locale}
               tCommon={tCommon}
+              tDestinationPage={tDestinationPage}
             />
           ))}
         </div>

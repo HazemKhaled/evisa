@@ -2,6 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { VisaTypeAffiliateCta } from "../visa-type-affiliate-cta";
 
+jest.mock("@/app/i18n/client", () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 describe("VisaTypeAffiliateCta", () => {
   beforeEach(() => {
     window.dataLayer = [];

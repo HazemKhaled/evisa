@@ -70,7 +70,13 @@ describe("VisaTypeDetailCard", () => {
     jest.clearAllMocks();
     window.dataLayer = [];
     mockGetTranslation.mockResolvedValue({
-      t: (key: string) => key,
+      t: (key: string, options?: Record<string, unknown>) => {
+        // The card composes its heading from the locale label, so the stub has
+        // to resolve both the label and the template.
+        if (key === "visaTypes.tourist") return "Tourist";
+        if (key === "visaType") return `${String(options?.type)} Visa`;
+        return key;
+      },
     });
     delete process.env.NEXT_PUBLIC_IVISA_AFFILIATE_ID;
     delete process.env.NEXT_PUBLIC_VEEZAPORTAL_AFFILIATE_ID;
