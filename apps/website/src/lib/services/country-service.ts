@@ -450,6 +450,129 @@ export async function searchCountries(
  * @param sortBy - Sort criteria: 'popular', 'alphabetical', 'processing_time', 'visa_fee'
  * @returns Promise<DestinationMetadata[]> - Array of destination metadata
  */
+async function queryDestinationsList(
+  locale: string,
+  limit: number,
+  sortBy: "popular" | "alphabetical" | "processing_time" | "visa_fee",
+  continent?: string
+): Promise<DestinationMetadata[]> {
+  try {
+    const db = getDb();
+
+    // Build query to get countries that have either visa types or visa-free options
+    const results = await db
+      .select({
+        code: countries.code,
+        name: countries.code,
+        localizedName: countriesI18n.name,
+        heroImage: countries.heroImage,
+        about: countriesI18n.about,
+        continent: countries.continent,
+        region: countries.region,
+      })
+      .from(countries)
+      .leftJoin(
+        countriesI18n,
+        and(
+          eq(countries.code, countriesI18n.countryCode),
+          eq(countriesI18n.locale, locale)
+        )
+      )
+      .where(
+        and(
+          eq(countries.isActive, true),
+          isNull(countries.deletedAt),
+          ...(continent ? [eq(countries.continent, continent)] : []),
+          // Only include countries that have either visa types OR visa-free options
+          or(
+            exists(
+              db
+                .select({ one: sql`1` })
+                .from(visaTypes)
+                .where(
+                  and(
+                    eq(visaTypes.destinationCode, countries.code),
+                    eq(visaTypes.isActive, true),
+                    isNull(visaTypes.deletedAt)
+                  )
+                )
+            ),
+            exists(
+              db
+                .select({ one: sql`1` })
+                .from(visaEligibility)
+                .where(
+                  and(
+                    eq(visaEligibility.destinationCode, countries.code),
+                    inArray(visaEligibility.eligibilityStatus, [
+                      "visa_free",
+                      "on_arrival",
+                    ]),
+                    eq(visaEligibility.isActive, true),
+                    isNull(visaEligibility.deletedAt)
+                  )
+                )
+            )
+          )
+        )
+      )
+      .limit(limit);
+
+    const destinationCodes = results.map(destination => destination.code);
+    const { visaStatsMap, visaFreeSet } = await getVisaStatsForDestinations(
+      db,
+      destinationCodes
+    );
+
+    const destinationsWithStats = results.map(destination => {
+      const stats = visaStatsMap.get(destination.code);
+      return {
+        code: destination.code,
+        name: destination.name,
+        localizedName: destination.localizedName || destination.name,
+        heroImage: destination.heroImage,
+        about: destination.about,
+        continent: destination.continent,
+        region: destination.region,
+        totalVisaTypes: stats?.totalVisaTypes ?? 0,
+        avgProcessingTime: stats?.avgProcessingTime ?? 0,
+        minVisaFee: stats?.minFee ?? 0,
+        hasVisaFreeOptions: visaFreeSet.has(destination.code),
+      };
+    });
+
+    // Apply sorting
+    switch (sortBy) {
+      case "alphabetical":
+        return destinationsWithStats.sort((a, b) =>
+          a.localizedName.localeCompare(b.localizedName, locale)
+        );
+      case "processing_time":
+        return destinationsWithStats.sort(
+          (a, b) => a.avgProcessingTime - b.avgProcessingTime
+        );
+      case "visa_fee":
+        return destinationsWithStats.sort(
+          (a, b) => a.minVisaFee - b.minVisaFee
+        );
+      case "popular":
+      default:
+        // Sort by visa-free options first, then by total visa types
+        return destinationsWithStats.sort((a, b) => {
+          if (a.hasVisaFreeOptions && !b.hasVisaFreeOptions) return -1;
+          if (!a.hasVisaFreeOptions && b.hasVisaFreeOptions) return 1;
+          return b.totalVisaTypes - a.totalVisaTypes;
+        });
+    }
+  } catch (error) {
+    console.error(
+      `Failed to get destinations list for locale ${locale}:`,
+      error
+    );
+    throw error;
+  }
+}
+
 export async function getDestinationsListWithMetadata(
   locale: string,
   limit = 20,
@@ -457,128 +580,56 @@ export async function getDestinationsListWithMetadata(
     "popular" | "alphabetical" | "processing_time" | "visa_fee" = "popular",
   continent?: string
 ): Promise<DestinationMetadata[]> {
+  const validatedLimit = validateLimit(limit);
+  const validatedSortBy = validateSortBy(sortBy);
+
   const cachedFn = unstable_cache(
-    async (): Promise<DestinationMetadata[]> => {
-      const validatedLimit = validateLimit(limit);
-      const validatedSortBy = validateSortBy(sortBy);
+    async (): Promise<DestinationMetadata[]> =>
+      queryDestinationsList(locale, validatedLimit, validatedSortBy, continent),
+    [
+      "destinations",
+      locale,
+      validatedLimit.toString(),
+      validatedSortBy,
+      continent ?? "all",
+    ],
+    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+  );
 
-      try {
-        const db = getDb();
+  return cachedFn();
+}
 
-        // Build query to get countries that have either visa types or visa-free options
-        const results = await db
-          .select({
-            code: countries.code,
-            name: countries.code,
-            localizedName: countriesI18n.name,
-            heroImage: countries.heroImage,
-            about: countriesI18n.about,
-            continent: countries.continent,
-            region: countries.region,
-          })
-          .from(countries)
-          .leftJoin(
-            countriesI18n,
-            and(
-              eq(countries.code, countriesI18n.countryCode),
-              eq(countriesI18n.locale, locale)
-            )
-          )
-          .where(
-            and(
-              eq(countries.isActive, true),
-              isNull(countries.deletedAt),
-              ...(continent ? [eq(countries.continent, continent)] : []),
-              // Only include countries that have either visa types OR visa-free options
-              or(
-                exists(
-                  db
-                    .select({ one: sql`1` })
-                    .from(visaTypes)
-                    .where(
-                      and(
-                        eq(visaTypes.destinationCode, countries.code),
-                        eq(visaTypes.isActive, true),
-                        isNull(visaTypes.deletedAt)
-                      )
-                    )
-                ),
-                exists(
-                  db
-                    .select({ one: sql`1` })
-                    .from(visaEligibility)
-                    .where(
-                      and(
-                        eq(visaEligibility.destinationCode, countries.code),
-                        inArray(visaEligibility.eligibilityStatus, [
-                          "visa_free",
-                          "on_arrival",
-                        ]),
-                        eq(visaEligibility.isActive, true),
-                        isNull(visaEligibility.deletedAt)
-                      )
-                    )
-                )
-              )
-            )
-          )
-          .limit(validatedLimit);
+/**
+ * Hard ceiling for the destinations catalog, which is the only surface that
+ * needs every destination in one response.
+ *
+ * 250 against 195 active destinations today: the headroom means adding
+ * countries never silently truncates the grid again. This number does not
+ * protect the database - the query below is wrapped in `unstable_cache` with a
+ * 24h window, so the catalog costs one read per locale per day regardless of
+ * traffic, and the badges come from a single batched stats query for all codes
+ * rather than one query per card. It only bounds what the page renders.
+ */
+export const MAX_CATALOG_DESTINATIONS = 250;
 
-        const destinationCodes = results.map(destination => destination.code);
-        const { visaStatsMap, visaFreeSet } = await getVisaStatsForDestinations(
-          db,
-          destinationCodes
-        );
-
-        const destinationsWithStats = results.map(destination => {
-          const stats = visaStatsMap.get(destination.code);
-          return {
-            code: destination.code,
-            name: destination.name,
-            localizedName: destination.localizedName || destination.name,
-            heroImage: destination.heroImage,
-            about: destination.about,
-            continent: destination.continent,
-            region: destination.region,
-            totalVisaTypes: stats?.totalVisaTypes ?? 0,
-            avgProcessingTime: stats?.avgProcessingTime ?? 0,
-            minVisaFee: stats?.minFee ?? 0,
-            hasVisaFreeOptions: visaFreeSet.has(destination.code),
-          };
-        });
-
-        // Apply sorting
-        switch (validatedSortBy) {
-          case "alphabetical":
-            return destinationsWithStats.sort((a, b) =>
-              a.localizedName.localeCompare(b.localizedName, locale)
-            );
-          case "processing_time":
-            return destinationsWithStats.sort(
-              (a, b) => a.avgProcessingTime - b.avgProcessingTime
-            );
-          case "visa_fee":
-            return destinationsWithStats.sort(
-              (a, b) => a.minVisaFee - b.minVisaFee
-            );
-          case "popular":
-          default:
-            // Sort by visa-free options first, then by total visa types
-            return destinationsWithStats.sort((a, b) => {
-              if (a.hasVisaFreeOptions && !b.hasVisaFreeOptions) return -1;
-              if (!a.hasVisaFreeOptions && b.hasVisaFreeOptions) return 1;
-              return b.totalVisaTypes - a.totalVisaTypes;
-            });
-        }
-      } catch (error) {
-        console.error(
-          `Failed to get destinations list for locale ${locale}:`,
-          error
-        );
-        throw error;
-      }
-    },
-    ["destinations", locale, limit.toString(), sortBy, continent ?? "all"],
+/**
+ * Every destination the catalog lists, in one cached read.
+ *
+ * Separate from getDestinationsListWithMetadata so the catalog's ceiling does
+ * not raise the default limit for the home page, destination pages and the
+ * other callers that only want a handful of destinations.
+ */
+export async function getCatalogDestinations(
+  locale: string
+): Promise<DestinationMetadata[]> {
+  const cachedFn = unstable_cache(
+    async (): Promise<DestinationMetadata[]> =>
+      queryDestinationsList(
+        locale,
+        MAX_CATALOG_DESTINATIONS,
+        "alphabetical"
+      ),
+    ["catalog-destinations", locale],
     { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
   );
 

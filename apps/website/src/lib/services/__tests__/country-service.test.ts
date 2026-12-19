@@ -5,8 +5,10 @@ import {
   getCountriesByCodes,
   getCountryNames,
   getDestinationDetails,
+  getCatalogDestinations,
   getDestinationsListWithMetadata,
   getDestinationWithVisaTypes,
+  MAX_CATALOG_DESTINATIONS,
   validateCountryCode,
 } from "../country-service";
 
@@ -156,6 +158,56 @@ describe("Country Service", () => {
       await expect(
         getDestinationsListWithMetadata("en", 10, "popular")
       ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("getCatalogDestinations", () => {
+    const buildRows = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        code: `X${String(index).padStart(2, "0")}`,
+        name: `X${String(index).padStart(2, "0")}`,
+        localizedName: `Destination ${index}`,
+        heroImage: null,
+        about: null,
+        continent: "Test",
+        region: null,
+      }));
+
+    const mockCatalogDb = (rows: ReturnType<typeof buildRows>) => {
+      const mainQuery = createMockQuery(rows);
+      const mockDb = {
+        select: jest
+          .fn()
+          .mockReturnValueOnce(mainQuery)
+          .mockReturnValueOnce(createMockQuery([]))
+          .mockReturnValueOnce(createMockQuery([]))
+          .mockReturnValueOnce(createMockQuery([]))
+          .mockReturnValue(createMockQuery([])),
+      };
+      mockDbConnection.getDb.mockReturnValue(
+        mockDb as unknown as ReturnType<typeof mockDbConnection.getDb>
+      );
+      return mainQuery;
+    };
+
+    it("returns every destination instead of stopping at the shared cap of 100", async () => {
+      const mainQuery = mockCatalogDb(buildRows(195));
+
+      const result = await getCatalogDestinations("en");
+
+      expect(MAX_CATALOG_DESTINATIONS).toBeGreaterThan(195);
+      expect(mainQuery.limit).toHaveBeenCalledWith(MAX_CATALOG_DESTINATIONS);
+      expect(result).toHaveLength(195);
+      expect(result[0]).toMatchObject({ localizedName: "Destination 0" });
+      expect(result[194]).toMatchObject({ localizedName: "Destination 194" });
+    });
+
+    it("leaves the shared default cap of 100 in place for other callers", async () => {
+      const mainQuery = mockCatalogDb(buildRows(1));
+
+      await getDestinationsListWithMetadata("en", 1000, "popular");
+
+      expect(mainQuery.limit).toHaveBeenCalledWith(100);
     });
   });
 
