@@ -2,6 +2,7 @@
 
 import { requireAdminAuth } from "@repo/auth/server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { type ActionResult, handleActionError } from "@/lib/errors";
 import { invalidatePublicVisaTypes } from "@/lib/public-site-cache";
@@ -76,4 +77,47 @@ export async function rejectVisaProposal(input: {
       "Failed to reject the proposal"
     ) as ActionResult<ProposalDecisionResult>;
   }
+}
+
+const QUEUE_PATH = "/eligibility/proposals";
+
+/**
+ * Form entry points for the review queue.
+ *
+ * The page is a server component, so a decision is a form post rather than an
+ * onClick: these take the FormData, run the same action the queue screen always
+ * ran, and redirect back with the outcome in the query string, where the server
+ * renders it as a status line. No client state, no `router.refresh()` - the
+ * actions already revalidate the path, and the redirect re-renders the page.
+ */
+export async function approveProposalForm(formData: FormData): Promise<void> {
+  const id = Number(formData.get("id"));
+  const source = String(formData.get("source") ?? "");
+  if (source !== "travelnow" && source !== "riedel") {
+    redirect(`${QUEUE_PATH}?result=error&message=Unknown+source`);
+  }
+
+  const result = await approveVisaProposal({ id, source });
+  if (!result.success) {
+    redirect(
+      `${QUEUE_PATH}?result=error&message=${encodeURIComponent(
+        result.error ?? "Failed to approve the proposal"
+      )}`
+    );
+  }
+  redirect(`${QUEUE_PATH}?result=approved&source=${source}&id=${id}`);
+}
+
+export async function rejectProposalForm(formData: FormData): Promise<void> {
+  const id = Number(formData.get("id"));
+
+  const result = await rejectVisaProposal({ id });
+  if (!result.success) {
+    redirect(
+      `${QUEUE_PATH}?result=error&message=${encodeURIComponent(
+        result.error ?? "Failed to reject the proposal"
+      )}`
+    );
+  }
+  redirect(`${QUEUE_PATH}?result=rejected&id=${id}`);
 }
