@@ -140,4 +140,22 @@ describe("getVisaTypesByDestination localized requirement text", () => {
     expect(visa?.requirements).toEqual(["جواز سفر ساري", "خطة رحلة"]);
     expect(visa?.documents).toEqual(["passport_copy", "photos"]);
   });
+
+  it("warns and surfaces the failure when the query fails", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    for (const call of [
+      () => getRandomVisaTypes("ar", 3),
+      () => getAllVisaTypes("ar"),
+      () => getVisaTypeById(1, "ar"),
+    ]) {
+      mockDbConnection.getDb.mockImplementationOnce(() => {
+        throw new Error("D1 unavailable");
+      });
+      await expect(call()).rejects.toThrow("D1 unavailable");
+    }
+
+    expect(warn).toHaveBeenCalledTimes(3);
+    warn.mockRestore();
+  });
 });
