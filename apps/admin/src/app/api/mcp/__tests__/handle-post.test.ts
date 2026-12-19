@@ -5,10 +5,6 @@ import { type NextRequest, NextRequest as NextRequestCtor } from "next/server";
 
 import { handleMcpPost } from "../handle-post";
 
-jest.mock("@repo/auth/server", () => ({
-  requireMachineAuth: jest.fn(),
-}));
-
 jest.mock("../../../../lib/mcp/tools", () => ({
   callMcpTool: jest.fn(),
 }));
@@ -17,12 +13,20 @@ jest.mock("../../../../lib/mcp/tool-defs", () => ({
   MCP_TOOLS: [{ name: "list_countries" }, { name: "get_country" }],
 }));
 
-const { requireMachineAuth } = jest.requireMock("@repo/auth/server") as {
-  requireMachineAuth: jest.Mock;
-};
 const { callMcpTool } = jest.requireMock("../../../../lib/mcp/tools") as {
   callMcpTool: jest.Mock;
 };
+
+const AUTH_INFO = {
+  clientId: "clt_test",
+  scopes: ["profile", "email"],
+  extra: { userId: "user_test" },
+};
+
+/** The request the Clerk wrapper hands over once it has verified the token. */
+function authedPost(request: NextRequest) {
+  return handleMcpPost(request, { authInfo: AUTH_INFO });
+}
 
 function post(body: unknown, raw?: string): NextRequest {
   return new NextRequestCtor("https://admin.gettravelvisa.com/api/mcp", {
@@ -50,42 +54,45 @@ describe("POST /api/mcp", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     jest.spyOn(console, "info").mockImplementation(() => undefined);
-    requireMachineAuth.mockResolvedValue({
-      success: true,
-      machineId: "mch_test",
-    });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it("returns 401 when the machine is not authenticated", async () => {
-    requireMachineAuth.mockResolvedValue({
-      success: false,
-      error: "Unauthorized: Machine is not allowlisted for MCP access",
-    });
-
+  it("returns 401 when no verified auth info reaches the handler", async () => {
     const response = await handleMcpPost(post({ jsonrpc: "2.0", id: 1 }));
 
     expect(response.status).toBe(401);
     expect(await json(response)).toEqual({
-      error: "Unauthorized: Machine is not allowlisted for MCP access",
+      error: "Unauthorized: OAuth access token required",
     });
     expect(callMcpTool).not.toHaveBeenCalled();
   });
 
-  it("returns 401 when the auth helper throws", async () => {
-    requireMachineAuth.mockRejectedValue(new Error("clerk unavailable"));
+  it("audits tool calls against the Clerk user behind the token", async () => {
+    callMcpTool.mockResolvedValue({ ok: true, data: {} });
 
-    const response = await handleMcpPost(post({ jsonrpc: "2.0", id: 1 }));
+    await authedPost(
+      post({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "list_countries", arguments: {} },
+      })
+    );
 
-    expect(response.status).toBe(401);
-    expect((await json(response)).error).toContain("auth unavailable");
+    expect(callMcpTool).toHaveBeenCalledWith(
+      "list_countries",
+      {},
+      {
+        actor: "user:user_test",
+      }
+    );
   });
 
   it("answers a malformed body with a JSON-RPC parse error", async () => {
-    const response = await handleMcpPost(post(null, "{not json"));
+    const response = await authedPost(post(null, "{not json"));
 
     expect(response.status).toBe(400);
     expect((await json(response)).error?.code).toBe(-32700);
@@ -98,14 +105,14 @@ describe("POST /api/mcp", () => {
     ["a non-object params", { jsonrpc: "2.0", id: 1, method: "x", params: [] }],
     ["a null id", { jsonrpc: "2.0", id: null, method: "initialize" }],
   ])("rejects %s with -32600", async (_label, body) => {
-    const response = await handleMcpPost(post(body));
+    const response = await authedPost(post(body));
 
     expect(response.status).toBe(400);
     expect((await json(response)).error?.code).toBe(-32600);
   });
 
   it("accepts a notification with no id and answers 202", async () => {
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({ jsonrpc: "2.0", method: "notifications/initialized" })
     );
 
@@ -114,7 +121,7 @@ describe("POST /api/mcp", () => {
   });
 
   it("answers initialize with the protocol version", async () => {
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({ jsonrpc: "2.0", id: "a", method: "initialize" })
     );
     const body = await json(response);
@@ -127,7 +134,7 @@ describe("POST /api/mcp", () => {
   });
 
   it("lists the tools", async () => {
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({ jsonrpc: "2.0", id: 2, method: "tools/list" })
     );
     const body = (await json(response)) as {
@@ -143,7 +150,7 @@ describe("POST /api/mcp", () => {
   it("runs a tool and returns its data as text content", async () => {
     callMcpTool.mockResolvedValue({ ok: true, data: { countries: 3 } });
 
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({
         jsonrpc: "2.0",
         id: 3,
@@ -158,7 +165,7 @@ describe("POST /api/mcp", () => {
     expect(callMcpTool).toHaveBeenCalledWith(
       "list_countries",
       { limit: 3 },
-      { machineId: "mch_test" }
+      { actor: "user:user_test" }
     );
     expect(body.result.isError).toBe(false);
     expect(JSON.parse(body.result.content[0].text)).toEqual({ countries: 3 });
@@ -167,7 +174,7 @@ describe("POST /api/mcp", () => {
   it("marks a failed tool result as an error", async () => {
     callMcpTool.mockResolvedValue({ ok: false, error: "Country not found" });
 
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({
         jsonrpc: "2.0",
         id: 4,
@@ -188,7 +195,7 @@ describe("POST /api/mcp", () => {
   it("answers an unknown tool with -32601", async () => {
     callMcpTool.mockResolvedValue({ ok: false, error: "Tool not found" });
 
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({
         jsonrpc: "2.0",
         id: 5,
@@ -204,7 +211,7 @@ describe("POST /api/mcp", () => {
   });
 
   it("rejects tools/call without a tool name", async () => {
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({ jsonrpc: "2.0", id: 6, method: "tools/call", params: {} })
     );
 
@@ -212,7 +219,7 @@ describe("POST /api/mcp", () => {
   });
 
   it("answers an unknown method with -32601", async () => {
-    const response = await handleMcpPost(
+    const response = await authedPost(
       post({ jsonrpc: "2.0", id: 7, method: "resources/list" })
     );
 
@@ -234,7 +241,7 @@ describe("POST /api/mcp", () => {
     async (message, code, status) => {
       callMcpTool.mockRejectedValue(new Error(message));
 
-      const response = await handleMcpPost(
+      const response = await authedPost(
         post({
           jsonrpc: "2.0",
           id: 8,

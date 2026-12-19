@@ -19,14 +19,14 @@ Complete deployment procedures for GetTravelVisa.com on Cloudflare Workers via O
 
 ### Required Cloudflare Resources
 
-| Resource    | Name                 | Used by                     |
-| ----------- | -------------------- | --------------------------- |
-| **Worker**  | `gtv`                | website                     |
-| **Worker**  | `gtv-admin`          | admin panel                 |
-| **D1**      | `gtv-db`             | application data (both)     |
-| **D1**      | `gtv-opennext-cache` | Next.js tag/incremental cache |
-| **R2**      | `gtv-cache`          | website cache               |
-| **R2**      | `gtv-admin-cache`    | admin cache                 |
+| Resource   | Name                 | Used by                       |
+| ---------- | -------------------- | ----------------------------- |
+| **Worker** | `gtv`                | website                       |
+| **Worker** | `gtv-admin`          | admin panel                   |
+| **D1**     | `gtv-db`             | application data (both)       |
+| **D1**     | `gtv-opennext-cache` | Next.js tag/incremental cache |
+| **R2**     | `gtv-cache`          | website cache                 |
+| **R2**     | `gtv-admin-cache`    | admin cache                   |
 
 There is no staging environment. Each config has a `previews` block that provisions separate
 preview resources (`gtv-opennext-cache-preview`, `gtv-app-preview`, `gtv-cache-preview`,
@@ -206,7 +206,6 @@ procedure.
 
 ---
 
-
 ## 📦 Wrangler Configuration
 
 Both configs are single production configs. Neither has an `env.staging` or `env.production`
@@ -250,7 +249,6 @@ same `gtv-db` D1 database, and its own `previews` block. Treat the two files as 
 truth for resource names; the table above mirrors them.
 
 ---
-
 
 ## 🗄️ Database Migrations
 
@@ -318,11 +316,11 @@ wrangler secret put JITSU_API_KEY --config apps/website/wrangler.jsonc
 # Admin worker (gtv-admin)
 wrangler secret put CLERK_SECRET_KEY --config apps/admin/wrangler.jsonc
 wrangler secret put CLERK_WEBHOOK_SECRET --config apps/admin/wrangler.jsonc
-wrangler secret put MCP_ALLOWED_MACHINE_IDS --config apps/admin/wrangler.jsonc
 ```
 
-`MCP_ALLOWED_MACHINE_IDS` is a comma-separated list of Clerk machine IDs allowed to call the admin
-MCP. It fails closed: when it is unset, every M2M token is rejected.
+The admin MCP needs no extra secret: it accepts Clerk OAuth access tokens whose audience is
+`https://admin.gettravelvisa.com/api/mcp`, the URL registered in the Clerk dashboard under
+**Agents → MCP servers**. Set `MCP_RESOURCE_URL` only when that URL differs from the default.
 
 ### Listing Secrets
 
@@ -331,16 +329,15 @@ wrangler secret list --config apps/website/wrangler.jsonc
 wrangler secret list --config apps/admin/wrangler.jsonc
 ```
 
-
 ### GitHub Actions Secrets
 
 Only the two existing workflows read repository secrets:
 
-| Secret                  | Workflow                   | Description                       |
-| ----------------------- | -------------------------- | --------------------------------- |
-| `CODECOV_TOKEN`         | `test.yml`                 | Coverage upload                   |
-| `CLOUDFLARE_API_TOKEN`  | `sync-visa-eligibility.yml`| Workers/D1 access for the sync    |
-| `CLOUDFLARE_ACCOUNT_ID` | `sync-visa-eligibility.yml`| Cloudflare account ID             |
+| Secret                  | Workflow                    | Description                    |
+| ----------------------- | --------------------------- | ------------------------------ |
+| `CODECOV_TOKEN`         | `test.yml`                  | Coverage upload                |
+| `CLOUDFLARE_API_TOKEN`  | `sync-visa-eligibility.yml` | Workers/D1 access for the sync |
+| `CLOUDFLARE_ACCOUNT_ID` | `sync-visa-eligibility.yml` | Cloudflare account ID          |
 
 There are no deployment secrets, because nothing in Actions deploys.
 
@@ -367,7 +364,6 @@ There is no `deploy.yml`, and no workflow runs `wrangler deploy`. Deployment is 
 sequence in the Deployment section above.
 
 ---
-
 
 ## ✅ Post-Deployment Verification
 

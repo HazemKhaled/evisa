@@ -1,4 +1,3 @@
-import { requireMachineAuth } from "@repo/auth/server";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { MCP_TOOLS } from "@/lib/mcp/tool-defs";
@@ -143,49 +142,64 @@ function parseJsonRpcEnvelope(
   };
 }
 
-async function requireMcpAuth(): Promise<
-  { ok: true; machineId: string } | { ok: false; response: NextResponse }
-> {
-  let authCheck: Awaited<ReturnType<typeof requireMachineAuth>>;
-  try {
-    authCheck = await requireMachineAuth();
-  } catch (error) {
-    console.error("MCP machine auth failed", error);
+/** Minimal shape of the auth info `clerkInstrumentHandler` attaches. */
+export interface McpAuthInfo {
+  clientId?: string;
+  scopes?: string[];
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * The Clerk user behind the OAuth token. Tool calls are audited against it, so
+ * it must be stable and must never contain the token itself.
+ */
+function authActor(authInfo: McpAuthInfo): string {
+  const userId = authInfo.extra?.["userId"];
+  if (typeof userId === "string" && userId.trim()) {
+    return `user:${userId.trim()}`;
+  }
+
+  if (authInfo.clientId?.trim()) {
+    return `client:${authInfo.clientId.trim()}`;
+  }
+
+  return "unknown";
+}
+
+function requireOAuthAuth(
+  authInfo: McpAuthInfo | undefined
+): { ok: true; actor: string } | { ok: false; response: NextResponse } {
+  // The route wrapper answers 401 before this runs; this is the guard for a
+  // handler reached without it.
+  if (!authInfo) {
     return {
       ok: false,
       response: NextResponse.json(
-        {
-          error:
-            "Unauthorized: Valid Clerk M2M token required (auth unavailable)",
-        },
+        { error: "Unauthorized: OAuth access token required" },
         { status: 401 }
       ),
     };
   }
 
-  if (!authCheck.success || !authCheck.machineId) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: authCheck.error ?? "Unauthorized" },
-        { status: 401 }
-      ),
-    };
-  }
+  const actor = authActor(authInfo);
 
   console.info(
     JSON.stringify({
       type: "mcp_auth",
-      machineId: authCheck.machineId,
+      actor,
+      scopes: authInfo.scopes ?? [],
       ts: new Date().toISOString(),
     })
   );
 
-  return { ok: true, machineId: authCheck.machineId };
+  return { ok: true, actor };
 }
 
-export async function handleMcpPost(request: NextRequest) {
-  const authResult = await requireMcpAuth();
+export async function handleMcpPost(
+  request: NextRequest,
+  options: { authInfo?: McpAuthInfo } = {}
+) {
+  const authResult = requireOAuthAuth(options.authInfo);
   if (!authResult.ok) {
     return authResult.response;
   }
@@ -254,7 +268,7 @@ export async function handleMcpPost(request: NextRequest) {
         }
 
         const result = await callMcpTool(name, params?.arguments ?? {}, {
-          machineId: authResult.machineId,
+          actor: authResult.actor,
         });
 
         if (!result.ok && result.error?.includes("not found") && name) {

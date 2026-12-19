@@ -8,24 +8,40 @@ Authenticated MCP server for AI agents to manage admin entities on the admin Wor
 
 The public website MCP at `https://www.gettravelvisa.com/api/mcp` stays read-only and separate.
 
-## Auth (Clerk M2M)
+## Auth (Clerk OAuth)
 
-All `POST /api/mcp` calls require a Clerk **machine-to-machine** Bearer token.
+There is no static token. A client authenticates with a Clerk OAuth access token it obtained by
+completing the OAuth flow, and the token's audience must be this endpoint:
 
 ```http
-Authorization: Bearer <clerk_m2m_token>
+Authorization: Bearer <clerk_oauth_access_token>
 ```
+
+Discovery documents (public, CORS-enabled, no token needed):
+
+| Document             | URL                                                                      |
+| -------------------- | ------------------------------------------------------------------------ |
+| Protected resource   | `https://admin.gettravelvisa.com/.well-known/oauth-protected-resource`   |
+| Authorization server | `https://admin.gettravelvisa.com/.well-known/oauth-authorization-server` |
+
+The server is registered in the Clerk dashboard under **Agents → MCP servers** with the URL
+`https://admin.gettravelvisa.com/api/mcp`. `MCP_RESOURCE_URL` sets that audience; it defaults to the
+URL above and must match the registered value exactly.
 
 Server env:
 
-| Variable                  | Purpose                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| `CLERK_SECRET_KEY`        | Required. Missing → MCP returns **401** (fail closed).                        |
-| `MCP_ALLOWED_MACHINE_IDS` | Comma-separated Clerk machine IDs allowed to call tools. Empty → fail closed. |
+| Variable           | Purpose                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `CLERK_SECRET_KEY` | Required. Missing → MCP returns **401** (fail closed).                     |
+| `MCP_RESOURCE_URL` | Optional. Audience the access token must carry. Defaults to the URL above. |
 
-Without a valid allowlisted M2M token, `POST /api/mcp` returns **401**.
+`clerkInstrumentHandler` from `@clerk/mcp-tools` verifies the token on every request: missing,
+invalid or wrong-audience tokens get **401** with the resource-metadata challenge, and a token
+without the required scopes gets **403**.
 
-`/api/mcp` runs through Clerk middleware so M2M `auth()` works, but session `protect()` is skipped (route-level `requireMachineAuth`). `/api/health` stays matcher-excluded and returns `{ status: "ok" }` only.
+`/api/mcp` runs through Clerk middleware so the route has request context, but session `protect()`
+is skipped; `.well-known` stays public. `/api/health` stays matcher-excluded and returns
+`{ status: "ok" }` only.
 
 ## Entities (from `apps/admin/src/actions`)
 
@@ -47,7 +63,7 @@ Every write logs one JSON line to stdout:
 {
   "type": "mcp_audit",
   "ts": "...",
-  "machineId": "mch_...",
+  "actor": "user:user_...",
   "tool": "update_country",
   "entity": "country",
   "id": "JP",
@@ -59,16 +75,19 @@ Public blog / destination / visa caches are invalidated after relevant writes.
 
 ## Example
 
+Get an access token by completing the OAuth flow against the authorization server published at
+`/.well-known/oauth-authorization-server`, then:
+
 ```bash
 curl -sS -X POST https://admin.gettravelvisa.com/api/mcp \
-  -H "Authorization: Bearer $M2M_TOKEN" \
+  -H "Authorization: Bearer $MCP_OAUTH_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
 ```bash
 curl -sS -X POST https://admin.gettravelvisa.com/api/mcp \
-  -H "Authorization: Bearer $M2M_TOKEN" \
+  -H "Authorization: Bearer $MCP_OAUTH_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "jsonrpc":"2.0","id":2,"method":"tools/call",

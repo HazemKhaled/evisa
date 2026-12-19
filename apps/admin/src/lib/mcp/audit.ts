@@ -13,7 +13,7 @@ export function logMcpAudit(entry: McpAuditEntry): void {
     JSON.stringify({
       type: "mcp_audit",
       ts: new Date().toISOString(),
-      machineId: entry.actor,
+      actor: entry.actor,
       tool: entry.tool,
       entity: entry.entity,
       id: entry.id ?? null,
