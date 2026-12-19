@@ -1,0 +1,22 @@
+/**
+ * Minimal Wrangler config used only to apply migrations to the Preview D1
+ * database (`gtv-app-preview`) from a Workers Builds preview run.
+ *
+ * The Preview database is declared inside the `previews` block of
+ * `apps/website/wrangler.jsonc`, which `wrangler d1 migrations apply` cannot
+ * address, so this file declares the same database on its own.
+ */
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "gtv-preview-migrations",
+  "account_id": "4f001bbb358404250b26da276402b564",
+  "compatibility_date": "2026-03-15",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gtv-app-preview",
+      "database_id": "82cbd402-8c92-4b26-a824-b8b472deaef4",
+      "migrations_dir": "./drizzle",
+    },
+  ],
+}
