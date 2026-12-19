@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@repo/utils";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { getIndexLetterSet, OTHER_LETTER } from "@/lib/utils/index-letter";
 
@@ -32,9 +32,36 @@ export function LetterIndexBar({
   availableLetters,
   translations,
 }: LetterIndexBarProps) {
-  const barRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLElement>(null);
   const letters = getLetterSet(locale);
   const rtl = isRTL(locale);
+
+  /**
+   * Publish the bar's rendered height so the catalog can offset its group
+   * anchors by exactly the height the bar occupies. The Arabic row can wrap or
+   * scroll on narrow viewports, so the offset is measured, not assumed.
+   */
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || typeof ResizeObserver === "undefined") return;
+
+    const publish = () => {
+      document.documentElement.style.setProperty(
+        "--letter-index-bar-height",
+        `${bar.getBoundingClientRect().height}px`
+      );
+    };
+
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty(
+        "--letter-index-bar-height"
+      );
+    };
+  }, []);
 
   const handleLetterClick = (letter: string) => {
     if (availableLetters.includes(letter)) {
@@ -74,8 +101,12 @@ export function LetterIndexBar({
       ref={barRef}
       aria-label={translations.ariaLabel}
       dir={rtl ? "rtl" : "ltr"}
+      data-letter-index-bar=""
       className={cn(
-        "bg-background/80 sticky top-16 z-40 overflow-x-auto border-b backdrop-blur-sm",
+        // Pinned to the top of the viewport: the site header scrolls away, so
+        // top-0 keeps the bar where the reader expects it. z-30 stays below the
+        // header's own overlays (dropdowns, the skip link) at z-50.
+        "bg-background/95 sticky top-0 z-30 overflow-x-auto border-b backdrop-blur-sm",
         "scrollbar-hide"
       )}
       role="navigation"

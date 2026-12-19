@@ -136,3 +136,66 @@ describe("LetterIndexBar centring", () => {
     }
   );
 });
+
+describe("LetterIndexBar sticky behaviour", () => {
+  const originalResizeObserver = global.ResizeObserver;
+
+  afterEach(() => {
+    global.ResizeObserver = originalResizeObserver;
+    document.documentElement.style.removeProperty("--letter-index-bar-height");
+  });
+
+  it("pins to the top of the viewport instead of leaving a gap above it", () => {
+    const { container } = render(
+      <LetterIndexBar
+        locale="en"
+        activeLetter={null}
+        onLetterClick={jest.fn()}
+        availableLetters={["A"]}
+        translations={{
+          jumpTo: "Jump to",
+          ariaLabel: "Destinations by letter",
+        }}
+      />
+    );
+
+    const nav = container.querySelector("nav");
+    expect(nav?.className).toContain("sticky");
+    expect(nav?.className).toContain("top-0");
+    expect(nav?.className).not.toContain("top-16");
+  });
+
+  it("publishes its measured height so anchors can clear it", () => {
+    let trigger: (() => void) | undefined;
+    global.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        trigger = () => callback([], this as unknown as ResizeObserver);
+      }
+      observe = jest.fn();
+      unobserve = jest.fn();
+      disconnect = jest.fn();
+    } as unknown as typeof ResizeObserver;
+
+    const { container } = render(
+      <LetterIndexBar
+        locale="ar"
+        activeLetter={null}
+        onLetterClick={jest.fn()}
+        availableLetters={["ا"]}
+        translations={{ jumpTo: "انتقل إلى", ariaLabel: "الوجهات حسب الحرف" }}
+      />
+    );
+
+    const nav = container.querySelector("nav") as HTMLElement;
+    nav.getBoundingClientRect = () =>
+      ({ height: 57, top: 0, bottom: 57 }) as DOMRect;
+
+    trigger?.();
+
+    expect(
+      document.documentElement.style.getPropertyValue(
+        "--letter-index-bar-height"
+      )
+    ).toBe("57px");
+  });
+});

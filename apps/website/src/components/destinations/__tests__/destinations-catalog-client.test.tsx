@@ -403,23 +403,34 @@ describe("DestinationsCatalogClient", () => {
   });
 
   it("jumps to a letter, marking it active and updating the hash", () => {
-    const scrollIntoView = jest.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+    const scrollTo = jest
+      .spyOn(window, "scrollTo")
+      .mockImplementation(() => undefined);
     const replaceState = jest
       .spyOn(window.history, "replaceState")
       .mockImplementation(() => undefined);
     renderCatalog();
 
+    const bar = document.querySelector(
+      "[data-letter-index-bar]"
+    ) as HTMLElement;
+    Object.defineProperty(bar, "offsetHeight", {
+      value: 57,
+      configurable: true,
+    });
+
     fireEvent.click(screen.getByRole("button", { name: "Jump to J" }));
 
-    expect(scrollIntoView).toHaveBeenCalled();
+    // The group stops below the pinned bar rather than under it.
+    // jsdom reports the section at the top of the page, so the offset clamps to 0.
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
     expect(replaceState).toHaveBeenCalledWith(null, "", "#letter-J");
     expect(screen.getByRole("button", { name: "Jump to J" })).toHaveAttribute(
       "aria-current",
       "location"
     );
-    delete (Element.prototype as { scrollIntoView?: () => void })
-      .scrollIntoView;
+    // Focus follows the reader to the group heading.
+    expect(document.activeElement).toBe(document.getElementById("heading-J"));
   });
 
   it("marks the filter bar sticky once the header scrolls past", () => {
