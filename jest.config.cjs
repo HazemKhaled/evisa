@@ -6,4 +6,5 @@ module.exports = {
     "<rootDir>/packages/database",
   ],
   forceExit: true,
+  coverageReporters: ["text", "lcov", "html"],
 };

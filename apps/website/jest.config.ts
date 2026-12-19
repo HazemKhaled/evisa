@@ -42,7 +42,6 @@ const config: Config = {
     "!src/app/i18n/client.ts", // Exclude client-side i18n
     "!src/app/i18n/index.ts", // Exclude server-side i18n initialization
   ],
-  coverageReporters: ["text", "lcov", "html"],
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
   testTimeout: 10000, // 10 seconds
 };
