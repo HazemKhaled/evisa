@@ -22,10 +22,10 @@ jest.mock("@opennextjs/cloudflare", () => ({
 
 const mockedRevalidateTag = revalidateTag as unknown as jest.Mock;
 
-function purgeRequest(body: unknown): NextRequest {
+function purgeRequest(body: unknown, authorization = "Bearer test-secret"): NextRequest {
   return new NextRequestCtor("https://gettravelvisa.com/api/cache/purge", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", authorization },
     body: JSON.stringify(body),
   });
 }
@@ -40,7 +40,7 @@ interface PurgeResponse {
 describe("POST /api/cache/purge", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    delete process.env.CACHE_PURGE_SECRET;
+    process.env.CACHE_PURGE_SECRET = "test-secret";
     process.env.OPEN_NEXT_BUILD_ID = "test-build";
   });
 
@@ -79,6 +79,31 @@ describe("POST /api/cache/purge", () => {
     expect(key.endsWith(".page")).toBe(true);
     expect(Object.keys(body.results ?? {})).toEqual(["/en/blog"]);
     expect(body.revalidatedTags).toEqual({ blog: true });
+  });
+
+  it("refuses to run without a configured secret", async () => {
+    delete process.env.CACHE_PURGE_SECRET;
+
+    const response = await POST(purgeRequest({ tags: ["blog"] }));
+
+    expect(response.status).toBe(503);
+    expect(mockedRevalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("rejects a request with the wrong bearer", async () => {
+    const response = await POST(
+      purgeRequest({ tags: ["blog"] }, "Bearer not-the-secret")
+    );
+
+    expect(response.status).toBe(401);
+    expect(mockedRevalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("rejects a tag that is not a plain identifier", async () => {
+    const response = await POST(purgeRequest({ tags: ["blog en"] }));
+
+    expect(response.status).toBe(400);
+    expect(mockedRevalidateTag).not.toHaveBeenCalled();
   });
 
   it("rejects a request with neither paths nor tags", async () => {
