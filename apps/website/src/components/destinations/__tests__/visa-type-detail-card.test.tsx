@@ -47,6 +47,24 @@ function getApplyLink() {
   return link;
 }
 
+const verifiedVisaType = {
+  id: 1,
+  type: "tourist",
+  name: "Tourist Visa",
+  processingTime: 3,
+  fee: 50,
+  currency: "USD",
+  description: null,
+  requiresInterview: false,
+  validityDays: 30,
+  maxStayDays: 30,
+  entries: "single",
+  duration: 30,
+  sourceUrl: "https://example.gov/visa",
+  lastVerifiedAt: "2026-11-01T00:00:00.000Z",
+  requirements: ["Passport valid 6 months"],
+} as never;
+
 describe("VisaTypeDetailCard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -61,6 +79,43 @@ describe("VisaTypeDetailCard", () => {
 
   afterEach(() => {
     delete window.dataLayer;
+  });
+
+  it("hides processing time and duration when the record is not verified", async () => {
+    mockGetAffiliatePartnersForVisaType.mockResolvedValue({
+      primaryPartner: null,
+      fallbackPartners: [],
+    });
+
+    const ui = await VisaTypeDetailCard({
+      visaType,
+      destination,
+      locale: "en",
+    } as never);
+    render(ui);
+
+    expect(screen.queryByText("processing")).not.toBeInTheDocument();
+    expect(screen.queryByText("validFor")).not.toBeInTheDocument();
+    expect(screen.queryByText("notYetVerified")).not.toBeInTheDocument();
+  });
+
+  it("shows processing time and duration once the record is verified", async () => {
+    mockGetAffiliatePartnersForVisaType.mockResolvedValue({
+      primaryPartner: null,
+      fallbackPartners: [],
+    });
+
+    const ui = await VisaTypeDetailCard({
+      visaType: verifiedVisaType,
+      destination,
+      locale: "en",
+    } as never);
+    render(ui);
+
+    expect(screen.getByText("processing")).toBeInTheDocument();
+    expect(screen.getByText("validFor")).toBeInTheDocument();
+    expect(screen.getByText("3 days")).toBeInTheDocument();
+    expect(screen.getByText("30 days")).toBeInTheDocument();
   });
 
   it("renders a default iVisa Apply href when affiliate lookup throws", async () => {

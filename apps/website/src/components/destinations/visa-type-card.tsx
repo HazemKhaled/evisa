@@ -46,16 +46,16 @@ export function VisaTypeCard({
   const fastProcessing = verified && isFastProcessing(visaType.processingTime);
   const hasDocuments = visaType.documents && visaType.documents.length > 0;
   const feeLabel = formatVisaFeeLabel(visaType, tCommon);
-  const processingLabel = formatVisaDaysLabel(
-    visaType.processingTime,
-    verified,
-    tCommon
-  );
-  const durationLabel = formatVisaDaysLabel(
-    visaType.duration,
-    verified,
-    tCommon
-  );
+  // Unverified values are hidden, not hedged: a "not yet verified" tile reads
+  // as a claim with nothing behind it.
+  const processingLabel =
+    verified && visaType.processingTime != null
+      ? formatVisaDaysLabel(visaType.processingTime, true, tCommon)
+      : null;
+  const durationLabel =
+    verified && visaType.duration != null
+      ? formatVisaDaysLabel(visaType.duration, true, tCommon)
+      : null;
 
   return (
     <Link href={visaUrl} className={cn("group", className)}>
@@ -132,27 +132,31 @@ export function VisaTypeCard({
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-3 px-5 pt-4 pb-4">
-          {/* Processing Time */}
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              <span>{tCommon("labels.processingTime")}</span>
+          {/* Processing Time: only when a verified value exists */}
+          {processingLabel && (
+            <div className="bg-muted/50 rounded-lg p-3 text-center">
+              <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                <span>{tCommon("labels.processingTime")}</span>
+              </div>
+              <div className="text-sm font-bold text-gray-900">
+                {processingLabel}
+              </div>
             </div>
-            <div className="text-sm font-bold text-gray-900">
-              {processingLabel}
-            </div>
-          </div>
+          )}
 
-          {/* Duration */}
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
-              <Calendar className="h-3 w-3" aria-hidden="true" />
-              <span>{tCommon("labels.duration")}</span>
+          {/* Duration: only when a verified value exists */}
+          {durationLabel && (
+            <div className="bg-muted/50 rounded-lg p-3 text-center">
+              <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
+                <Calendar className="h-3 w-3" aria-hidden="true" />
+                <span>{tCommon("labels.duration")}</span>
+              </div>
+              <div className="text-sm font-bold text-gray-900">
+                {durationLabel}
+              </div>
             </div>
-            <div className="text-sm font-bold text-gray-900">
-              {durationLabel}
-            </div>
-          </div>
+          )}
 
           {/* Fee */}
           <div className="bg-muted/50 rounded-lg p-3 text-center">

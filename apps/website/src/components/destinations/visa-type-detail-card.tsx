@@ -58,17 +58,25 @@ export async function VisaTypeDetailCard({
     free: "free",
     unknown: "notYetVerified",
   });
-  const processingLabel = formatVisaDaysLabel(
-    visaType.processingTime,
-    verified,
-    t,
-    { day: "days", days: "days", unknown: "notYetVerified" }
-  );
-  const durationLabel = formatVisaDaysLabel(visaType.duration, verified, t, {
-    day: "days",
-    days: "days",
-    unknown: "notYetVerified",
-  });
+  // A value we do not have is not shown at all: a "not yet verified" tile
+  // reads as a claim with no source behind it, and the board's rule is to hide
+  // the field rather than invent or hedge a number.
+  const processingLabel =
+    verified && visaType.processingTime != null
+      ? formatVisaDaysLabel(visaType.processingTime, true, t, {
+          day: "days",
+          days: "days",
+          unknown: "notYetVerified",
+        })
+      : null;
+  const durationLabel =
+    verified && visaType.duration != null
+      ? formatVisaDaysLabel(visaType.duration, true, t, {
+          day: "days",
+          days: "days",
+          unknown: "notYetVerified",
+        })
+      : null;
 
   // Affiliate CTAs are secondary; DB errors must not 500 the destination page.
   let affiliatePartners: Awaited<
@@ -140,23 +148,27 @@ export async function VisaTypeDetailCard({
             <div className="text-lg font-bold">{feeLabel}</div>
           </div>
 
-          {/* Processing Time */}
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              <span>{t("processing")}</span>
+          {/* Processing Time: only when a verified value exists */}
+          {processingLabel && (
+            <div className="bg-muted/50 rounded-lg p-3 text-center">
+              <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                <span>{t("processing")}</span>
+              </div>
+              <div className="text-lg font-bold">{processingLabel}</div>
             </div>
-            <div className="text-lg font-bold">{processingLabel}</div>
-          </div>
+          )}
 
-          {/* Duration */}
-          <div className="bg-muted/50 rounded-lg p-3 text-center">
-            <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
-              <Calendar className="h-3 w-3" aria-hidden="true" />
-              <span>{t("validFor")}</span>
+          {/* Duration: only when a verified value exists */}
+          {durationLabel && (
+            <div className="bg-muted/50 rounded-lg p-3 text-center">
+              <div className="mb-1 flex items-center justify-center gap-1 text-xs text-gray-500">
+                <Calendar className="h-3 w-3" aria-hidden="true" />
+                <span>{t("validFor")}</span>
+              </div>
+              <div className="text-lg font-bold">{durationLabel}</div>
             </div>
-            <div className="text-lg font-bold">{durationLabel}</div>
-          </div>
+          )}
 
           {/* Entry Type */}
           <div className="bg-muted/50 rounded-lg p-3 text-center">
