@@ -151,7 +151,8 @@ export function invalidatePublicVisaTypes(): void {
  */
 export async function purgePublicSiteIncrementalCache(
   paths: string[],
-  cacheTypes: string[] = ["page"]
+  cacheTypes: string[] = ["page"],
+  tags: string[] = []
 ): Promise<{
   success: boolean;
   results: Record<string, Record<string, boolean>>;
@@ -173,7 +174,7 @@ export async function purgePublicSiteIncrementalCache(
         "Content-Type": "application/json",
         Authorization: `Bearer ${purgeSecret}`,
       },
-      body: JSON.stringify({ paths, cacheTypes }),
+      body: JSON.stringify({ paths, cacheTypes, tags }),
     });
 
     if (!response.ok) {
@@ -195,13 +196,25 @@ export async function purgePublicSiteIncrementalCache(
 }
 
 /**
- * Purge the incremental cache for a specific blog post across all its published locales.
- * Call this after publishing a blog post to ensure any stale 404 entries are cleared.
+ * Purge the incremental cache for a specific blog post across all its published locales,
+ * together with the list pages that show it, and expire the public site's blog tags.
+ *
+ * The tag expiry is the part that matters for the list pages: `revalidateTag` called in
+ * this worker only writes tag rows under the admin build id, so the public site keeps
+ * serving its previous list entries until their 24h window ends. Sending the tags to
+ * `/api/cache/purge` makes the website worker expire them under its own build id.
+ *
+ * Call this after creating, updating, publishing or unpublishing a blog post.
  */
 export async function purgeBlogPostIncrementalCache(
   slug: string,
-  locales: string[]
+  locales: readonly string[] = LOCALES
 ): Promise<void> {
-  const paths = locales.map(locale => `/${locale}/blog/${slug}`);
-  await purgePublicSiteIncrementalCache(paths);
+  const paths = locales.flatMap(locale => [
+    `/${locale}/blog/${slug}`,
+    `/${locale}/blog`,
+    `/${locale}`,
+  ]);
+  const tags = [...PUBLIC_SITE_BLOG_TAGS, ...PUBLIC_SITE_BLOG_LOCALE_TAGS];
+  await purgePublicSiteIncrementalCache(paths, ["page"], tags);
 }

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { computeCacheKey } from "@/lib/cache-purge";
@@ -9,11 +10,20 @@ interface PurgeRequestBody {
   paths?: string[];
   path?: string;
   cacheTypes?: string[];
+  /**
+   * Cache tags to expire in this worker. The admin worker runs a separate Next
+   * build, so its own `revalidateTag` calls write tag rows under a different
+   * build id and the public site never sees them. Sending the tags here lets
+   * this worker invalidate its own `unstable_cache` entries.
+   */
+  tags?: string[];
 }
 
 /** Upper bounds so one authenticated request cannot turn into thousands of R2 deletes. */
 const MAX_PATHS = 200;
 const MAX_PATH_LENGTH = 2048;
+const MAX_TAGS = 50;
+const MAX_TAG_LENGTH = 200;
 
 /**
  * Cache kinds this endpoint may delete. Only `page` entries are written by the
@@ -49,6 +59,16 @@ function isSafePath(value: unknown): value is string {
   );
 }
 
+/** Tags are plain identifiers such as `blog` or `blog-en`; nothing else is accepted. */
+function isSafeTag(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_TAG_LENGTH &&
+    /^[A-Za-z0-9._:-]+$/.test(value)
+  );
+}
+
 export async function POST(request: NextRequest) {
   // Fail closed: without a configured secret this endpoint mutates shared cache
   // state for anyone who can reach it, so it must refuse to run at all.
@@ -77,6 +97,7 @@ export async function POST(request: NextRequest) {
   // Support both single path (for backward compatibility) and multiple paths
   const rawPaths = body.paths ?? (body.path ? [body.path] : []);
   const rawCacheTypes = body.cacheTypes ?? ["page"];
+  const rawTags = body.tags ?? [];
 
   if (!Array.isArray(rawPaths) || !rawPaths.every(isSafePath)) {
     return NextResponse.json(
@@ -85,9 +106,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (rawPaths.length === 0) {
+  if (!Array.isArray(rawTags) || !rawTags.every(isSafeTag)) {
     return NextResponse.json(
-      { error: "At least one path is required" },
+      { error: "tags must be an array of cache tag identifiers" },
+      { status: 400 }
+    );
+  }
+
+  if (rawPaths.length === 0 && rawTags.length === 0) {
+    return NextResponse.json(
+      { error: "At least one path or tag is required" },
       { status: 400 }
     );
   }
@@ -95,6 +123,13 @@ export async function POST(request: NextRequest) {
   if (rawPaths.length > MAX_PATHS) {
     return NextResponse.json(
       { error: `At most ${MAX_PATHS} paths may be purged in one request` },
+      { status: 400 }
+    );
+  }
+
+  if (rawTags.length > MAX_TAGS) {
+    return NextResponse.json(
+      { error: `At most ${MAX_TAGS} tags may be expired in one request` },
       { status: 400 }
     );
   }
@@ -116,34 +151,51 @@ export async function POST(request: NextRequest) {
 
   const paths = rawPaths as string[];
   const cacheTypes = rawCacheTypes as string[];
+  const tags = rawTags as string[];
 
   try {
-    // Object bindings only exist on the Cloudflare context — they never show
-    // up in process.env. Use getCloudflareContext() for R2/D1 env bindings.
-    const { env } = getCloudflareContext();
-    const r2 = env.NEXT_INC_CACHE_R2_BUCKET;
-
-    if (!r2) {
-      return NextResponse.json(
-        { error: "R2 bucket not configured" },
-        { status: 500 }
-      );
+    // Tags first: they expire the data entries behind the pages, so a page
+    // re-rendered below reads fresh rows instead of the previous list.
+    const revalidatedTags: Record<string, boolean> = {};
+    for (const tag of tags) {
+      try {
+        revalidateTag(tag, { expire: 0 });
+        revalidatedTags[tag] = true;
+      } catch (err) {
+        console.error(`Failed to revalidate tag ${tag}:`, err);
+        revalidatedTags[tag] = false;
+      }
     }
 
-    // Same build id the incremental cache writes entries under at runtime.
-    const buildId = process.env.OPEN_NEXT_BUILD_ID;
     const results: Record<string, Record<string, boolean>> = {};
 
-    for (const path of paths) {
-      results[path] = {};
-      for (const cacheType of cacheTypes) {
-        const r2Key = computeCacheKey(path, { cacheType, buildId });
-        try {
-          await r2.delete(r2Key);
-          results[path][r2Key] = true;
-        } catch (err) {
-          console.error(`Failed to purge ${r2Key}:`, err);
-          results[path][r2Key] = false;
+    if (paths.length > 0) {
+      // Object bindings only exist on the Cloudflare context — they never show
+      // up in process.env. Use getCloudflareContext() for R2/D1 env bindings.
+      const { env } = getCloudflareContext();
+      const r2 = env.NEXT_INC_CACHE_R2_BUCKET;
+
+      if (!r2) {
+        return NextResponse.json(
+          { error: "R2 bucket not configured" },
+          { status: 500 }
+        );
+      }
+
+      // Same build id the incremental cache writes entries under at runtime.
+      const buildId = process.env.OPEN_NEXT_BUILD_ID;
+
+      for (const path of paths) {
+        results[path] = {};
+        for (const cacheType of cacheTypes) {
+          const r2Key = computeCacheKey(path, { cacheType, buildId });
+          try {
+            await r2.delete(r2Key);
+            results[path][r2Key] = true;
+          } catch (err) {
+            console.error(`Failed to purge ${r2Key}:`, err);
+            results[path][r2Key] = false;
+          }
         }
       }
     }
@@ -151,6 +203,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       results,
+      revalidatedTags,
     });
   } catch {
     return NextResponse.json(
