@@ -29,10 +29,15 @@ if (!forced && (!isWorkersBuild || isProductionBranch)) {
 }
 
 if (!process.env.CLOUDFLARE_API_TOKEN) {
-  console.log(
-    "preview migrations: skipped (CLOUDFLARE_API_TOKEN is not set in this build)"
+  // A preview that deploys without its migrations looks green and serves 500s.
+  // Fail the build instead, so the missing token is visible as a red check.
+  console.error(
+    "preview migrations: CLOUDFLARE_API_TOKEN is not set in this build, so the " +
+      "Preview database cannot be migrated. Failing the build rather than " +
+      "deploying an unmigrated preview. Add the token to the Workers Builds " +
+      "environment for this project."
   );
-  process.exit(0);
+  process.exit(1);
 }
 
 console.log(
