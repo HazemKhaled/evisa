@@ -98,5 +98,34 @@
   },
   "aria": {
     "pagination": "Paginação"
+  },
+  "regions": {
+    "africa": "África",
+    "asia": "Ásia",
+    "europe": "Europa",
+    "north-america": "América do Norte",
+    "south-america": "América do Sul",
+    "oceania": "Oceânia",
+    "australia-and-new-zealand": "Austrália e Nova Zelândia",
+    "caribbean": "Caraíbas",
+    "central-america": "América Central",
+    "central-asia": "Ásia Central",
+    "eastern-africa": "África Oriental",
+    "eastern-asia": "Ásia Oriental",
+    "eastern-europe": "Europa Oriental",
+    "melanesia": "Melanésia",
+    "micronesia": "Micronésia",
+    "middle-africa": "África Central",
+    "northern-africa": "África do Norte",
+    "northern-america": "América do Norte",
+    "northern-europe": "Europa do Norte",
+    "polynesia": "Polinésia",
+    "south-eastern-asia": "Sudeste Asiático",
+    "southern-africa": "África Austral",
+    "southern-asia": "Ásia Meridional",
+    "southern-europe": "Europa Meridional",
+    "western-africa": "África Ocidental",
+    "western-asia": "Ásia Ocidental",
+    "western-europe": "Europa Ocidental"
   }
 }

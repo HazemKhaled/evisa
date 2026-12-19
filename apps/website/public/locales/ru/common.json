@@ -98,5 +98,34 @@
   },
   "aria": {
     "pagination": "Пагинация"
+  },
+  "regions": {
+    "africa": "Африка",
+    "asia": "Азия",
+    "europe": "Европа",
+    "north-america": "Северная Америка",
+    "south-america": "Южная Америка",
+    "oceania": "Океания",
+    "australia-and-new-zealand": "Австралия и Новая Зеландия",
+    "caribbean": "Карибы",
+    "central-america": "Центральная Америка",
+    "central-asia": "Центральная Азия",
+    "eastern-africa": "Восточная Африка",
+    "eastern-asia": "Восточная Азия",
+    "eastern-europe": "Восточная Европа",
+    "melanesia": "Меланезия",
+    "micronesia": "Микронезия",
+    "middle-africa": "Центральная Африка",
+    "northern-africa": "Северная Африка",
+    "northern-america": "Северная Америка",
+    "northern-europe": "Северная Европа",
+    "polynesia": "Полинезия",
+    "south-eastern-asia": "Юго-Восточная Азия",
+    "southern-africa": "Южная Африка",
+    "southern-asia": "Южная Азия",
+    "southern-europe": "Южная Европа",
+    "western-africa": "Западная Африка",
+    "western-asia": "Западная Азия",
+    "western-europe": "Западная Европа"
   }
 }

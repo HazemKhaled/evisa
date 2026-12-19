@@ -25,7 +25,8 @@
     "visaFreeAvailable": "السفر بدون تأشيرة متاح",
     "visaOnArrivalAvailable": "تأشيرة عند الوصول",
     "viewTravelGuides": "عرض أدلة السفر",
-    "passportBadge": "Your passport eligibility"
+    "passportBadge": "Your passport eligibility",
+    "imageAlt": "{{name}} — منظر طبيعي"
   },
   "visaOptions": {
     "title": "خيارات التأشيرة",
@@ -162,7 +163,6 @@
   "aria": {
     "breadcrumb": "تنقل مسار التنقل لصفحة الوجهة"
   },
-
   "visaTypes": {
     "tourist": "سياحية",
     "business": "عمل",

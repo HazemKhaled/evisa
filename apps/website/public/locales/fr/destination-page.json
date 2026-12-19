@@ -25,7 +25,8 @@
     "visaFreeAvailable": "Voyage sans visa disponible",
     "visaOnArrivalAvailable": "Visa à l'arrivée",
     "viewTravelGuides": "Voir les guides de voyage",
-    "passportBadge": "Your passport eligibility"
+    "passportBadge": "Your passport eligibility",
+    "imageAlt": "{{name}} — paysage"
   },
   "visaOptions": {
     "title": "Options de visa",
@@ -156,7 +157,6 @@
   "aria": {
     "breadcrumb": "Navigation du fil d'Ariane de la page de destination"
   },
-
   "visaTypes": {
     "tourist": "touristique",
     "business": "affaires",

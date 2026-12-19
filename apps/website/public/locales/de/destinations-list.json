@@ -28,7 +28,8 @@
     "processingTime": "Bearbeitung",
     "viewDetails": "Details anzeigen",
     "days": "Tage",
-    "notAvailable": "N/A"
+    "notAvailable": "N/A",
+    "imageAlt": "{{name}} – Landschaft"
   },
   "empty": {
     "title": "Keine Ziele Gefunden",
@@ -36,7 +37,11 @@
     "clearFilters": "Alle Filter Löschen"
   },
   "aria": {
-    "breadcrumb": "Ziele-Breadcrumb-Navigation"
+    "clearSearch": "Suche löschen",
+    "removeSearchFilter": "Suchfilter entfernen",
+    "removeRegionFilter": "Regionsfilter entfernen",
+    "destinationsByRegion": "Reiseziele nach Region",
+    "destinationsByLetter": "Reiseziele nach Buchstabe"
   },
   "letterIndex": {
     "jumpTo": "Springe zu Zielen, die mit ... beginnen"
@@ -44,5 +49,15 @@
   "popular": {
     "title": "Beliebte Reiseziele"
   },
-  "loading": "Lade Ziele..."
+  "loading": "Lade Ziele...",
+  "visaBadges": {
+    "evisa": "e-Visum",
+    "eta": "e-Reisegenehmigung",
+    "visaFree": "Visafrei",
+    "checkRequirements": "Voraussetzungen prüfen",
+    "onArrival": "Bei Ankunft",
+    "visa": "Visum"
+  },
+  "activeFilters": "Aktive Filter:",
+  "other": "Sonstige"
 }

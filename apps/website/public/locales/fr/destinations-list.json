@@ -28,7 +28,8 @@
     "processingTime": "Traitement",
     "viewDetails": "Voir les Détails",
     "days": "jours",
-    "notAvailable": "N/A"
+    "notAvailable": "N/A",
+    "imageAlt": "{{name}} — paysage"
   },
   "empty": {
     "title": "Aucune Destination Trouvée",
@@ -36,7 +37,11 @@
     "clearFilters": "Effacer Tous les Filtres"
   },
   "aria": {
-    "breadcrumb": "Navigation du fil d'Ariane des destinations"
+    "clearSearch": "Effacer la recherche",
+    "removeSearchFilter": "Supprimer le filtre de recherche",
+    "removeRegionFilter": "Supprimer le filtre de région",
+    "destinationsByRegion": "Destinations par région",
+    "destinationsByLetter": "Destinations par lettre"
   },
   "letterIndex": {
     "jumpTo": "Aller aux destinations commençant par"
@@ -44,5 +49,15 @@
   "popular": {
     "title": "Destinations Populaires"
   },
-  "loading": "Chargement des destinations..."
+  "loading": "Chargement des destinations...",
+  "visaBadges": {
+    "evisa": "Visa électronique",
+    "eta": "Autorisation de voyage",
+    "visaFree": "Sans visa",
+    "checkRequirements": "Vérifier les conditions",
+    "onArrival": "À l'arrivée",
+    "visa": "Visa"
+  },
+  "activeFilters": "Filtres actifs :",
+  "other": "Autres"
 }

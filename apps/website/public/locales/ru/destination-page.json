@@ -25,7 +25,8 @@
     "visaFreeAvailable": "Безвизовое путешествие доступно",
     "visaOnArrivalAvailable": "Виза по прибытии",
     "viewTravelGuides": "Посмотреть путеводители",
-    "passportBadge": "Your passport eligibility"
+    "passportBadge": "Your passport eligibility",
+    "imageAlt": "{{name}} — пейзаж"
   },
   "visaOptions": {
     "title": "Визовые опции",
@@ -160,7 +161,6 @@
   "aria": {
     "breadcrumb": "Навигация хлебных крошек страницы назначения"
   },
-
   "visaTypes": {
     "tourist": "Туристическая",
     "business": "Деловая",

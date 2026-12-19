@@ -5,6 +5,7 @@ import { getTranslation } from "@/app/i18n";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import { buildRegionLabels } from "@/lib/i18n/region-labels";
 import {
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
@@ -15,9 +16,10 @@ import type { DestinationMetadata } from "@/lib/services/country-service";
 import { DestinationsCatalogClient } from "./destinations-catalog-client";
 
 export async function DestinationsCatalogPage({ locale }: { locale: string }) {
-  const [{ t }, { t: tNav }] = await Promise.all([
+  const [{ t }, { t: tNav }, { t: tCommon }] = await Promise.all([
     getTranslation(locale, "destinations-list"),
     getTranslation(locale, "navigation"),
+    getTranslation(locale, "common"),
   ]);
 
   let destinations: DestinationMetadata[];
@@ -96,6 +98,31 @@ export async function DestinationsCatalogPage({ locale }: { locale: string }) {
     jumpToLetter: t("letterIndex.jumpTo"),
     popularDestinations: t("popular.title"),
     loading: t("loading"),
+    visaBadges: {
+      evisa: t("visaBadges.evisa"),
+      eta: t("visaBadges.eta"),
+      visaFree: t("visaBadges.visaFree"),
+      checkRequirements: t("visaBadges.checkRequirements"),
+      onArrival: t("visaBadges.onArrival"),
+      visa: t("visaBadges.visa"),
+    },
+    aria: {
+      clearSearch: t("aria.clearSearch"),
+      removeSearchFilter: t("aria.removeSearchFilter"),
+      removeRegionFilter: t("aria.removeRegionFilter"),
+      destinationsByRegion: t("aria.destinationsByRegion"),
+      destinationsByLetter: t("aria.destinationsByLetter"),
+    },
+    activeFilters: t("activeFilters"),
+    other: t("other"),
+    // Regions are English-only in the database; the locale files carry the
+    // labels, so the filter and the region headings read in the page language.
+    regionLabels: buildRegionLabels(tCommon, [
+      ...sortedDestinations.flatMap(destination => [
+        destination.region,
+        destination.continent,
+      ]),
+    ]),
   };
 
   return (
