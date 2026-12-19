@@ -76,6 +76,14 @@ export type EligibilityStatus =
   "required" | "visa_free" | "on_arrival" | "eta" | "not_allowed";
 
 /**
+ * A destination's status for one passport. `unknown` means we hold no
+ * visa_eligibility row for the pair, which is not the same statement as
+ * "required": claiming a visa is required when we simply have no data puts a
+ * false statement on a page we index.
+ */
+export type PassportDestinationStatus = EligibilityStatus | "unknown";
+
+/**
  * Visa eligibility information for a specific passport-destination combination
  */
 export interface VisaEligibilityInfo {
@@ -336,7 +344,7 @@ export interface PassportDestinationEntry {
   destinationName: string;
   /** e.g. "Africa", "Asia" — used for hub region filtering. */
   continent: string | null;
-  eligibilityStatus: EligibilityStatus;
+  eligibilityStatus: PassportDestinationStatus;
   /** Permitted stay for the destination's most permissive entry option. */
   maxStayDays?: number;
 }
@@ -351,15 +359,16 @@ export interface PassportMobilitySummary {
    * visa_free + on_arrival + eta counts combined.
    */
   mobilityScore: number;
-  statusCounts: Record<EligibilityStatus, number>;
+  statusCounts: Record<PassportDestinationStatus, number>;
 }
 
-const STATUS_PRIORITY: Record<EligibilityStatus, number> = {
+const STATUS_PRIORITY: Record<PassportDestinationStatus, number> = {
   visa_free: 1,
   on_arrival: 2,
   eta: 3,
   required: 4,
-  not_allowed: 5,
+  unknown: 5,
+  not_allowed: 6,
 };
 
 const MOBILITY_STATUSES: EligibilityStatus[] = [
@@ -368,8 +377,15 @@ const MOBILITY_STATUSES: EligibilityStatus[] = [
   "eta",
 ];
 
-function emptyStatusCounts(): Record<EligibilityStatus, number> {
-  return { visa_free: 0, on_arrival: 0, eta: 0, required: 0, not_allowed: 0 };
+function emptyStatusCounts(): Record<PassportDestinationStatus, number> {
+  return {
+    visa_free: 0,
+    on_arrival: 0,
+    eta: 0,
+    required: 0,
+    unknown: 0,
+    not_allowed: 0,
+  };
 }
 
 /**
@@ -379,6 +395,28 @@ function emptyStatusCounts(): Record<EligibilityStatus, number> {
  * (matching checkVisaEligibility's fallback). The passport's own country is
  * excluded. Returns null when the passport country does not exist.
  */
+/**
+ * Passports that hold at least one active visa_eligibility row. The passport
+ * sitemap lists these rather than a hand-picked list, so a hub page is only
+ * advertised when there is real data behind it.
+ */
+export async function getPassportCodesWithEligibility(): Promise<string[]> {
+  const db = getDb();
+  const rows = await db
+    .selectDistinct({ passportCode: visaEligibility.passportCode })
+    .from(visaEligibility)
+    .where(
+      and(
+        eq(visaEligibility.isActive, true),
+        isNull(visaEligibility.deletedAt)
+      )
+    );
+  return rows
+    .map(row => row.passportCode?.trim().toUpperCase())
+    .filter((code): code is string => Boolean(code) && /^[A-Z]{2}$/.test(code))
+    .sort();
+}
+
 export async function getPassportMobility(
   passportCode: string,
   locale: string
@@ -458,7 +496,7 @@ export async function getPassportMobility(
           {
             name: string | null;
             continent: string | null;
-            status: EligibilityStatus;
+            status: PassportDestinationStatus;
             maxStayDays: number | null;
           }
         >();
@@ -477,7 +515,7 @@ export async function getPassportMobility(
             bestByDestination.set(row.code, {
               name: row.name,
               continent: row.continent,
-              status: rowStatus ?? "required",
+              status: rowStatus ?? "unknown",
               maxStayDays: rowStatus ? row.maxStayDays : null,
             });
             continue;
@@ -485,7 +523,8 @@ export async function getPassportMobility(
 
           if (
             rowStatus &&
-            STATUS_PRIORITY[rowStatus] < STATUS_PRIORITY[existing.status]
+            (existing.status === "unknown" ||
+              STATUS_PRIORITY[rowStatus] < STATUS_PRIORITY[existing.status])
           ) {
             existing.status = rowStatus;
             existing.maxStayDays = row.maxStayDays;

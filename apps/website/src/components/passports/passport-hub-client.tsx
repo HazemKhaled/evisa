@@ -16,21 +16,26 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import type {
-  EligibilityStatus,
   PassportDestinationEntry,
+  PassportDestinationStatus,
 } from "@/lib/services/visa-service";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 
-export const PASSPORT_HUB_STATUS_STYLES: Record<EligibilityStatus, string> = {
+export const PASSPORT_HUB_STATUS_STYLES: Record<
+  PassportDestinationStatus,
+  string
+> = {
   visa_free: "border-green-300 bg-green-100 text-green-800",
   on_arrival: "border-blue-300 bg-blue-100 text-blue-800",
   eta: "border-amber-300 bg-amber-100 text-amber-800",
   required: "border-orange-300 bg-orange-100 text-orange-800",
   not_allowed: "border-red-300 bg-red-300/60 text-red-900",
+  // No data, not a verdict: a neutral grey so it never reads as a refusal.
+  unknown: "border-gray-300 bg-gray-100 text-gray-700",
 };
 
 export interface PassportHubTranslations {
-  statusLabels: Record<EligibilityStatus, string>;
+  statusLabels: Record<PassportDestinationStatus, string>;
   tabs: {
     all: string;
     visaFree: string;
@@ -38,6 +43,7 @@ export interface PassportHubTranslations {
     eta: string;
     required: string;
     notAllowed: string;
+    unknown: string;
   };
   regions: Record<string, string>;
   resultsTemplate: string;
@@ -54,16 +60,17 @@ export interface PassportHubClientProps {
   translations: PassportHubTranslations;
 }
 
-const STATUS_ORDER: EligibilityStatus[] = [
+const STATUS_ORDER: PassportDestinationStatus[] = [
   "visa_free",
   "on_arrival",
   "eta",
   "required",
+  "unknown",
   "not_allowed",
 ];
 
 const STATUS_TAB_KEYS: Record<
-  EligibilityStatus,
+  PassportDestinationStatus,
   keyof PassportHubTranslations["tabs"]
 > = {
   visa_free: "visaFree",
@@ -71,6 +78,7 @@ const STATUS_TAB_KEYS: Record<
   eta: "eta",
   required: "required",
   not_allowed: "notAllowed",
+  unknown: "unknown",
 };
 
 /** "North America" (DB continent) → "north_america" (translation key). */

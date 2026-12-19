@@ -1,13 +1,14 @@
 import { languages } from "@/app/i18n/settings";
 import { env } from "@/lib/consts";
 
-import { HIGH_PRIORITY_PASSPORTS } from "./build-destination-sitemap";
+import { getPassportCodesWithEligibility } from "@/lib/services/visa-service";
 import type { SitemapUrlEntry } from "./xml";
 
 /**
  * Build passport hub sitemap entries for a single locale.
- * Hub URLs are served at /[locale]/p/[passport] (UPPERCASE ISO-2,
- * matching the page canonical and site convention).
+ * Hub URLs are served at /[locale]/passport/[iso] (UPPERCASE ISO-2, matching
+ * the page canonical and site convention). Every passport with at least one
+ * active eligibility row is listed - no hand-picked subset.
  */
 export async function buildPassportSitemapEntries(
   locale: string
@@ -16,14 +17,16 @@ export async function buildPassportSitemapEntries(
 
   const urls: SitemapUrlEntry[] = [];
 
-  for (const passportCode of HIGH_PRIORITY_PASSPORTS) {
+  const passportCodes = await getPassportCodesWithEligibility();
+
+  for (const passportCode of passportCodes) {
     const alternates: Record<string, string> = {};
     languages.forEach(lang => {
-      alternates[lang] = `${base}/${lang}/p/${passportCode}`;
+      alternates[lang] = `${base}/${lang}/passport/${passportCode}`;
     });
 
     urls.push({
-      loc: `${base}/${locale}/p/${passportCode}`,
+      loc: `${base}/${locale}/passport/${passportCode}`,
       changeFrequency: "weekly",
       priority: 0.8,
       alternates,

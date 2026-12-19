@@ -18,7 +18,7 @@ import {
 } from "@/lib/json-ld";
 import { getDestinationsListWithMetadata } from "@/lib/services/country-service";
 import {
-  type EligibilityStatus,
+  type PassportDestinationStatus,
   getPassportMobility,
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
@@ -30,23 +30,25 @@ export const revalidate = 86400; // Revalidate every 24 hours
 interface PassportHubPageProps {
   params: Promise<{
     locale: string;
-    passport: string;
+    iso: string;
   }>;
 }
 
-const STATUS_META_KEY_MAP: Record<EligibilityStatus, string> = {
+const STATUS_META_KEY_MAP: Record<PassportDestinationStatus, string> = {
   visa_free: "meta.visaFreeStatus",
   on_arrival: "meta.visaOnArrivalStatus",
   eta: "meta.etaStatus",
   required: "meta.visaRequiredStatus",
   not_allowed: "meta.notAllowedStatus",
+  unknown: "meta.unknownStatus",
 };
 
-const STATUS_ORDER: EligibilityStatus[] = [
+const STATUS_ORDER: PassportDestinationStatus[] = [
   "visa_free",
   "on_arrival",
   "eta",
   "required",
+  "unknown",
   "not_allowed",
 ];
 
@@ -59,7 +61,7 @@ function normalizeAndValidateIso2(code: string): string | null {
 export async function generateStaticParams(): Promise<
   {
     locale: string;
-    passport: string;
+    iso: string;
   }[]
 > {
   // Sentinel: when the database is unreachable at build time (CI, preview
@@ -163,11 +165,11 @@ export default async function PassportHubPage({
   }
 
   const currentYear = new Date().getFullYear();
-  const pageUrl = `${env.baseUrl}/${locale}/p/${passportCode}`;
+  const pageUrl = `${env.baseUrl}/${locale}/passport/${passportCode}`;
 
   const statusLabels = Object.fromEntries(
     STATUS_ORDER.map(status => [status, t(STATUS_META_KEY_MAP[status])])
-  ) as Record<EligibilityStatus, string>;
+  ) as Record<PassportDestinationStatus, string>;
 
   const translations: PassportHubTranslations = {
     statusLabels,
@@ -178,6 +180,7 @@ export default async function PassportHubPage({
       eta: t("passportHubPage.tabs.eta"),
       required: t("passportHubPage.tabs.required"),
       notAllowed: t("passportHubPage.tabs.notAllowed"),
+      unknown: t("passportHubPage.tabs.unknown"),
     },
     regions: {
       label: t("passportHubPage.regions.label"),
@@ -223,7 +226,7 @@ export default async function PassportHubPage({
     url: pageUrl,
     items: mobility.destinations.map(destination => ({
       name: `${destination.destinationName} — ${statusLabels[destination.eligibilityStatus]}`,
-      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/p/${passportCode}`,
+      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/passport/${passportCode}`,
     })),
   });
 

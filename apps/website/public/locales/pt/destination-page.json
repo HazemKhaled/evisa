@@ -3,7 +3,8 @@
     "meta": {
       "title": "{{passport}} Passport Visa-Free Destinations ({{year}})",
       "description": "Where can {{passport}} citizens travel without a visa in {{year}}? {{score}} visa-free, visa-on-arrival and e-Visa destinations out of {{total}}. Browse by status and region.",
-      "notFound": "Passport Not Found"
+      "notFound": "Passport Not Found",
+      "unknownStatus": "No data"
     },
     "hero": {
       "heading": "Where Can {{passport}} Citizens Travel?",
@@ -16,7 +17,8 @@
       "onArrival": "Visa on Arrival",
       "eta": "e-Visa / eTA",
       "required": "Visa Required",
-      "notAllowed": "Not Allowed"
+      "notAllowed": "Not Allowed",
+      "unknown": "No data"
     },
     "regions": {
       "label": "Region",

@@ -15,7 +15,7 @@ export function GET() {
     // Per-locale destination sitemaps
     ...languages.map(lang => `${base}/${lang}/d/sitemap.xml`),
     // Per-locale passport hub sitemaps
-    ...languages.map(lang => `${base}/${lang}/p/sitemap.xml`),
+    ...languages.map(lang => `${base}/${lang}/passport/sitemap.xml`),
   ];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
