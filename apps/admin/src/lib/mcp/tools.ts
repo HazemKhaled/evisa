@@ -710,14 +710,23 @@ async function createVisaType(
     args.maxStay === undefined
       ? { ok: true, value: null }
       : parseNullableNumber(args.maxStay, "maxStay");
-  const sourceUrl: ParsedUrl =
-    args.sourceUrl === undefined
-      ? { ok: true, value: null }
-      : parseNullableUrl(args.sourceUrl, "sourceUrl");
-  const lastVerifiedAt: ParsedTimestamp =
-    args.lastVerifiedAt === undefined
-      ? { ok: true, value: null }
-      : parseNullableTimestamp(args.lastVerifiedAt, "lastVerifiedAt");
+  // Provenance goes through the strict parsers: a blank string means "no
+  // provenance recorded" rather than an invalid value, which is what an editor
+  // clearing the field sends.
+  const sourceUrl = parseSourceUrl(args.sourceUrl);
+  if (!sourceUrl.ok) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: sourceUrl.error,
+    });
+  }
+  const lastVerifiedAt = parseVerifiedAt(args.lastVerifiedAt);
+  if (!lastVerifiedAt.ok) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: lastVerifiedAt.error,
+    });
+  }
   const isFreeValid =
     args.isFree === undefined || asBoolean(args.isFree) !== undefined;
   const parsed: { ok: boolean; error?: string }[] = [
@@ -725,8 +734,6 @@ async function createVisaType(
     processingTime,
     fee,
     maxStay,
-    sourceUrl,
-    lastVerifiedAt,
   ];
   const invalid = parsed.find(entry => !entry.ok);
   if (invalid) {
