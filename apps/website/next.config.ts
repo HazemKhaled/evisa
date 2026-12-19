@@ -42,6 +42,20 @@ const nextConfig: NextConfig = {
         },
       ],
     },
+    {
+      // Baseline response hardening. No CSP script policy here on purpose:
+      // GTM, AdSense and Sentry are loaded by the page and a script policy
+      // needs its own change with the owner's sign-off.
+      source: "/(.*)",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        {
+          key: "Referrer-Policy",
+          value: "strict-origin-when-cross-origin",
+        },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+      ],
+    },
   ],
 };
 

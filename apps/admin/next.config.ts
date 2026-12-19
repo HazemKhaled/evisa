@@ -13,6 +13,28 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "2mb",
     },
   },
+  /**
+   * The admin app runs state-changing server actions for a signed-in user, so
+   * it must never be framed by another origin: a framed copy lets a third party
+   * place the real "delete" or "unpublish" button under the cursor of an
+   * authenticated admin. `frame-ancestors` and `X-Frame-Options` say the same
+   * thing to old and new browsers; neither touches scripts or styles.
+   */
+  headers: async () => [
+    {
+      source: "/(.*)",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        {
+          key: "Referrer-Policy",
+          value: "strict-origin-when-cross-origin",
+        },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      ],
+    },
+  ],
 };
 
 /**

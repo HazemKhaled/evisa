@@ -83,6 +83,8 @@ const mockDestinations = Array.from({ length: 25 }, (_, idx) => ({
 jest.mock("@/lib/services/country-service", () => ({
   getDestinationContinents: jest.fn(async () => ["Asia", "Europe"]),
   getDestinationsListWithMetadata: jest.fn(async () => mockDestinations),
+  // The catalog page reads the whole list through its own entry point.
+  getCatalogDestinations: jest.fn(async () => mockDestinations),
 }));
 
 describe("DestinationsPage ISR page", () => {
@@ -140,9 +142,9 @@ describe("DestinationsPage D1 build fallback", () => {
   it("rethrows service failures when D1 is configured", async () => {
     const dbHandle = globalThis as { DB?: unknown };
     dbHandle.DB = {};
-    const { getDestinationsListWithMetadata } =
+    const { getCatalogDestinations } =
       await import("@/lib/services/country-service");
-    (getDestinationsListWithMetadata as jest.Mock).mockRejectedValueOnce(
+    (getCatalogDestinations as jest.Mock).mockRejectedValueOnce(
       new Error("D1 unavailable")
     );
 
@@ -158,9 +160,9 @@ describe("DestinationsPage D1 build fallback", () => {
   it("renders an empty catalog when the service fails on a build without D1", async () => {
     const dbHandle = globalThis as { DB?: unknown };
     delete dbHandle.DB;
-    const { getDestinationsListWithMetadata } =
+    const { getCatalogDestinations } =
       await import("@/lib/services/country-service");
-    (getDestinationsListWithMetadata as jest.Mock).mockRejectedValueOnce(
+    (getCatalogDestinations as jest.Mock).mockRejectedValueOnce(
       new Error("no binding during build")
     );
     const consoleError = jest

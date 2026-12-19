@@ -84,8 +84,10 @@
       "migrations_dir": "../../packages/database/drizzle",
     },
   ],
+  // `CACHE_PURGE_SECRET` is deliberately absent: it is a secret, set with
+  // `wrangler secret put CACHE_PURGE_SECRET`, and the website's
+  // `/api/cache/purge` refuses requests when it is not configured.
   "vars": {
-    "CACHE_PURGE_SECRET": "dev-secret-change-in-production",
     "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com",
     "NEXT_PUBLIC_SENTRY_DSN": "",
     "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "production",
@@ -107,10 +109,9 @@
     // secrets are not set. Never set this on production.
     "vars": {
       "ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW": "true",
-      "CACHE_PURGE_SECRET": "dev-secret-change-in-production",
       "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com",
       "NEXT_PUBLIC_SENTRY_DSN": "",
-      "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview"
+      "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",
     },
     "d1_databases": [
       {

@@ -14,8 +14,6 @@ import type { DestinationMetadata } from "@/lib/services/country-service";
 
 import { DestinationsCatalogClient } from "./destinations-catalog-client";
 
-const ALL_DESTINATIONS_LIMIT = 500;
-
 export async function DestinationsCatalogPage({ locale }: { locale: string }) {
   const [{ t }, { t: tNav }] = await Promise.all([
     getTranslation(locale, "destinations-list"),
@@ -26,14 +24,12 @@ export async function DestinationsCatalogPage({ locale }: { locale: string }) {
 
   try {
     // Import dynamically to avoid circular deps
-    const { getDestinationsListWithMetadata } =
+    const { getCatalogDestinations } =
       await import("@/lib/services/country-service");
 
-    destinations = await getDestinationsListWithMetadata(
-      locale,
-      ALL_DESTINATIONS_LIMIT,
-      "alphabetical"
-    );
+    // The catalog is the one surface that lists every destination. It has its
+    // own ceiling and its own cache entry; the shared default stays at 100.
+    destinations = await getCatalogDestinations(locale);
   } catch (error) {
     // OpenNext builds have no D1 binding. A Worker with DB configured must
     // still surface failures as 5xx via error.tsx.

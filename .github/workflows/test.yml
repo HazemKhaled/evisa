@@ -44,6 +44,10 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          # One merged report from the root run. Naming it keeps the upload
+          # stable instead of letting the action pick whatever lcov files it
+          # finds in the workspace.
+          files: ./coverage/lcov.info
 
   build:
     name: opennext-build

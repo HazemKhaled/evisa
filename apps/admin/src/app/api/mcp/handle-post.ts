@@ -311,40 +311,37 @@ export async function handleMcpPost(request: NextRequest) {
       stack: error instanceof Error ? error.stack : undefined,
     });
 
-    // Return a more specific error based on error type
+    // Classify the error for the caller without echoing database internals,
+    // SQL fragments, table or column names. The full error and stack stay in
+    // the log above.
     let code = -32603;
     let message = "Internal server error";
 
     if (error instanceof Error) {
-      // Database constraint errors
+      const detail = error.message.toLowerCase();
+
       if (
-        error.message.includes("duplicate key") ||
-        error.message.includes("unique constraint")
+        detail.includes("duplicate key") ||
+        detail.includes("unique constraint")
       ) {
         code = -32602;
-        message = `Validation error: ${error.message}`;
-      } else if (error.message.includes("foreign key constraint")) {
+        message = "Validation error: a record with these values already exists";
+      } else if (detail.includes("foreign key constraint")) {
         code = -32602;
-        message = `Validation error: ${error.message}`;
-      } else if (error.message.includes("check constraint")) {
+        message = "Validation error: a referenced record does not exist";
+      } else if (detail.includes("check constraint")) {
         code = -32602;
-        message = `Validation error: ${error.message}`;
+        message = "Validation error: a value is outside the allowed range";
       } else if (
-        error.message.includes("payload") ||
-        error.message.includes("size") ||
-        error.message.includes("too large")
+        detail.includes("payload") ||
+        detail.includes("size") ||
+        detail.includes("too large")
       ) {
         code = -32602;
-        message = `Payload too large: ${error.message}`;
-      } else if (
-        error.message.includes("timeout") ||
-        error.message.includes("timed out")
-      ) {
+        message = "Payload too large";
+      } else if (detail.includes("timeout") || detail.includes("timed out")) {
         code = -32603;
-        message = `Request timeout: ${error.message}`;
-      } else {
-        // Generic internal error - still -32603 but with message
-        message = `Internal server error: ${error.message}`;
+        message = "Request timeout";
       }
     }
 
