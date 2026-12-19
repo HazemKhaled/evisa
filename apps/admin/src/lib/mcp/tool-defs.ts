@@ -188,14 +188,7 @@ export const MCP_TOOLS = [
         isActive: { type: "boolean" },
         i18n: i18nVisa,
       },
-      required: [
-        "destinationCode",
-        "type",
-        "duration",
-        "processingTime",
-        "fee",
-        "i18n",
-      ],
+      required: ["destinationCode", "type", "fee", "i18n"],
     },
   },
   {
