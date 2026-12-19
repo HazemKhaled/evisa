@@ -260,6 +260,7 @@ export async function BlogCatalogServer({
               routeDestination={routeDestination}
               destinationLabel={destinationLabel}
               routeTag={decodedRouteTag}
+              tagLabel={tagLabel}
               postsPerPage={postsPerPage}
               pageParam={pathPageParam}
               indexableTags={indexableTags}

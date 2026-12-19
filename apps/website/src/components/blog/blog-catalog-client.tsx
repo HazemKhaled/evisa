@@ -66,6 +66,8 @@ export interface BlogCatalogProps {
   routeDestination?: string;
   destinationLabel?: string;
   routeTag?: string;
+  /** Localized display name for the route tag; the slug stays for filtering and URLs. */
+  tagLabel?: string;
   postsPerPage?: number;
   /** Server-provided page for path-based ISR routes (/blog/page/N). */
   pageParam?: string;
@@ -126,6 +128,7 @@ function buildBlogBreadcrumbs(
   destination: string | undefined,
   destinationLabel: string | undefined,
   tag: string | undefined,
+  tagLabel: string | undefined,
   locale: string,
   baseUrl: string,
   canonicalBlogUrl: string,
@@ -173,7 +176,10 @@ function buildBlogBreadcrumbs(
         decodedLabel: translations.breadcrumbBlog,
         url: `${baseUrl}/${locale}/blog`,
       },
-      { decodedLabel: decodedOrOriginalTag(tag), url: canonicalBlogUrl },
+      {
+        decodedLabel: tagLabel ?? decodedOrOriginalTag(tag),
+        url: canonicalBlogUrl,
+      },
     ];
   }
 
@@ -190,6 +196,7 @@ export function BlogCatalogView({
   routeDestination,
   destinationLabel,
   routeTag,
+  tagLabel,
   postsPerPage = 9,
   indexableTags,
   translations,
@@ -207,6 +214,9 @@ export function BlogCatalogView({
     destinationLabel && destination === routeDestination
       ? destinationLabel
       : destination;
+  // Only use the route's tag name when the effective tag is still the route
+  // tag, so a ?tag= override never borrows the route's name.
+  const displayTagLabel = tagLabel && tag === routeTag ? tagLabel : undefined;
 
   const parsedPage = parseInt(pageParam, 10);
   const requestedPage =
@@ -241,7 +251,7 @@ export function BlogCatalogView({
   if (search) {
     pageTitle = translations.searchHeading;
   } else if (tag) {
-    const decodedTag = decodedOrOriginalTag(tag);
+    const decodedTag = displayTagLabel ?? decodedOrOriginalTag(tag);
     pageTitle = translations.tagTitleTemplate.replace("__TAG__", decodedTag);
     pageSubtitle = translations.tagSubtitleTemplate.replace(
       "__TAG__",
@@ -273,6 +283,7 @@ export function BlogCatalogView({
     destination,
     displayDestination,
     tag,
+    displayTagLabel,
     locale,
     baseUrl,
     canonicalBlogUrl,
