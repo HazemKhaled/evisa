@@ -2,7 +2,7 @@
 
 ## Overview
 
-The eVisa application uses **PostgreSQL** via **Neon Database** with **Drizzle ORM** for type-safe database operations. The schema is designed to support visa eligibility checking, multilingual content, and comprehensive destination information.
+The eVisa application uses **SQLite** via **Cloudflare D1** with **Drizzle ORM** for type-safe database operations. The schema is designed to support visa eligibility checking, multilingual content, and comprehensive destination information.
 
 ## Schema Design Principles
 
@@ -351,16 +351,24 @@ CREATE INDEX `idx_countries_i18n_alphabetical` ON `countries_i18n`(`locale`, `na
 
 ### Connection Settings
 
-**File**: `src/lib/db/connection.ts`
+**File**: `packages/database/src/connection.ts`
 
 ```typescript
-import { drizzle } from "drizzle-orm/neon-http";
-import { neon } from "@neondatabase/serverless";
+import type { D1Database } from "@cloudflare/workers-types";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
+
 import * as schema from "./schema";
 
-// Neon database connection
-const sql = neon(process.env.DATABASE_URL!);
-export const db = drizzle(sql, { schema });
+export type Database = DrizzleD1Database<typeof schema>;
+
+// D1 database connection using Cloudflare Workers binding
+export function getDb(d1?: D1Database): Database {
+  const binding = resolveD1Binding(d1);
+  if (!binding) {
+    return createMockDatabase();
+  }
+  return drizzle(binding, { schema });
+}
 ```
 
 ### Schema Files
@@ -384,17 +392,15 @@ export const db = drizzle(sql, { schema });
 
 ### Drizzle Configuration
 
-**File**: `drizzle.config.ts`
+**File**: `packages/database/drizzle.config.ts`
 
 ```typescript
+import type { Config } from "drizzle-kit";
+
 export default {
-  schema: "./src/lib/db/schema/*",
+  schema: "./src/schema/*",
   out: "./drizzle",
-  dialect: "postgresql",
-  driver: "neon-http",
-  dbCredentials: {
-    connectionString: process.env.DATABASE_URL!,
-  },
+  dialect: "sqlite",
 } satisfies Config;
 ```
 
@@ -516,7 +522,7 @@ All tables use `deletedAt` timestamp for soft deletion:
 
 ---
 
-**Last Updated**: September 2025
+**Last Updated**: December 2025
 **Schema Version**: v2.0
-**Drizzle Version**: 0.44.5+
-**Database**: Neon Database (PostgreSQL)
+**Drizzle Version**: 0.45.4+
+**Database**: Cloudflare D1 (SQLite)
