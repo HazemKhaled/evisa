@@ -1,6 +1,7 @@
 import * as dbConnection from "@repo/database";
 
 import {
+  CATALOG_SAFETY_VALVE,
   type DestinationWithVisaTypes,
   getCatalogDestinations,
   getCountriesByCodes,
@@ -8,7 +9,6 @@ import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
   getDestinationWithVisaTypes,
-  CATALOG_SAFETY_VALVE,
   validateCountryCode,
 } from "../country-service";
 

@@ -520,8 +520,7 @@ async function queryDestinationsList(
 
     // A null limit means "every destination": no cap, so the catalog can never
     // be short a row because a constant went stale.
-    const results =
-      limit === null ? await query : await query.limit(limit);
+    const results = limit === null ? await query : await query.limit(limit);
 
     const destinationCodes = results.map(destination => destination.code);
     const { visaStatsMap, visaFreeSet } = await getVisaStatsForDestinations(
