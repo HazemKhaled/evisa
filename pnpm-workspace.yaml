@@ -1,10 +1,11 @@
 packages:
   - apps/*
   - packages/*
-auditConfig: {}
 
-onlyBuiltDependencies:
-  - "@clerk/shared"
-  - "@sentry/cli"
-  - msw
-  - workerd
+allowBuilds:
+  "@parcel/watcher": true
+  "@sentry/cli": true
+  esbuild: true
+  msw: true
+  unrs-resolver: true
+  workerd: true
