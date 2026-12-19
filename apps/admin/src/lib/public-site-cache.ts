@@ -8,8 +8,12 @@ import { revalidatePath, revalidateTag } from "next/cache";
  * only reaches the public site's cache if both use the same tag cache. They do:
  * `apps/admin/wrangler.jsonc` and `apps/website/wrangler.jsonc` bind the same
  * `gtv-opennext-cache` D1 database as `NEXT_TAG_CACHE_D1`, and OpenNext keys tag
- * rows by build id, which is the constant `no-build-id` unless
- * `OPEN_NEXT_BUILD_ID` is set in the worker's environment.
+ * rows by `OPEN_NEXT_BUILD_ID`, which is the constant `no-build-id` when the
+ * var is unset.
+ *
+ * `scripts/deploy-cloudflare.mjs` sets that var per release to `gtv-<commit sha>`,
+ * so the two workers agree only while they are deployed from the same commit.
+ * Deploy both from one checkout.
  *
  * Tags are declared by the public site's `unstable_cache` calls in
  * `apps/website/src/lib/services/*`. Route paths are the public site's app
