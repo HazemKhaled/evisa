@@ -2211,6 +2211,7 @@ async function approveVisaEligibilityProposal(
       id: args.id as number,
       source: args.source as "travelnow" | "riedel",
       note: asString(args.note),
+      expectedVersion: args.version as number,
       actor: ctx.actor,
     });
     return audit(
@@ -2245,6 +2246,7 @@ async function rejectVisaEligibilityProposal(
     const decision = await rejectProposal({
       id: args.id as number,
       note: asString(args.note),
+      expectedVersion: args.version as number,
       actor: ctx.actor,
     });
     return audit(

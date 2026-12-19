@@ -1064,6 +1064,7 @@ export async function createD1IngestStore(
               riedelObservedAt: sql`excluded.riedel_observed_at`,
               riedelRevision: sql`excluded.riedel_revision`,
               changeKind: sql`excluded.change_kind`,
+              version: sql`CASE WHEN ${sourcesMoved} THEN ${proposals.version} + 1 ELSE ${proposals.version} END`,
               state: sql`CASE WHEN ${sourcesMoved} THEN 'pending' ELSE ${proposals.state} END`,
               detectedAt: sql`CASE WHEN ${sourcesMoved} THEN excluded.detected_at ELSE ${proposals.detectedAt} END`,
               decidedBy: sql`CASE WHEN ${sourcesMoved} THEN NULL ELSE ${proposals.decidedBy} END`,

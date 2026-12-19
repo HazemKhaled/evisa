@@ -10,6 +10,7 @@ import {
   approveProposal,
   getProposalCounts,
   listPendingProposals,
+  ProposalConflictError,
   type ProposalDecisionResult,
   rejectProposal,
 } from "@/lib/visa-proposals";
@@ -42,6 +43,7 @@ export async function approveVisaProposal(input: {
   id: number;
   source: "travelnow" | "riedel";
   note?: string;
+  expectedVersion: number;
 }): Promise<ActionResult<ProposalDecisionResult>> {
   try {
     const actor = await requireActor();
@@ -55,6 +57,11 @@ export async function approveVisaProposal(input: {
     }
     return { success: true, data: result };
   } catch (error) {
+    if (error instanceof ProposalConflictError) {
+      // The row moved under the reviewer. Say so in their words rather than as
+      // a generic failure; the redirect re-renders the queue with new values.
+      return { success: false, error: error.message };
+    }
     return handleActionError(
       error,
       "Failed to approve the proposal"
@@ -65,6 +72,7 @@ export async function approveVisaProposal(input: {
 export async function rejectVisaProposal(input: {
   id: number;
   note?: string;
+  expectedVersion: number;
 }): Promise<ActionResult<ProposalDecisionResult>> {
   try {
     const actor = await requireActor();
@@ -72,6 +80,9 @@ export async function rejectVisaProposal(input: {
     revalidatePath("/eligibility/proposals");
     return { success: true, data: result };
   } catch (error) {
+    if (error instanceof ProposalConflictError) {
+      return { success: false, error: error.message };
+    }
     return handleActionError(
       error,
       "Failed to reject the proposal"
@@ -93,11 +104,12 @@ const QUEUE_PATH = "/eligibility/proposals";
 export async function approveProposalForm(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
   const source = String(formData.get("source") ?? "");
+  const expectedVersion = Number(formData.get("version"));
   if (source !== "travelnow" && source !== "riedel") {
     redirect(`${QUEUE_PATH}?result=error&message=Unknown+source`);
   }
 
-  const result = await approveVisaProposal({ id, source });
+  const result = await approveVisaProposal({ id, source, expectedVersion });
   if (!result.success) {
     redirect(
       `${QUEUE_PATH}?result=error&message=${encodeURIComponent(
@@ -110,8 +122,9 @@ export async function approveProposalForm(formData: FormData): Promise<void> {
 
 export async function rejectProposalForm(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
+  const expectedVersion = Number(formData.get("version"));
 
-  const result = await rejectVisaProposal({ id });
+  const result = await rejectVisaProposal({ id, expectedVersion });
   if (!result.success) {
     redirect(
       `${QUEUE_PATH}?result=error&message=${encodeURIComponent(

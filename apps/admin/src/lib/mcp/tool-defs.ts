@@ -308,28 +308,38 @@ export const MCP_TOOLS = [
   {
     name: "approve_visa_eligibility_proposal",
     description:
-      "Approve a pending proposal and write the chosen source's values to visa eligibility. Records who approved it and when.",
+      "Approve a pending proposal and write the chosen source's values to visa eligibility. Records who approved it and when. Refuses if the proposal's version has changed since it was read.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "number" },
         source: { type: "string", enum: ["travelnow", "riedel"] },
         note: { type: "string" },
+        version: {
+          type: "number",
+          description:
+            "The version returned by list_visa_eligibility_proposals for this row.",
+        },
       },
-      required: ["id", "source"],
+      required: ["id", "source", "version"],
     },
   },
   {
     name: "reject_visa_eligibility_proposal",
     description:
-      "Reject a pending proposal. No visa data changes; the decision and who made it are recorded.",
+      "Reject a pending proposal. No visa data changes; the decision and who made it are recorded. Refuses if the proposal's version has changed since it was read.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "number" },
         note: { type: "string" },
+        version: {
+          type: "number",
+          description:
+            "The version returned by list_visa_eligibility_proposals for this row.",
+        },
       },
-      required: ["id"],
+      required: ["id", "version"],
     },
   },
   {

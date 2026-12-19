@@ -7,6 +7,8 @@ import {
   listPendingProposals,
   parseProposalId,
   parseProposalSource,
+  parseProposalVersion,
+  ProposalConflictError,
   ProposalError,
   rejectProposal,
 } from "../visa-proposals";
@@ -53,9 +55,15 @@ jest.mock("@repo/database", () => ({
   visaEligibilityProposals: {
     id: "id",
     state: "state",
+    version: "version",
     detectedAt: "detectedAt",
     destinationCode: "destinationCode",
     passportCode: "passportCode",
+    visaTypeId: "visaTypeId",
+    travelnowStatus: "travelnowStatus",
+    travelnowMaxStayDays: "travelnowMaxStayDays",
+    riedelStatus: "riedelStatus",
+    riedelMaxStayDays: "riedelMaxStayDays",
   },
 }));
 
@@ -76,6 +84,7 @@ function pendingRow(
     riedelStatus: "visa_free",
     riedelMaxStayDays: 30,
     changeKind: "status",
+    version: 1,
     state: "pending",
     detectedAt: NOW,
     ...overrides,
@@ -89,12 +98,13 @@ describe("visa proposal decisions", () => {
   });
 
   it("approves with the travelnow values and records the approver", async () => {
-    queue.push([pendingRow()], undefined, undefined);
+    queue.push([pendingRow()], undefined);
 
     const result = await approveProposal({
       id: 7,
       source: "travelnow",
       actor: "user_test",
+      expectedVersion: 1,
       note: "government page confirms",
     });
 
@@ -113,12 +123,13 @@ describe("visa proposal decisions", () => {
   });
 
   it("approves with the Riedel values when that source wins", async () => {
-    queue.push([pendingRow()], undefined, undefined);
+    queue.push([pendingRow()], undefined);
 
     const result = await approveProposal({
       id: 7,
       source: "riedel",
       actor: "user_test",
+      expectedVersion: 1,
     });
 
     expect(result).toMatchObject({
@@ -127,12 +138,50 @@ describe("visa proposal decisions", () => {
     });
   });
 
-  it("refuses an id that is not pending", async () => {
+  it("refuses an id that is not pending or has moved on", async () => {
     queue.push([]);
 
     await expect(
-      approveProposal({ id: 7, source: "riedel", actor: "user_test" })
-    ).rejects.toThrow(/No pending proposal/);
+      approveProposal({
+        id: 7,
+        source: "riedel",
+        actor: "user_test",
+        expectedVersion: 1,
+      })
+    ).rejects.toThrow(ProposalConflictError);
+  });
+
+  it("refuses a decision against a version that is no longer current", async () => {
+    // The row moved to version 2 while the reviewer was looking at 1: the
+    // version-gated update matches nothing, so nothing is written.
+    queue.push([]);
+
+    await expect(
+      approveProposal({
+        id: 7,
+        source: "travelnow",
+        actor: "user_test",
+        expectedVersion: 1,
+      })
+    ).rejects.toThrow(/changed while you were deciding/);
+    expect(calls.some(call => call.startsWith("insert("))).toBe(false);
+  });
+
+  it("applies a decision whose version still matches", async () => {
+    queue.push([pendingRow({ version: 4 })], undefined);
+
+    const result = await approveProposal({
+      id: 7,
+      source: "riedel",
+      actor: "user_test",
+      expectedVersion: 4,
+    });
+
+    expect(result).toMatchObject({
+      state: "approved",
+      appliedStatus: "visa_free",
+    });
+    expect(calls.some(call => call.startsWith("insert("))).toBe(true);
   });
 
   it("refuses a source it does not know", async () => {
@@ -141,13 +190,19 @@ describe("visa proposal decisions", () => {
         id: 7,
         source: "wikipedia" as never,
         actor: "user_test",
+        expectedVersion: 1,
       })
     ).rejects.toThrow(ProposalError);
   });
 
   it("requires an actor", async () => {
     await expect(
-      approveProposal({ id: 7, source: "riedel", actor: "  " })
+      approveProposal({
+        id: 7,
+        source: "riedel",
+        actor: "  ",
+        expectedVersion: 1,
+      })
     ).rejects.toThrow(/actor is required/);
   });
 
@@ -157,17 +212,19 @@ describe("visa proposal decisions", () => {
         id: 7,
         source: "riedel",
         actor: "user_test",
+        expectedVersion: 1,
         note: "x".repeat(501),
       })
     ).rejects.toThrow(/500 characters/);
   });
 
   it("rejects a proposal without touching visa data", async () => {
-    queue.push([pendingRow()], undefined);
+    queue.push([pendingRow()]);
 
     const result = await rejectProposal({
       id: 7,
       actor: "user_test",
+      expectedVersion: 1,
       note: "keep the stored rule",
     });
 
@@ -185,6 +242,9 @@ describe("visa proposal decisions", () => {
     expect(() => parseProposalId(0)).toThrow(ProposalError);
     expect(parseProposalSource("riedel")).toBe("riedel");
     expect(() => parseProposalSource("other")).toThrow(ProposalError);
+    expect(parseProposalVersion("3")).toBe(3);
+    expect(() => parseProposalVersion(0)).toThrow(ProposalError);
+    expect(() => parseProposalVersion("1.5")).toThrow(ProposalError);
   });
 });
 

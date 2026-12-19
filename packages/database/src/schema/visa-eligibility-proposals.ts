@@ -61,6 +61,13 @@ export const visaEligibilityProposals = sqliteTable(
     }).notNull(),
     riedelRevision: text("riedel_revision"),
     changeKind: text("change_kind").notNull(),
+    /**
+     * Bumped only when the compared values move. A decision carries the version
+     * the reviewer saw, so a proposal that changed under the queue cannot be
+     * approved or rejected against values nobody read. An unchanged re-ingest
+     * leaves it alone, so a re-run never invalidates a pending decision.
+     */
+    version: integer("version").default(1).notNull(),
     state: text("state").default("pending").notNull(),
     detectedAt: integer("detected_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)

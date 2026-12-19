@@ -21,6 +21,11 @@ export interface ProposalDecisionInput {
   actor: string;
   source?: ProposalSource;
   note?: string | null;
+  /**
+   * The proposal version the reviewer was looking at. The decision is refused
+   * if the row has moved on since, so a value nobody read is never applied.
+   */
+  expectedVersion: number;
 }
 
 export interface ProposalDecisionResult {
@@ -39,6 +44,22 @@ export class ProposalError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ProposalError";
+  }
+}
+
+/**
+ * The row changed under the reviewer: the ingest bumped its version, or another
+ * reviewer decided it. Nothing is written; the queue re-renders the new values.
+ */
+export class ProposalConflictError extends ProposalError {
+  readonly id: number;
+
+  constructor(id: number) {
+    super(
+      `Proposal ${id} changed while you were deciding it. Review the new values and decide again.`
+    );
+    this.name = "ProposalConflictError";
+    this.id = id;
   }
 }
 
@@ -66,6 +87,19 @@ export function parseProposalId(value: unknown): number {
   return id;
 }
 
+export function parseProposalVersion(value: unknown): number {
+  const version =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value)
+        : Number.NaN;
+  if (!Number.isInteger(version) || version < 1) {
+    throw new ProposalError("version must be a positive integer");
+  }
+  return version;
+}
+
 function normaliseNote(note: string | null | undefined): string | null {
   if (note === undefined || note === null) {
     return null;
@@ -89,6 +123,7 @@ export interface PendingProposalRow {
   riedelStatus: string;
   riedelMaxStayDays: number | null;
   changeKind: string;
+  version: number;
   detectedAt: string;
 }
 
@@ -150,6 +185,7 @@ export async function listPendingProposals(
       riedelStatus: row.riedelStatus,
       riedelMaxStayDays: row.riedelMaxStayDays,
       changeKind: row.changeKind,
+      version: row.version,
       detectedAt: row.detectedAt.toISOString(),
     })),
   };
@@ -175,25 +211,6 @@ export async function getProposalCounts(): Promise<{
   };
 }
 
-async function loadPendingProposal(id: number) {
-  const db = getDb();
-  const [proposal] = await db
-    .select()
-    .from(visaEligibilityProposals)
-    .where(
-      and(
-        eq(visaEligibilityProposals.id, id),
-        eq(visaEligibilityProposals.state, "pending")
-      )
-    )
-    .limit(1);
-  if (!proposal) {
-    throw new ProposalError(
-      `No pending proposal with id ${id}. It may already have been decided.`
-    );
-  }
-  return proposal;
-}
 
 /**
  * Approve a pending proposal: write the chosen source's values to
@@ -205,14 +222,49 @@ export async function approveProposal(
 ): Promise<ProposalDecisionResult> {
   const id = parseProposalId(input.id);
   const source = parseProposalSource(input.source);
+  const expectedVersion = parseProposalVersion(input.expectedVersion);
   const note = normaliseNote(input.note);
   if (!input.actor || !input.actor.trim()) {
     throw new ProposalError("actor is required");
   }
 
-  const proposal = await loadPendingProposal(id);
   const db = getDb();
   const decidedAt = new Date();
+
+  // One statement claims the row and checks the version at the same time. If the
+  // ingest bumped the version, or another reviewer already decided it, nothing
+  // is returned and nothing is written - there is no read-then-write window for
+  // a changed proposal to slip through.
+  const claimed = await db
+    .update(visaEligibilityProposals)
+    .set({
+      state: "approved",
+      decidedBy: input.actor,
+      decidedAt,
+      decisionNote: note,
+      appliedSource: source,
+    })
+    .where(
+      and(
+        eq(visaEligibilityProposals.id, id),
+        eq(visaEligibilityProposals.state, "pending"),
+        eq(visaEligibilityProposals.version, expectedVersion)
+      )
+    )
+    .returning({
+      destinationCode: visaEligibilityProposals.destinationCode,
+      passportCode: visaEligibilityProposals.passportCode,
+      visaTypeId: visaEligibilityProposals.visaTypeId,
+      travelnowStatus: visaEligibilityProposals.travelnowStatus,
+      travelnowMaxStayDays: visaEligibilityProposals.travelnowMaxStayDays,
+      riedelStatus: visaEligibilityProposals.riedelStatus,
+      riedelMaxStayDays: visaEligibilityProposals.riedelMaxStayDays,
+    });
+
+  const proposal = claimed[0];
+  if (!proposal) {
+    throw new ProposalConflictError(id);
+  }
 
   const appliedStatus =
     source === "travelnow" ? proposal.travelnowStatus : proposal.riedelStatus;
@@ -252,17 +304,6 @@ export async function approveProposal(
       ),
     });
 
-  await db
-    .update(visaEligibilityProposals)
-    .set({
-      state: "approved",
-      decidedBy: input.actor,
-      decidedAt,
-      decisionNote: note,
-      appliedSource: source,
-    })
-    .where(eq(visaEligibilityProposals.id, id));
-
   return {
     id,
     state: "approved",
@@ -281,16 +322,18 @@ export async function rejectProposal(
   input: ProposalDecisionInput
 ): Promise<ProposalDecisionResult> {
   const id = parseProposalId(input.id);
+  const expectedVersion = parseProposalVersion(input.expectedVersion);
   const note = normaliseNote(input.note);
   if (!input.actor || !input.actor.trim()) {
     throw new ProposalError("actor is required");
   }
 
-  const proposal = await loadPendingProposal(id);
   const db = getDb();
   const decidedAt = new Date();
 
-  await db
+  // Same version gate as approval: a rejection must dismiss the disagreement the
+  // reviewer read, not one that has changed since.
+  const claimed = await db
     .update(visaEligibilityProposals)
     .set({
       state: "rejected",
@@ -299,7 +342,23 @@ export async function rejectProposal(
       decisionNote: note,
       appliedSource: null,
     })
-    .where(eq(visaEligibilityProposals.id, id));
+    .where(
+      and(
+        eq(visaEligibilityProposals.id, id),
+        eq(visaEligibilityProposals.state, "pending"),
+        eq(visaEligibilityProposals.version, expectedVersion)
+      )
+    )
+    .returning({
+      destinationCode: visaEligibilityProposals.destinationCode,
+      passportCode: visaEligibilityProposals.passportCode,
+      visaTypeId: visaEligibilityProposals.visaTypeId,
+    });
+
+  const proposal = claimed[0];
+  if (!proposal) {
+    throw new ProposalConflictError(id);
+  }
 
   return {
     id,

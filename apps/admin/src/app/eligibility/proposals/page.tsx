@@ -138,6 +138,11 @@ export default async function VisaProposalsPage({
                           <input type="hidden" name="id" value={row.id} />
                           <input
                             type="hidden"
+                            name="version"
+                            value={row.version}
+                          />
+                          <input
+                            type="hidden"
                             name="source"
                             value="travelnow"
                           />
@@ -147,6 +152,11 @@ export default async function VisaProposalsPage({
                         </form>
                         <form action={approveProposalForm}>
                           <input type="hidden" name="id" value={row.id} />
+                          <input
+                            type="hidden"
+                            name="version"
+                            value={row.version}
+                          />
                           <input type="hidden" name="source" value="riedel" />
                           <DecisionSubmitButton variant="secondary">
                             Use Riedel
@@ -154,6 +164,11 @@ export default async function VisaProposalsPage({
                         </form>
                         <form action={rejectProposalForm}>
                           <input type="hidden" name="id" value={row.id} />
+                          <input
+                            type="hidden"
+                            name="version"
+                            value={row.version}
+                          />
                           <DecisionSubmitButton variant="outline">
                             Reject
                           </DecisionSubmitButton>
