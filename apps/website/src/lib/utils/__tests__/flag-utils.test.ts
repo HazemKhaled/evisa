@@ -6,33 +6,45 @@ import {
 
 describe("flag-utils", () => {
   describe("getCountryFlagUrl", () => {
-    it("builds the default 320px SVG URL from an uppercase code", () => {
-      expect(getCountryFlagUrl("JP")).toBe("https://flagcdn.com/w320/jp.svg");
+    it("builds the default 320px PNG URL from an uppercase code", () => {
+      expect(getCountryFlagUrl("JP")).toBe("https://flagcdn.com/w320/jp.png");
     });
 
     it("lowercases mixed-case codes", () => {
-      expect(getCountryFlagUrl("jP")).toBe("https://flagcdn.com/w320/jp.svg");
+      expect(getCountryFlagUrl("jP")).toBe("https://flagcdn.com/w320/jp.png");
     });
 
     it("honors an explicit size", () => {
       expect(getCountryFlagUrl("EG", "64x48")).toBe(
-        "https://flagcdn.com/64x48/eg.svg"
+        "https://flagcdn.com/64x48/eg.png"
       );
     });
 
-    it("returns the unknown-flag placeholder for non-ISO-2 codes", () => {
-      expect(getCountryFlagUrl("")).toBe("https://flagcdn.com/w320/xx.png");
-      expect(getCountryFlagUrl("J")).toBe("https://flagcdn.com/w320/xx.png");
-      expect(getCountryFlagUrl("JPN")).toBe("https://flagcdn.com/w320/xx.png");
-      expect(getCountryFlagUrl("1A")).toBe("https://flagcdn.com/w320/xx.png");
+    it("returns the unknown-flag placeholder for malformed codes", () => {
+      expect(getCountryFlagUrl("")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("J")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("JPN")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("1A")).toBe("https://flagcdn.com/w320/un.png");
+    });
+
+    it("returns the unknown-flag placeholder for well-formed but unknown codes", () => {
+      // flagcdn serves no /w320/xx.png, so a two-letter non-country code would
+      // render a broken image instead of the fallback.
+      expect(getCountryFlagUrl("XX")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("ZZ")).toBe("https://flagcdn.com/w320/un.png");
+      expect(getCountryFlagUrl("xx")).toBe("https://flagcdn.com/w320/un.png");
+    });
+
+    it("keeps the flag for non-ISO codes flagcdn does serve", () => {
+      expect(getCountryFlagUrl("XK")).toBe("https://flagcdn.com/w320/xk.png");
     });
   });
 
   describe("getCountryFlagUrls", () => {
     it("maps each code to its flag URL", () => {
       const urls = getCountryFlagUrls(["JP", "FR"]);
-      expect(urls.get("JP")).toBe("https://flagcdn.com/w320/jp.svg");
-      expect(urls.get("FR")).toBe("https://flagcdn.com/w320/fr.svg");
+      expect(urls.get("JP")).toBe("https://flagcdn.com/w320/jp.png");
+      expect(urls.get("FR")).toBe("https://flagcdn.com/w320/fr.png");
       expect(urls.size).toBe(2);
     });
 
@@ -49,7 +61,7 @@ describe("flag-utils", () => {
       const link = appendChild.mock.calls[0][0] as HTMLLinkElement;
       expect(link.rel).toBe("preload");
       expect(link.as).toBe("image");
-      expect(link.href).toBe("https://flagcdn.com/w320/jp.svg");
+      expect(link.href).toBe("https://flagcdn.com/w320/jp.png");
       appendChild.mockRestore();
     });
 
