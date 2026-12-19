@@ -337,10 +337,10 @@ The one data job that runs from code is the visa eligibility ingestion:
 
 ```bash
 # Local
-pnpm db:ingest-visa-eligibility
+pnpm db:ingest-visa-eligibility --target production
 
 # Remote (production D1)
-D1_REMOTE=true pnpm db:ingest-visa-eligibility
+pnpm db:ingest-visa-eligibility --target preview
 ```
 
 It reads two live community datasets (travelnow.info's open data and
