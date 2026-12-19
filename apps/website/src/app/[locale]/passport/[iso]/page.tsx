@@ -226,7 +226,7 @@ export default async function PassportHubPage({
     url: pageUrl,
     items: mobility.destinations.map(destination => ({
       name: `${destination.destinationName} — ${statusLabels[destination.eligibilityStatus]}`,
-      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/passport/${passportCode}`,
+      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/p/${passportCode}`,
     })),
   });
 

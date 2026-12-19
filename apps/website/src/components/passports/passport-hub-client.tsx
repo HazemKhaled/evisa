@@ -142,8 +142,6 @@ export function PassportHubClient({
     [destinations, statusFilter, regionFilter]
   );
 
-  const passportLower = passportCode.toLowerCase();
-
   return (
     <div>
       {/* Status filter tabs */}
@@ -218,8 +216,7 @@ export function PassportHubClient({
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {visibleDestinations.map(destination => {
-            const destLower = destination.destinationCode.toLowerCase();
-            const href = `/${locale}/d/${destLower}/p/${passportLower}`;
+            const href = `/${locale}/d/${destination.destinationCode}/p/${passportCode}`;
             return (
               <li key={destination.destinationCode}>
                 <Link

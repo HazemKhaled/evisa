@@ -232,7 +232,7 @@ describe("PassportHubPage", () => {
       expect(collection.mainEntity.itemListElement).toHaveLength(4);
       // Cards link to P1-1 destination-passport pages
       expect(collection.mainEntity.itemListElement[0].url).toBe(
-        "https://gettravelvisa.com/en/d/AE/passport/US"
+        "https://gettravelvisa.com/en/d/AE/p/US"
       );
     });
 
