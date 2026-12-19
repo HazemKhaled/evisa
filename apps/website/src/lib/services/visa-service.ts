@@ -389,22 +389,25 @@ function emptyStatusCounts(): Record<PassportDestinationStatus, number> {
 }
 
 /**
- * Fetch all destination eligibilities for one passport and locale in a single
- * cached query. Each destination's status is its most permissive active
- * visa_eligibility row; destinations without rows default to "required"
- * (matching checkVisaEligibility's fallback). The passport's own country is
- * excluded. Returns null when the passport country does not exist.
- */
-/**
  * Passports that hold at least one active visa_eligibility row. The passport
  * sitemap lists these rather than a hand-picked list, so a hub page is only
- * advertised when there is real data behind it.
+ * advertised when there is real data behind it. Requiring the passport
+ * country to be active and non-deleted keeps a deactivated country's stale
+ * eligibility rows from advertising a hub that would 404.
  */
 export async function getPassportCodesWithEligibility(): Promise<string[]> {
   const db = getDb();
   const rows = await db
     .selectDistinct({ passportCode: visaEligibility.passportCode })
     .from(visaEligibility)
+    .innerJoin(
+      countries,
+      and(
+        eq(visaEligibility.passportCode, countries.code),
+        eq(countries.isActive, true),
+        isNull(countries.deletedAt)
+      )
+    )
     .where(
       and(eq(visaEligibility.isActive, true), isNull(visaEligibility.deletedAt))
     );
@@ -414,6 +417,15 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
     .sort();
 }
 
+/**
+ * Fetch all destination eligibilities for one passport and locale in a single
+ * cached query. Each destination's status is its most permissive active
+ * visa_eligibility row; destinations without rows default to "unknown" —
+ * we hold no eligibility data, and claiming a visa is required without a row
+ * is the exact defect Phase 0 of the passport-first PRD exists to remove.
+ * The passport's own country is excluded.
+ * Returns null when the passport country does not exist.
+ */
 export async function getPassportMobility(
   passportCode: string,
   locale: string
@@ -487,7 +499,7 @@ export async function getPassportMobility(
 
         // Resolve each destination's best (most permissive) status across its
         // eligibility rows; rows where the eligibility join missed (null
-        // status) fall back to "required".
+        // status) fall back to "unknown".
         const bestByDestination = new Map<
           string,
           {
@@ -575,6 +587,7 @@ export async function getPassportMobility(
     {
       tags: [
         "visas",
+        "countries",
         `passport-mobility-${normalizedPassport}`,
         `visas-${locale}`,
       ],
