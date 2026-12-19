@@ -14,7 +14,9 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
-const config = path.join(repoRoot, "packages/database/wrangler.preview.jsonc");
+// The existing website config: the preview database is the `preview_database_id`
+// of the production DB binding, which is what `--preview` targets.
+const config = path.join(repoRoot, "apps/website/wrangler.jsonc");
 
 const isWorkersBuild = process.env.WORKERS_CI === "1";
 const branch = process.env.WORKERS_CI_BRANCH ?? "";
@@ -50,8 +52,9 @@ execFileSync(
     "d1",
     "migrations",
     "apply",
-    "gtv-app-preview",
+    "DB",
     "--remote",
+    "--preview",
     "--config",
     config,
   ],
