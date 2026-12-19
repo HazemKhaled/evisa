@@ -180,8 +180,7 @@ export function middleware(request: NextRequest) {
   // site shell with `<html lang=".env">` and HTTP 200 - a soft 404 for any junk
   // path a scanner invents. /.well-known is handled by the pass-through above,
   // so ACME challenge paths still reach their handler.
-  const firstSegment = pathname.split("/")[1] ?? "";
-  if (firstSegment.startsWith(".")) {
+  if (pathname.slice(1).split("/")[0].startsWith(".")) {
     return new NextResponse("Not Found", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8" },
