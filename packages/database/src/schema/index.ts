@@ -3,4 +3,5 @@ export * from "./affiliate-partners";
 export * from "./blog-posts";
 export * from "./countries";
 export * from "./visa-eligibility";
+export * from "./visa-eligibility-proposals";
 export * from "./visa-types";

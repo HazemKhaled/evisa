@@ -167,9 +167,10 @@ pnpm test:coverage
 
 ### How a deploy happens
 
-There is no deploy workflow. `.github/workflows` holds one file, `test.yml` (type-check, lint,
-tests and an OpenNext build on every push to `main` and every pull request). Nothing deploys from a
-merge, a tag or a GitHub release, and pushing a tag does nothing.
+There is no deploy workflow. `.github/workflows` holds two files: `test.yml` (type-check, lint,
+tests and an OpenNext build on every push to `main` and every pull request) and
+`ingest-visa-eligibility.yml` (daily visa eligibility ingestion). Nothing deploys from a merge, a
+tag or a GitHub release, and pushing a tag does nothing.
 
 Deploying is a manual `wrangler deploy` from a local checkout. Production is the top-level
 configuration in each wrangler file, so there is no `--env` flag:
@@ -368,9 +369,11 @@ wrangler secret list --config apps/admin/wrangler.jsonc
 
 Only the two existing workflows read repository secrets:
 
-| Secret          | Workflow   | Description     |
-| --------------- | ---------- | --------------- |
-| `CODECOV_TOKEN` | `test.yml` | Coverage upload |
+| Secret                  | Workflow                      | Description                      |
+| ----------------------- | ----------------------------- | -------------------------------- |
+| `CODECOV_TOKEN`         | `test.yml`                    | Coverage upload                  |
+| `CLOUDFLARE_API_TOKEN`  | `ingest-visa-eligibility.yml` | Workers/D1 access for the ingest |
+| `CLOUDFLARE_ACCOUNT_ID` | `ingest-visa-eligibility.yml` | Cloudflare account ID            |
 
 There are no deployment secrets, because nothing in Actions deploys.
 
@@ -386,6 +389,13 @@ CI runs checks; deployment is manual.
 - A matrix job runs `type-check`, `lint` and `test:ci` (coverage goes to Codecov).
 - A second job builds both OpenNext apps (`opennextjs-cloudflare build` for `@repo/website` and
   `@repo/admin`), so a build break fails the pull request.
+
+### `.github/workflows/ingest-visa-eligibility.yml`
+
+- Triggers: daily cron (`10 3 * * *`) and manual dispatch.
+- Runs `pnpm --filter @repo/database db:ingest-visa-eligibility` with `D1_REMOTE=true`.
+- Applies only rules both sources agree on, queues disagreements for an admin, and fails the job
+  when either source has stopped refreshing.
 
 There is no `deploy.yml`, and no workflow runs `wrangler deploy`. Deployment is the manual
 sequence in the Deployment section above.

@@ -18,6 +18,10 @@ export { getDb as db } from "./connection";
 // Export schemas
 export * from "./schema";
 
+// Export the visa eligibility ingestion job
+export * from "./eligibility-status";
+export * from "./scripts/ingest-visa-eligibility";
+
 // Export types
 export type { Database } from "./connection";
 export {

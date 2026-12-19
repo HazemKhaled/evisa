@@ -1,0 +1,42 @@
+name: Ingest Visa Eligibility
+
+on:
+  schedule:
+    # Daily: travelnow rebuilds every 24h, Riedel weekly. Both are read each run
+    # and the job refuses to write when either has gone stale.
+    - cron: "10 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  ingest-visa-eligibility:
+    name: Apply consensus and queue disagreements
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Ingest visa eligibility from the two live sources
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_REMOTE: "true"
+        run: pnpm --filter @repo/database db:ingest-visa-eligibility

@@ -1,0 +1,1063 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { sql } from "drizzle-orm";
+
+import {
+  D1_MAX_BOUND_PARAMETERS,
+  rowsPerD1Statement,
+} from "../d1-bound-parameters";
+import {
+  ELIGIBILITY_STATUSES,
+  type EligibilityStatus,
+  MAX_STAY_DAYS_LIMIT,
+} from "../eligibility-status";
+
+/**
+ * Visa eligibility ingestion from two live community sources.
+ *
+ * Contract:
+ * - Both sources carry a rule for the pair and say the same thing: the rule is
+ *   written straight to `visa_eligibility`.
+ * - The sources disagree, in status or in stay length: a proposal is queued for
+ *   an admin and nothing is written to `visa_eligibility`.
+ * - Only one source carries the pair: nothing is applied and nothing is queued.
+ *
+ * A status spelled differently between sources counts as a disagreement, and so
+ * does a stay given in days by one and in months by the other, because the
+ * second one has no day count to compare and is not derived.
+ */
+
+export const TRAVELNOW_MATRIX_URL =
+  "https://travelnow.info/open-data/visa-matrix.csv";
+export const TRAVELNOW_SOURCES_URL =
+  "https://travelnow.info/open-data/sources.csv";
+export const RIEDEL_ALL_URL =
+  "https://riedel-david.github.io/Visa-requirements/all.json";
+export const RIEDEL_STATUS_URL =
+  "https://riedel-david.github.io/Visa-requirements/status.json";
+
+/** travelnow rebuilds daily; three days of slack before the job refuses to run. */
+export const TRAVELNOW_MAX_AGE_HOURS = 72;
+/** Riedel publishes weekly; three weeks of slack. */
+export const RIEDEL_MAX_AGE_DAYS = 21;
+
+export const TRAVELNOW_HEADER = [
+  "passport_iso2",
+  "passport_name",
+  "destination_iso2",
+  "destination_name",
+  "status",
+  "days",
+  "source",
+  "source_passport",
+  "status_since",
+  "effective_date",
+  "pending_agreement_signed",
+  "confidence",
+] as const;
+
+const TRAVELNOW_STATUS_MAP: Record<string, EligibilityStatus> = {
+  vf: ELIGIBILITY_STATUSES.VISA_FREE,
+  voa: ELIGIBILITY_STATUSES.ON_ARRIVAL,
+  eta: ELIGIBILITY_STATUSES.ETA,
+  ev: ELIGIBILITY_STATUSES.REQUIRED,
+  vr: ELIGIBILITY_STATUSES.REQUIRED,
+  ban: ELIGIBILITY_STATUSES.NOT_ALLOWED,
+  idc: ELIGIBILITY_STATUSES.VISA_FREE,
+};
+
+const RIEDEL_STATUS_MAP: Record<string, EligibilityStatus> = {
+  visa_free: ELIGIBILITY_STATUSES.VISA_FREE,
+  visa_on_arrival: ELIGIBILITY_STATUSES.ON_ARRIVAL,
+  eta: ELIGIBILITY_STATUSES.ETA,
+  evisa: ELIGIBILITY_STATUSES.REQUIRED,
+  visa_required: ELIGIBILITY_STATUSES.REQUIRED,
+  no_admission: ELIGIBILITY_STATUSES.NOT_ALLOWED,
+  travel_ban: ELIGIBILITY_STATUSES.NOT_ALLOWED,
+  id_card: ELIGIBILITY_STATUSES.VISA_FREE,
+};
+
+const ISO2_REGEX = /^[A-Z]{2}$/;
+const DAYS_REGEX = /^\d+$/;
+
+export class StaleSourceError extends Error {
+  constructor(
+    readonly source: string,
+    readonly checkedAt: Date | null,
+    readonly maxAgeHours: number
+  ) {
+    super(
+      checkedAt
+        ? `${source} has not refreshed since ${checkedAt.toISOString()}, older than ${maxAgeHours}h. Refusing to ingest stale rows.`
+        : `${source} reports no refresh timestamp. Refusing to ingest rows of unknown age.`
+    );
+    this.name = "StaleSourceError";
+  }
+}
+
+export class ConsensusViolationError extends Error {
+  constructor(
+    readonly destinationCode: string,
+    readonly passportCode: string
+  ) {
+    super(
+      `Refusing to apply ${destinationCode}->${passportCode}: the two sources disagree, so it belongs in the proposal queue.`
+    );
+    this.name = "ConsensusViolationError";
+  }
+}
+
+export interface SourceObservation {
+  status: EligibilityStatus;
+  maxStayDays: number | null;
+  observedAt: Date;
+  sourceUrl: string | null;
+  revision: string | null;
+}
+
+export type ObservationMap = Map<string, SourceObservation>;
+
+export function pairKey(destinationCode: string, passportCode: string): string {
+  return `${destinationCode}:${passportCode}`;
+}
+
+function parseCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let value = "";
+  let quoted = false;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index];
+    if (quoted) {
+      if (char === '"' && line[index + 1] === '"') {
+        value += '"';
+        index++;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        value += char;
+      }
+      continue;
+    }
+    if (char === '"') {
+      quoted = true;
+    } else if (char === ",") {
+      cells.push(value);
+      value = "";
+    } else {
+      value += char;
+    }
+  }
+  cells.push(value);
+  return cells;
+}
+
+function splitCsvLines(csvText: string): string[] {
+  return csvText
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line.length > 0);
+}
+
+function parseStayDays(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (!DAYS_REGEX.test(trimmed)) {
+    return null;
+  }
+  const days = Number.parseInt(trimmed, 10);
+  if (days <= 0 || days > MAX_STAY_DAYS_LIMIT) {
+    return null;
+  }
+  return days;
+}
+
+export interface ParsedTravelnow {
+  rows: ObservationMap;
+  totalRows: number;
+  skippedMalformed: number;
+  skippedUnknownStatus: number;
+  skippedSelf: number;
+}
+
+/**
+ * Parse travelnow's `visa-matrix.csv`. Every row carries the status code and,
+ * when the source states one, the stay in days.
+ */
+export function parseTravelnowMatrix(
+  csvText: string,
+  observedAt: Date
+): ParsedTravelnow {
+  const lines = splitCsvLines(csvText);
+  if (lines.length === 0) {
+    throw new Error("travelnow matrix is empty");
+  }
+
+  const header = parseCsvLine(lines[0]).map(cell => cell.trim());
+  const expected = [...TRAVELNOW_HEADER];
+  if (
+    header.length !== expected.length ||
+    expected.some((column, index) => header[index] !== column)
+  ) {
+    throw new Error(
+      `travelnow matrix header changed: expected ${expected.join(",")}, received ${header.join(",")}`
+    );
+  }
+
+  const rows: ObservationMap = new Map();
+  let totalRows = 0;
+  let skippedMalformed = 0;
+  let skippedUnknownStatus = 0;
+  let skippedSelf = 0;
+
+  for (let index = 1; index < lines.length; index++) {
+    totalRows++;
+    const cells = parseCsvLine(lines[index]);
+    if (cells.length < expected.length) {
+      skippedMalformed++;
+      continue;
+    }
+    const passportCode = cells[0].trim().toUpperCase();
+    const destinationCode = cells[2].trim().toUpperCase();
+    if (!ISO2_REGEX.test(passportCode) || !ISO2_REGEX.test(destinationCode)) {
+      skippedMalformed++;
+      continue;
+    }
+    if (passportCode === destinationCode) {
+      skippedSelf++;
+      continue;
+    }
+    const status = TRAVELNOW_STATUS_MAP[cells[4].trim().toLowerCase()];
+    if (!status) {
+      skippedUnknownStatus++;
+      continue;
+    }
+    rows.set(pairKey(destinationCode, passportCode), {
+      status,
+      maxStayDays: parseStayDays(cells[5] ?? ""),
+      observedAt,
+      sourceUrl: TRAVELNOW_MATRIX_URL,
+      revision: null,
+    });
+  }
+
+  return {
+    rows,
+    totalRows,
+    skippedMalformed,
+    skippedUnknownStatus,
+    skippedSelf,
+  };
+}
+
+export interface TravelnowSourceRow {
+  passportCode: string;
+  pageEditedAt: Date | null;
+  lastCheckedAt: Date | null;
+  revisionUrl: string | null;
+}
+
+export interface ParsedTravelnowSources {
+  byPassport: Map<string, TravelnowSourceRow>;
+  latestCheckedAt: Date | null;
+}
+
+/** Parse travelnow's `sources.csv`, which dates each passport's Wikipedia revision. */
+export function parseTravelnowSources(csvText: string): ParsedTravelnowSources {
+  const lines = splitCsvLines(csvText);
+  if (lines.length === 0) {
+    throw new Error("travelnow sources file is empty");
+  }
+  const header = parseCsvLine(lines[0]).map(cell => cell.trim());
+  const required = [
+    "passport_iso2",
+    "wikipedia_page",
+    "revision_url",
+    "page_edited_at",
+    "last_checked",
+  ];
+  if (required.some(column => !header.includes(column))) {
+    throw new Error(
+      `travelnow sources header changed: expected ${required.join(",")}, received ${header.join(",")}`
+    );
+  }
+  const index = (name: string): number => header.indexOf(name);
+  const byPassport = new Map<string, TravelnowSourceRow>();
+  let latestCheckedAt: Date | null = null;
+
+  for (let line = 1; line < lines.length; line++) {
+    const cells = parseCsvLine(lines[line]);
+    const passportCode = (cells[index("passport_iso2")] ?? "")
+      .trim()
+      .toUpperCase();
+    if (!ISO2_REGEX.test(passportCode)) {
+      continue;
+    }
+    const pageEditedAt = parseTimestamp(cells[index("page_edited_at")] ?? "");
+    const lastCheckedAt = parseTimestamp(cells[index("last_checked")] ?? "");
+    if (
+      lastCheckedAt &&
+      (!latestCheckedAt || lastCheckedAt > latestCheckedAt)
+    ) {
+      latestCheckedAt = lastCheckedAt;
+    }
+    byPassport.set(passportCode, {
+      passportCode,
+      pageEditedAt,
+      lastCheckedAt,
+      revisionUrl: (cells[index("revision_url")] ?? "").trim() || null,
+    });
+  }
+
+  return { byPassport, latestCheckedAt };
+}
+
+function parseTimestamp(value: string): Date | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export interface ParsedRiedel {
+  rows: ObservationMap;
+  totalRows: number;
+  skippedUnknownStatus: number;
+  skippedMalformed: number;
+}
+
+interface RiedelRecord {
+  destination?: unknown;
+  status?: unknown;
+  allowed_stay_days?: unknown;
+  allowed_stay_raw?: unknown;
+  source_url?: unknown;
+  source_revision?: unknown;
+}
+
+/**
+ * Parse Riedel's `all.json`. Stay length is taken only from
+ * `allowed_stay_days`; a raw "3 months" is deliberately not converted, so a
+ * source that states months instead of days shows up as a disagreement.
+ */
+export function parseRiedelDataset(
+  jsonText: string,
+  observedAt: Date
+): ParsedRiedel {
+  const parsed: unknown = JSON.parse(jsonText);
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("passports" in parsed) ||
+    typeof (parsed as { passports: unknown }).passports !== "object" ||
+    (parsed as { passports: unknown }).passports === null
+  ) {
+    throw new Error("Riedel dataset shape changed: missing passports object");
+  }
+
+  const passports = (parsed as { passports: Record<string, RiedelRecord[]> })
+    .passports;
+  const rows: ObservationMap = new Map();
+  let totalRows = 0;
+  let skippedUnknownStatus = 0;
+  let skippedMalformed = 0;
+
+  for (const [passportCodeRaw, records] of Object.entries(passports)) {
+    const passportCode = passportCodeRaw.trim().toUpperCase();
+    if (!ISO2_REGEX.test(passportCode) || !Array.isArray(records)) {
+      skippedMalformed++;
+      continue;
+    }
+    for (const record of records) {
+      totalRows++;
+      const destinationCode =
+        typeof record.destination === "string"
+          ? record.destination.trim().toUpperCase()
+          : "";
+      if (
+        !ISO2_REGEX.test(destinationCode) ||
+        destinationCode === passportCode
+      ) {
+        skippedMalformed++;
+        continue;
+      }
+      const rawStatus =
+        typeof record.status === "string" ? record.status.toLowerCase() : "";
+      const status = RIEDEL_STATUS_MAP[rawStatus];
+      if (!status) {
+        skippedUnknownStatus++;
+        continue;
+      }
+      const stay =
+        typeof record.allowed_stay_days === "number" &&
+        Number.isInteger(record.allowed_stay_days) &&
+        record.allowed_stay_days > 0 &&
+        record.allowed_stay_days <= MAX_STAY_DAYS_LIMIT
+          ? record.allowed_stay_days
+          : null;
+      rows.set(pairKey(destinationCode, passportCode), {
+        status,
+        maxStayDays: stay,
+        observedAt,
+        sourceUrl:
+          typeof record.source_url === "string" ? record.source_url : null,
+        revision:
+          typeof record.source_revision === "string"
+            ? record.source_revision
+            : null,
+      });
+    }
+  }
+
+  return { rows, totalRows, skippedUnknownStatus, skippedMalformed };
+}
+
+export interface RiedelStatus {
+  lastCheckedAt: Date | null;
+  runStatus: string | null;
+}
+
+/** Parse Riedel's `status.json`, written on every pipeline run. */
+export function parseRiedelStatus(jsonText: string): RiedelStatus {
+  const parsed: unknown = JSON.parse(jsonText);
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("Riedel status file shape changed: not an object");
+  }
+  const record = parsed as Record<string, unknown>;
+  return {
+    lastCheckedAt:
+      typeof record.last_checked_at === "string"
+        ? parseTimestamp(record.last_checked_at)
+        : null,
+    runStatus:
+      typeof record.last_run_status === "string"
+        ? record.last_run_status
+        : null,
+  };
+}
+
+export interface FreshnessCheck {
+  source: string;
+  checkedAt: Date | null;
+  maxAgeHours: number;
+}
+
+/**
+ * Refuse to run when a source has stopped moving. A stale source would
+ * otherwise be re-ingested as if it were today's answer.
+ */
+export function assertSourcesFresh(
+  checks: readonly FreshnessCheck[],
+  now: Date
+): void {
+  for (const check of checks) {
+    if (!check.checkedAt) {
+      throw new StaleSourceError(check.source, null, check.maxAgeHours);
+    }
+    const ageHours =
+      (now.getTime() - check.checkedAt.getTime()) / (1000 * 60 * 60);
+    if (ageHours > check.maxAgeHours) {
+      throw new StaleSourceError(
+        check.source,
+        check.checkedAt,
+        check.maxAgeHours
+      );
+    }
+  }
+}
+
+export interface ExistingEligibilityRecord {
+  id: number;
+  destinationCode: string;
+  passportCode: string;
+  visaTypeId: number;
+  eligibilityStatus: string;
+  maxStayDays: number | null;
+  isActive: boolean;
+  deletedAt: Date | null;
+}
+
+export interface ConsensusApplyRecord {
+  destinationCode: string;
+  passportCode: string;
+  visaTypeId: number;
+  status: EligibilityStatus;
+  maxStayDays: number | null;
+  /** Both source values travel with the row so the store can re-check them. */
+  travelnowStatus: EligibilityStatus;
+  travelnowMaxStayDays: number | null;
+  riedelStatus: EligibilityStatus;
+  riedelMaxStayDays: number | null;
+  observedAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProposalRecord {
+  destinationCode: string;
+  passportCode: string;
+  visaTypeId: number;
+  currentStatus: string | null;
+  currentMaxStayDays: number | null;
+  travelnowStatus: EligibilityStatus;
+  travelnowMaxStayDays: number | null;
+  travelnowObservedAt: Date;
+  riedelStatus: EligibilityStatus;
+  riedelMaxStayDays: number | null;
+  riedelObservedAt: Date;
+  riedelRevision: string | null;
+  changeKind: "status" | "max_stay" | "status_and_max_stay" | "missing_rule";
+  detectedAt: Date;
+}
+
+export interface IngestPlan {
+  toApply: ConsensusApplyRecord[];
+  proposals: ProposalRecord[];
+  unchanged: number;
+  skippedSingleSource: number;
+  skippedMissingCountry: number;
+  skippedInactiveRule: number;
+  agreedPairs: number;
+  disagreedPairs: number;
+}
+
+export interface BuildIngestPlanParams {
+  travelnow: ObservationMap;
+  riedel: ObservationMap;
+  validCountryCodes: ReadonlySet<string>;
+  visaTypeIdByDestination: ReadonlyMap<string, number>;
+  existingRows: readonly ExistingEligibilityRecord[];
+  now?: Date;
+}
+
+function changeKindFor(
+  existing: ExistingEligibilityRecord | undefined,
+  travelnow: SourceObservation,
+  riedel: SourceObservation
+): ProposalRecord["changeKind"] {
+  if (!existing) {
+    return "missing_rule";
+  }
+  const statusDiffers = existing.eligibilityStatus !== travelnow.status;
+  const stayDiffers = (existing.maxStayDays ?? null) !== travelnow.maxStayDays;
+  if (statusDiffers && stayDiffers) {
+    return "status_and_max_stay";
+  }
+  if (statusDiffers) {
+    return "status";
+  }
+  if (stayDiffers) {
+    return "max_stay";
+  }
+  // The stored rule already matches one of the two values; the disagreement is
+  // between the sources, so record it against the field they differ on.
+  return travelnow.status !== riedel.status ? "status" : "max_stay";
+}
+
+/**
+ * Decide, for every pair both sources carry, whether it is applied or queued.
+ * A pair is applied only when both sources state the same status and the same
+ * stay length; every other outcome leaves `visa_eligibility` untouched.
+ */
+export function buildIngestPlan({
+  travelnow,
+  riedel,
+  validCountryCodes,
+  visaTypeIdByDestination,
+  existingRows,
+  now = new Date(),
+}: BuildIngestPlanParams): IngestPlan {
+  const existingByKey = new Map<string, ExistingEligibilityRecord>();
+  for (const record of existingRows) {
+    existingByKey.set(
+      `${record.destinationCode}:${record.passportCode}:${record.visaTypeId}`,
+      record
+    );
+  }
+
+  const plan: IngestPlan = {
+    toApply: [],
+    proposals: [],
+    unchanged: 0,
+    skippedSingleSource: 0,
+    skippedMissingCountry: 0,
+    skippedInactiveRule: 0,
+    agreedPairs: 0,
+    disagreedPairs: 0,
+  };
+
+  for (const [key, travelnowRow] of travelnow) {
+    const riedelRow = riedel.get(key);
+    if (!riedelRow) {
+      plan.skippedSingleSource++;
+      continue;
+    }
+    const [destinationCode, passportCode] = key.split(":");
+    if (
+      !validCountryCodes.has(passportCode) ||
+      !validCountryCodes.has(destinationCode)
+    ) {
+      plan.skippedMissingCountry++;
+      continue;
+    }
+    const visaTypeId = visaTypeIdByDestination.get(destinationCode);
+    if (!visaTypeId) {
+      plan.skippedMissingCountry++;
+      continue;
+    }
+
+    const existing = existingByKey.get(
+      `${destinationCode}:${passportCode}:${visaTypeId}`
+    );
+    if (existing && (!existing.isActive || existing.deletedAt !== null)) {
+      plan.skippedInactiveRule++;
+      continue;
+    }
+
+    const agreed =
+      travelnowRow.status === riedelRow.status &&
+      (travelnowRow.maxStayDays ?? null) === (riedelRow.maxStayDays ?? null);
+
+    if (!agreed) {
+      plan.disagreedPairs++;
+      plan.proposals.push({
+        destinationCode,
+        passportCode,
+        visaTypeId,
+        currentStatus: existing?.eligibilityStatus ?? null,
+        currentMaxStayDays: existing?.maxStayDays ?? null,
+        travelnowStatus: travelnowRow.status,
+        travelnowMaxStayDays: travelnowRow.maxStayDays,
+        travelnowObservedAt: travelnowRow.observedAt,
+        riedelStatus: riedelRow.status,
+        riedelMaxStayDays: riedelRow.maxStayDays,
+        riedelObservedAt: riedelRow.observedAt,
+        riedelRevision: riedelRow.revision,
+        changeKind: changeKindFor(existing, travelnowRow, riedelRow),
+        detectedAt: now,
+      });
+      continue;
+    }
+
+    plan.agreedPairs++;
+    const unchanged =
+      existing &&
+      existing.eligibilityStatus === travelnowRow.status &&
+      (existing.maxStayDays ?? null) === (travelnowRow.maxStayDays ?? null);
+    if (unchanged) {
+      plan.unchanged++;
+      continue;
+    }
+
+    plan.toApply.push({
+      destinationCode,
+      passportCode,
+      visaTypeId,
+      status: travelnowRow.status,
+      maxStayDays: travelnowRow.maxStayDays,
+      travelnowStatus: travelnowRow.status,
+      travelnowMaxStayDays: travelnowRow.maxStayDays,
+      riedelStatus: riedelRow.status,
+      riedelMaxStayDays: riedelRow.maxStayDays,
+      observedAt:
+        travelnowRow.observedAt > riedelRow.observedAt
+          ? travelnowRow.observedAt
+          : riedelRow.observedAt,
+      updatedAt: now,
+    });
+  }
+
+  return plan;
+}
+
+/**
+ * The single guard the apply path depends on. Exported so the D1 store, the
+ * tests and any future caller share one definition of "the sources agree".
+ */
+export function assertConsensusAgreement(record: ConsensusApplyRecord): void {
+  if (
+    record.travelnowStatus !== record.riedelStatus ||
+    (record.travelnowMaxStayDays ?? null) !== (record.riedelMaxStayDays ?? null)
+  ) {
+    throw new ConsensusViolationError(
+      record.destinationCode,
+      record.passportCode
+    );
+  }
+}
+
+export interface VisaTypeRecord {
+  id: number;
+  destinationCode: string;
+  type: string;
+}
+
+export interface IngestDatabaseStore {
+  getActiveCountryCodes: () => Promise<string[]>;
+  getActiveVisaTypes: () => Promise<VisaTypeRecord[]>;
+  getExistingEligibilities: () => Promise<ExistingEligibilityRecord[]>;
+  applyConsensus: (
+    records: readonly ConsensusApplyRecord[],
+    batchSize: number
+  ) => Promise<void>;
+  upsertProposals: (
+    records: readonly ProposalRecord[],
+    batchSize: number
+  ) => Promise<void>;
+}
+
+export interface IngestLogger {
+  info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
+}
+
+export interface RunIngestOptions {
+  d1?: D1Database;
+  store?: IngestDatabaseStore;
+  fetchFn?: typeof fetch;
+  now?: Date;
+  batchSize?: number;
+  logger?: IngestLogger;
+  travelnowMatrixUrl?: string;
+  travelnowSourcesUrl?: string;
+  riedelAllUrl?: string;
+  riedelStatusUrl?: string;
+  /** Skip the freshness guard. Only for tests and local dry runs. */
+  skipFreshnessCheck?: boolean;
+}
+
+export interface IngestSummary {
+  travelnowRows: number;
+  riedelRows: number;
+  agreedPairs: number;
+  disagreedPairs: number;
+  applied: number;
+  proposalsQueued: number;
+  unchanged: number;
+  skippedSingleSource: number;
+  skippedMissingCountry: number;
+  skippedInactiveRule: number;
+  travelnowCheckedAt: string | null;
+  riedelCheckedAt: string | null;
+}
+
+export function buildDestinationVisaTypeMap(
+  visaTypes: readonly VisaTypeRecord[]
+): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const visaType of visaTypes) {
+    if (visaType.type.toLowerCase() !== "tourist") {
+      continue;
+    }
+    const destination = visaType.destinationCode.trim().toUpperCase();
+    if (!map.has(destination)) {
+      map.set(destination, visaType.id);
+    }
+  }
+  return map;
+}
+
+async function fetchText(
+  fetchFn: typeof fetch,
+  url: string,
+  label: string
+): Promise<string> {
+  const response = await fetchFn(url);
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch ${label} (${response.status} ${response.statusText})`
+    );
+  }
+  return response.text();
+}
+
+/**
+ * Fetch both sources, refuse to run on a stale source, then apply consensus
+ * rows and queue every disagreement. Returns a summary for the workflow log.
+ */
+export async function runVisaEligibilityIngest(
+  options: RunIngestOptions = {}
+): Promise<IngestSummary> {
+  const {
+    d1,
+    store: providedStore,
+    fetchFn = globalThis.fetch,
+    now = new Date(),
+    batchSize = 500,
+    logger = console,
+    travelnowMatrixUrl = TRAVELNOW_MATRIX_URL,
+    travelnowSourcesUrl = TRAVELNOW_SOURCES_URL,
+    riedelAllUrl = RIEDEL_ALL_URL,
+    riedelStatusUrl = RIEDEL_STATUS_URL,
+    skipFreshnessCheck = false,
+  } = options;
+
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new Error(
+      `batchSize must be a positive integer, received ${batchSize}`
+    );
+  }
+
+  const store = providedStore ?? (await createD1IngestStore(d1));
+
+  const [matrixText, sourcesText, riedelText, riedelStatusText] =
+    await Promise.all([
+      fetchText(fetchFn, travelnowMatrixUrl, "travelnow matrix"),
+      fetchText(fetchFn, travelnowSourcesUrl, "travelnow sources"),
+      fetchText(fetchFn, riedelAllUrl, "Riedel dataset"),
+      fetchText(fetchFn, riedelStatusUrl, "Riedel status"),
+    ]);
+
+  const travelnowSources = parseTravelnowSources(sourcesText);
+  const riedelStatus = parseRiedelStatus(riedelStatusText);
+
+  if (!skipFreshnessCheck) {
+    assertSourcesFresh(
+      [
+        {
+          source: "travelnow",
+          checkedAt: travelnowSources.latestCheckedAt,
+          maxAgeHours: TRAVELNOW_MAX_AGE_HOURS,
+        },
+        {
+          source: "riedel",
+          checkedAt: riedelStatus.lastCheckedAt,
+          maxAgeHours: RIEDEL_MAX_AGE_DAYS * 24,
+        },
+      ],
+      now
+    );
+  }
+
+  const travelnow = parseTravelnowMatrix(matrixText, now);
+  const riedel = parseRiedelDataset(riedelText, now);
+
+  const countryCodes = await store.getActiveCountryCodes();
+  const validCountryCodes = new Set(countryCodes);
+  const visaTypes = await store.getActiveVisaTypes();
+  const visaTypeIdByDestination = buildDestinationVisaTypeMap(visaTypes);
+  const existingRows = await store.getExistingEligibilities();
+
+  const plan = buildIngestPlan({
+    travelnow: travelnow.rows,
+    riedel: riedel.rows,
+    validCountryCodes,
+    visaTypeIdByDestination,
+    existingRows,
+    now,
+  });
+
+  if (plan.toApply.length > 0) {
+    await store.applyConsensus(plan.toApply, batchSize);
+  }
+  if (plan.proposals.length > 0) {
+    await store.upsertProposals(plan.proposals, batchSize);
+  }
+
+  const summary: IngestSummary = {
+    travelnowRows: travelnow.totalRows,
+    riedelRows: riedel.totalRows,
+    agreedPairs: plan.agreedPairs,
+    disagreedPairs: plan.disagreedPairs,
+    applied: plan.toApply.length,
+    proposalsQueued: plan.proposals.length,
+    unchanged: plan.unchanged,
+    skippedSingleSource: plan.skippedSingleSource,
+    skippedMissingCountry: plan.skippedMissingCountry,
+    skippedInactiveRule: plan.skippedInactiveRule,
+    travelnowCheckedAt: travelnowSources.latestCheckedAt?.toISOString() ?? null,
+    riedelCheckedAt: riedelStatus.lastCheckedAt?.toISOString() ?? null,
+  };
+
+  logger.info("Visa eligibility ingest complete", summary);
+  return summary;
+}
+
+/** Columns bound by one consensus upsert row, for the D1 parameter budget. */
+const ELIGIBILITY_UPSERT_COLUMNS = 9;
+export const D1_MAX_ELIGIBILITY_BATCH = Math.floor(
+  D1_MAX_BOUND_PARAMETERS / ELIGIBILITY_UPSERT_COLUMNS
+);
+
+/** Columns bound by one proposal upsert row. */
+const PROPOSAL_UPSERT_COLUMNS = 14;
+
+/**
+ * D1-backed store. `applyConsensus` re-checks that both sources agree on every
+ * row before it writes, so a caller that builds a record by hand cannot push a
+ * disagreement into `visa_eligibility` even if it skips `buildIngestPlan`.
+ */
+export async function createD1IngestStore(
+  d1?: D1Database
+): Promise<IngestDatabaseStore> {
+  if (!d1) {
+    throw new Error(
+      "D1 database binding is not available. Pass the Workers DB binding."
+    );
+  }
+
+  const [{ drizzle }, schema] = await Promise.all([
+    import("drizzle-orm/d1"),
+    import("../schema"),
+  ]);
+
+  const db = drizzle(d1, { schema });
+
+  return {
+    async getActiveCountryCodes(): Promise<string[]> {
+      const rows = await db
+        .select({ code: schema.countries.code })
+        .from(schema.countries)
+        .where(
+          sql`${schema.countries.isActive} = true AND ${schema.countries.deletedAt} IS NULL`
+        );
+      return rows.map((row: { code: string }) => row.code.trim().toUpperCase());
+    },
+
+    async getActiveVisaTypes(): Promise<VisaTypeRecord[]> {
+      return db
+        .select({
+          id: schema.visaTypes.id,
+          destinationCode: schema.visaTypes.destinationCode,
+          type: schema.visaTypes.type,
+        })
+        .from(schema.visaTypes)
+        .where(
+          sql`${schema.visaTypes.isActive} = true AND ${schema.visaTypes.deletedAt} IS NULL`
+        );
+    },
+
+    async getExistingEligibilities(): Promise<ExistingEligibilityRecord[]> {
+      return db
+        .select({
+          id: schema.visaEligibility.id,
+          destinationCode: schema.visaEligibility.destinationCode,
+          passportCode: schema.visaEligibility.passportCode,
+          visaTypeId: schema.visaEligibility.visaTypeId,
+          eligibilityStatus: schema.visaEligibility.eligibilityStatus,
+          maxStayDays: schema.visaEligibility.maxStayDays,
+          isActive: schema.visaEligibility.isActive,
+          deletedAt: schema.visaEligibility.deletedAt,
+        })
+        .from(schema.visaEligibility);
+    },
+
+    async applyConsensus(
+      records: readonly ConsensusApplyRecord[],
+      batchSize: number
+    ): Promise<void> {
+      for (const record of records) {
+        assertConsensusAgreement(record);
+      }
+
+      const rows = records.map(record => ({
+        destinationCode: record.destinationCode,
+        passportCode: record.passportCode,
+        visaTypeId: record.visaTypeId,
+        eligibilityStatus: record.status,
+        maxStayDays: record.maxStayDays,
+        lastUpdated: record.observedAt,
+        updatedAt: record.updatedAt,
+        isActive: true,
+        deletedAt: null,
+      }));
+
+      const capped = Math.min(
+        batchSize,
+        D1_MAX_ELIGIBILITY_BATCH,
+        rowsPerD1Statement(ELIGIBILITY_UPSERT_COLUMNS)
+      );
+
+      for (let index = 0; index < rows.length; index += capped) {
+        const batch = rows.slice(index, index + capped);
+        await db
+          .insert(schema.visaEligibility)
+          .values(batch)
+          .onConflictDoUpdate({
+            target: [
+              schema.visaEligibility.destinationCode,
+              schema.visaEligibility.passportCode,
+              schema.visaEligibility.visaTypeId,
+            ],
+            set: {
+              eligibilityStatus: sql`excluded.eligibility_status`,
+              maxStayDays: sql`excluded.max_stay_days`,
+              lastUpdated: sql`excluded.last_updated`,
+              updatedAt: sql`excluded.updated_at`,
+            },
+            where: sql`${schema.visaEligibility.isActive} = true AND ${schema.visaEligibility.deletedAt} IS NULL`,
+          });
+      }
+    },
+
+    async upsertProposals(
+      records: readonly ProposalRecord[],
+      batchSize: number
+    ): Promise<void> {
+      const rows = records.map(record => ({
+        destinationCode: record.destinationCode,
+        passportCode: record.passportCode,
+        visaTypeId: record.visaTypeId,
+        currentStatus: record.currentStatus,
+        currentMaxStayDays: record.currentMaxStayDays,
+        travelnowStatus: record.travelnowStatus,
+        travelnowMaxStayDays: record.travelnowMaxStayDays,
+        travelnowObservedAt: record.travelnowObservedAt,
+        riedelStatus: record.riedelStatus,
+        riedelMaxStayDays: record.riedelMaxStayDays,
+        riedelObservedAt: record.riedelObservedAt,
+        riedelRevision: record.riedelRevision,
+        changeKind: record.changeKind,
+        detectedAt: record.detectedAt,
+      }));
+
+      const capped = Math.min(
+        batchSize,
+        rowsPerD1Statement(PROPOSAL_UPSERT_COLUMNS)
+      );
+
+      const proposals = schema.visaEligibilityProposals;
+      // A decision stands until the sources move: an unchanged disagreement
+      // keeps its state, a changed one returns to pending and drops the old
+      // decision so nobody sees a stale approver on a fresh value.
+      const sourcesMoved = sql`${proposals.travelnowStatus} IS NOT excluded.travelnow_status
+        OR ${proposals.travelnowMaxStayDays} IS NOT excluded.travelnow_max_stay_days
+        OR ${proposals.riedelStatus} IS NOT excluded.riedel_status
+        OR ${proposals.riedelMaxStayDays} IS NOT excluded.riedel_max_stay_days`;
+
+      for (let index = 0; index < rows.length; index += capped) {
+        const batch = rows.slice(index, index + capped);
+        await db
+          .insert(proposals)
+          .values(batch)
+          .onConflictDoUpdate({
+            target: [
+              proposals.destinationCode,
+              proposals.passportCode,
+              proposals.visaTypeId,
+            ],
+            set: {
+              currentStatus: sql`excluded.current_status`,
+              currentMaxStayDays: sql`excluded.current_max_stay_days`,
+              travelnowStatus: sql`excluded.travelnow_status`,
+              travelnowMaxStayDays: sql`excluded.travelnow_max_stay_days`,
+              travelnowObservedAt: sql`excluded.travelnow_observed_at`,
+              riedelStatus: sql`excluded.riedel_status`,
+              riedelMaxStayDays: sql`excluded.riedel_max_stay_days`,
+              riedelObservedAt: sql`excluded.riedel_observed_at`,
+              riedelRevision: sql`excluded.riedel_revision`,
+              changeKind: sql`excluded.change_kind`,
+              state: sql`CASE WHEN ${sourcesMoved} THEN 'pending' ELSE ${proposals.state} END`,
+              detectedAt: sql`CASE WHEN ${sourcesMoved} THEN excluded.detected_at ELSE ${proposals.detectedAt} END`,
+              decidedBy: sql`CASE WHEN ${sourcesMoved} THEN NULL ELSE ${proposals.decidedBy} END`,
+              decidedAt: sql`CASE WHEN ${sourcesMoved} THEN NULL ELSE ${proposals.decidedAt} END`,
+              decisionNote: sql`CASE WHEN ${sourcesMoved} THEN NULL ELSE ${proposals.decisionNote} END`,
+              appliedSource: sql`CASE WHEN ${sourcesMoved} THEN NULL ELSE ${proposals.appliedSource} END`,
+            },
+          });
+      }
+    },
+  };
+}
