@@ -52,6 +52,28 @@ describe("VisaTypeCard max stay provenance", () => {
     );
   });
 
+  it("names only the dataset when the read date is missing", () => {
+    render(
+      <VisaTypeCard
+        visaType={{
+          ...baseVisaType,
+          maxStaySourceUrl: "https://example.com/passport-index.csv",
+          maxStayUpdatedAt: null,
+        }}
+        locale="en"
+        tCommon={tCommon}
+        tDestinationPage={tDestinationPage}
+      />
+    );
+
+    const tile = screen
+      .getByText("labels.maxStay")
+      .closest("div")?.parentElement;
+    expect(tile?.getAttribute("title")).toBe(
+      "https://example.com/passport-index.csv"
+    );
+  });
+
   it("leaves the tile without a title when no source is recorded", () => {
     render(
       <VisaTypeCard
