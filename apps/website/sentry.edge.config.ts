@@ -67,4 +67,19 @@ Sentry.init({
 
     return event;
   },
+  /**
+   * beforeSendTransaction:
+   * Strip query strings from transaction names/spans to prevent PII leakage
+   * (query params may contain country codes, search terms, etc.).
+   */
+  beforeSendTransaction(transaction) {
+    if (transaction.transaction) {
+      try {
+        transaction.transaction = new URL(transaction.transaction).pathname;
+      } catch {
+        transaction.transaction = transaction.transaction.split("?")[0];
+      }
+    }
+    return transaction;
+  },
 });
