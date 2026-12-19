@@ -22,7 +22,10 @@ jest.mock("@opennextjs/cloudflare", () => ({
 
 const mockedRevalidateTag = revalidateTag as unknown as jest.Mock;
 
-function purgeRequest(body: unknown, authorization = "Bearer test-secret"): NextRequest {
+function purgeRequest(
+  body: unknown,
+  authorization = "Bearer test-secret"
+): NextRequest {
   return new NextRequestCtor("https://gettravelvisa.com/api/cache/purge", {
     method: "POST",
     headers: { "content-type": "application/json", authorization },
