@@ -446,13 +446,14 @@ export async function searchCountries(
  * Cached for 24 hours (86400 seconds) with ISR revalidation tag
  *
  * @param locale - Language locale for localized content
- * @param limit - Maximum number of destinations to return
+ * @param limit - Maximum number of destinations to return, or null for every
+ *   destination that exists
  * @param sortBy - Sort criteria: 'popular', 'alphabetical', 'processing_time', 'visa_fee'
  * @returns Promise<DestinationMetadata[]> - Array of destination metadata
  */
 async function queryDestinationsList(
   locale: string,
-  limit: number,
+  limit: number | null,
   sortBy: "popular" | "alphabetical" | "processing_time" | "visa_fee",
   continent?: string
 ): Promise<DestinationMetadata[]> {
@@ -460,7 +461,7 @@ async function queryDestinationsList(
     const db = getDb();
 
     // Build query to get countries that have either visa types or visa-free options
-    const results = await db
+    const query = db
       .select({
         code: countries.code,
         name: countries.code,
@@ -515,8 +516,12 @@ async function queryDestinationsList(
             )
           )
         )
-      )
-      .limit(limit);
+      );
+
+    // A null limit means "every destination": no cap, so the catalog can never
+    // be short a row because a constant went stale.
+    const results =
+      limit === null ? await query : await query.limit(limit);
 
     const destinationCodes = results.map(destination => destination.code);
     const { visaStatsMap, visaFreeSet } = await getVisaStatsForDestinations(
@@ -600,31 +605,52 @@ export async function getDestinationsListWithMetadata(
 }
 
 /**
- * Hard ceiling for the destinations catalog, which is the only surface that
- * needs every destination in one response.
+ * Loud safety valve for the destinations catalog.
  *
- * 250 against 195 active destinations today: the headroom means adding
- * countries never silently truncates the grid again. This number does not
- * protect the database - the query below is wrapped in `unstable_cache` with a
- * 24h window, so the catalog costs one read per locale per day regardless of
- * traffic, and the badges come from a single batched stats query for all codes
- * rather than one query per card. It only bounds what the page renders.
+ * The catalog lists every destination that exists. There is no row cap, so a
+ * new country can never leave the grid short. This number is not a limit: if a
+ * locale ever returns this many rows it is a bug worth hearing about, and it is
+ * logged at error level rather than trimming the list.
+ *
+ * The read cost stays bounded without a cap: `unstable_cache` gives one read per
+ * locale per day whatever the traffic, the query selects only the columns the
+ * grid renders, and the destination index added in migration 0005 covers the
+ * eligibility branch of the filter. Badges come from one batched stats query
+ * for the whole code list, not one query per card.
  */
-export const MAX_CATALOG_DESTINATIONS = 250;
+export const CATALOG_SAFETY_VALVE = 10_000;
 
 /**
  * Every destination the catalog lists, in one cached read.
  *
- * Separate from getDestinationsListWithMetadata so the catalog's ceiling does
- * not raise the default limit for the home page, destination pages and the
- * other callers that only want a handful of destinations.
+ * Separate from getDestinationsListWithMetadata so the catalog's uncapped read
+ * does not change the default limit for the home page, destination pages and
+ * the other callers that only want a handful of destinations.
  */
 export async function getCatalogDestinations(
   locale: string
 ): Promise<DestinationMetadata[]> {
   const cachedFn = unstable_cache(
-    async (): Promise<DestinationMetadata[]> =>
-      queryDestinationsList(locale, MAX_CATALOG_DESTINATIONS, "alphabetical"),
+    async (): Promise<DestinationMetadata[]> => {
+      const destinations = await queryDestinationsList(
+        locale,
+        null,
+        "alphabetical"
+      );
+
+      if (destinations.length >= CATALOG_SAFETY_VALVE) {
+        console.error(
+          JSON.stringify({
+            type: "catalog_safety_valve",
+            locale,
+            count: destinations.length,
+            ts: new Date().toISOString(),
+          })
+        );
+      }
+
+      return destinations;
+    },
     ["catalog-destinations", locale],
     { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
   );
