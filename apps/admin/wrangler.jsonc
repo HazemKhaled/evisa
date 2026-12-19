@@ -112,7 +112,7 @@
       "NEXT_PUBLIC_WEBSITE_URL": "https://gettravelvisa.com",
       "NEXT_PUBLIC_SENTRY_DSN": "",
       "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "preview",
-      "OPEN_NEXT_BUILD_ID": "gtv-opennext-cache"
+      "OPEN_NEXT_BUILD_ID": "gtv-opennext-cache",
     },
     "d1_databases": [
       {
