@@ -5,6 +5,12 @@ import { ChevronDown, ChevronRight, Globe } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DestinationMetadata } from "@/lib/services/country-service";
+import {
+  compareIndexNames,
+  getIndexLetter,
+  getIndexLetterSet,
+  OTHER_LETTER,
+} from "@/lib/utils/index-letter";
 
 import { CountryCard, type VisaBadgeLabels } from "./country-card";
 import { LetterIndexBar } from "./letter-index-bar";
@@ -58,170 +64,15 @@ interface GroupedDestinations {
   items: DestinationMetadata[];
 }
 
-const LATIN_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-const ARABIC_LETTERS = [
-  "ا",
-  "ب",
-  "ت",
-  "ث",
-  "ج",
-  "ح",
-  "خ",
-  "د",
-  "ذ",
-  "ر",
-  "ز",
-  "س",
-  "ش",
-  "ص",
-  "ض",
-  "ط",
-  "ظ",
-  "ع",
-  "غ",
-  "ف",
-  "ق",
-  "ك",
-  "ل",
-  "م",
-  "ن",
-  "ه",
-  "و",
-  "ي",
-];
-
-function getLetterSet(locale: string): string[] {
-  if (locale === "ar") return ARABIC_LETTERS;
-  return LATIN_LETTERS;
-}
-
-function getFirstLetter(name: string, locale: string): string {
-  if (!name) return "#";
-  const firstChar = name.trim().charAt(0).toUpperCase();
-
-  if (locale === "ar") {
-    // For Arabic, map to the closest Arabic letter
-    const arabicMap: Record<string, string> = {
-      أ: "ا",
-      إ: "ا",
-      آ: "ا",
-      ء: "ا",
-      ب: "ب",
-      ت: "ت",
-      ث: "ث",
-      ج: "ج",
-      ح: "ح",
-      خ: "خ",
-      د: "د",
-      ذ: "ذ",
-      ر: "ر",
-      ز: "ز",
-      س: "س",
-      ش: "ش",
-      ص: "ص",
-      ض: "ض",
-      ط: "ط",
-      ظ: "ظ",
-      ع: "ع",
-      غ: "غ",
-      ف: "ف",
-      ق: "ق",
-      ك: "ك",
-      ل: "ل",
-      م: "م",
-      ن: "ن",
-      ه: "ه",
-      و: "و",
-      ي: "ي",
-      ى: "ي",
-    };
-    return arabicMap[firstChar] || "#";
-  }
-
-  // Latin diacritics folding
-  const latinMap: Record<string, string> = {
-    Á: "A",
-    À: "A",
-    Â: "A",
-    Ä: "A",
-    Ã: "A",
-    Å: "A",
-    Ć: "C",
-    Ĉ: "C",
-    Ċ: "C",
-    Č: "C",
-    Ď: "D",
-    Đ: "D",
-    É: "E",
-    È: "E",
-    Ê: "E",
-    Ë: "E",
-    Ĝ: "G",
-    Ğ: "G",
-    Ġ: "G",
-    Ģ: "G",
-    Ĥ: "H",
-    Ħ: "H",
-    Í: "I",
-    Ì: "I",
-    Î: "I",
-    Ï: "I",
-    Ĵ: "J",
-    Ķ: "K",
-    Ĺ: "L",
-    Ļ: "L",
-    Ľ: "L",
-    Ŀ: "L",
-    Ł: "L",
-    Ñ: "N",
-    Ń: "N",
-    Ņ: "N",
-    Ň: "N",
-    Ó: "O",
-    Ò: "O",
-    Ô: "O",
-    Ö: "O",
-    Õ: "O",
-    Ø: "O",
-    Ŕ: "R",
-    Ŗ: "R",
-    Ř: "R",
-    Ś: "S",
-    Ŝ: "S",
-    Ş: "S",
-    Š: "S",
-    ß: "S",
-    Ţ: "T",
-    Ť: "T",
-    Ŧ: "T",
-    Ú: "U",
-    Ù: "U",
-    Û: "U",
-    Ü: "U",
-    Ũ: "U",
-    Ū: "U",
-    Ŭ: "U",
-    Ů: "U",
-    Ŵ: "W",
-    Ý: "Y",
-    Ÿ: "Y",
-    Ź: "Z",
-    Ż: "Z",
-    Ž: "Z",
-  };
-
-  return latinMap[firstChar] || firstChar || "#";
-}
-
 function groupByLetter(
   destinations: DestinationMetadata[],
   locale: string
 ): GroupedDestinations[] {
-  const letterSet = getLetterSet(locale);
+  const letterSet = getIndexLetterSet(locale);
   const groups = new Map<string, DestinationMetadata[]>();
 
   destinations.forEach(dest => {
-    const letter = getFirstLetter(dest.localizedName, locale);
+    const letter = getIndexLetter(dest.localizedName, locale);
     if (!groups.has(letter)) {
       groups.set(letter, []);
     }
@@ -234,15 +85,12 @@ function groupByLetter(
     items: groups.get(letter) || [],
   }));
 
-  // Add # bucket for non-alphabetic
-  const otherItems: DestinationMetadata[] = [];
-  groups.forEach((items, letter) => {
-    if (!letterSet.includes(letter) && letter !== "#") {
-      otherItems.push(...items);
-    }
-  });
+  // Everything the alphabet cannot file (untranslated names, digits) goes into
+  // a trailing bucket. It used to be dropped, which hid those destinations
+  // from the catalog entirely.
+  const otherItems = groups.get(OTHER_LETTER) || [];
   if (otherItems.length > 0) {
-    result.push({ letter: "#", items: otherItems });
+    result.push({ letter: OTHER_LETTER, items: otherItems });
   }
 
   return result;
@@ -355,8 +203,12 @@ export function DestinationsCatalogClient({
       );
     }
 
-    return result;
-  }, [destinations, debouncedSearch, selectedRegion]);
+    // Sort by the same key the index files names under, so the letter shown in
+    // the bar, the group heading and the order inside the group agree.
+    return [...result].sort((a, b) =>
+      compareIndexNames(a.localizedName, b.localizedName, locale)
+    );
+  }, [destinations, debouncedSearch, selectedRegion, locale]);
 
   // Group destinations
   const grouped = useMemo(():
@@ -372,7 +224,7 @@ export function DestinationsCatalogClient({
     if (groupBy === "region") return [];
     const letters = new Set<string>();
     filteredDestinations.forEach(d => {
-      letters.add(getFirstLetter(d.localizedName, locale));
+      letters.add(getIndexLetter(d.localizedName, locale));
     });
     return Array.from(letters);
   }, [filteredDestinations, groupBy, locale]);
