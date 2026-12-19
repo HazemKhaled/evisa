@@ -5,20 +5,35 @@ import { MCP_REQUIRED_SCOPES, MCP_RESOURCE_URL } from "@/lib/mcp/oauth";
 
 import type { McpAuthInfo } from "./handle-post";
 
-export function GET(request: NextRequest) {
-  const accept = request.headers.get("accept") ?? "";
-  if (accept.includes("text/event-stream")) {
-    return new NextResponse(null, {
-      status: 405,
-      headers: { Allow: "POST" },
-    });
-  }
+/**
+ * Status read for an authenticated client. Clerk answers 401 with the
+ * resource-metadata challenge before this runs when the token is missing or
+ * invalid, which is what MCP clients and Clerk's own connection check expect.
+ */
+const authedGet = clerkInstrumentHandler(
+  request => {
+    const accept = request.headers.get("accept") ?? "";
+    if (accept.includes("text/event-stream")) {
+      return new NextResponse(null, {
+        status: 405,
+        headers: { Allow: "POST" },
+      });
+    }
 
-  return NextResponse.json({
-    status: "ok",
-    message:
-      "evisa-admin MCP streamable endpoint. Authenticate with a Clerk OAuth access token.",
-  });
+    return NextResponse.json({
+      status: "ok",
+      message:
+        "evisa-admin MCP streamable endpoint. Authenticate with a Clerk OAuth access token.",
+    });
+  },
+  {
+    resourceUrl: MCP_RESOURCE_URL,
+    requiredScopes: [...MCP_REQUIRED_SCOPES],
+  }
+);
+
+export async function GET(request: NextRequest) {
+  return authedGet(request);
 }
 
 /**

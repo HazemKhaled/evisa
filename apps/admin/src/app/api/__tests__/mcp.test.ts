@@ -36,16 +36,25 @@ jest.mock("@clerk/mcp-tools/next", () => ({
     store.__clerkMcpWrapper.options.push(options);
     // Stands in for Clerk's token check: a request to `?noauth=1` arrives
     // unverified, everything else carries a verified user.
-    return (req: Request) =>
-      handler(req, {
-        authInfo: new URL(req.url).searchParams.has("noauth")
-          ? undefined
-          : {
-              clientId: "clt_test",
-              scopes: ["profile", "email"],
-              extra: { userId: "user_test" },
-            },
+    // Stands in for Clerk's token check, challenge included.
+    return (req: Request) => {
+      if (new URL(req.url).searchParams.has("noauth")) {
+        return new Response(
+          JSON.stringify({
+            error: "Unauthorized: OAuth access token required",
+          }),
+          { status: 401, headers: { "content-type": "application/json" } }
+        );
+      }
+
+      return handler(req, {
+        authInfo: {
+          clientId: "clt_test",
+          scopes: ["profile", "email"],
+          extra: { userId: "user_test" },
+        },
       });
+    };
   },
 }));
 
@@ -59,7 +68,14 @@ describe("admin MCP API route", () => {
   });
 
   describe("GET", () => {
-    it("returns ok without auth", async () => {
+    it("returns 401 for an unauthenticated GET (OAuth challenge)", async () => {
+      const response = await GET(
+        new NextRequest("http://localhost/api/mcp?noauth=1")
+      );
+      expect(response.status).toBe(401);
+    });
+
+    it("returns ok with a verified token", async () => {
       const response = await GET(new NextRequest("http://localhost/api/mcp"));
       const body = (await response.json()) as McpTestResponse;
       expect(response.status).toBe(200);

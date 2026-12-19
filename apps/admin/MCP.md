@@ -4,7 +4,7 @@ Authenticated MCP server for AI agents to manage admin entities on the admin Wor
 
 - **URL:** `https://admin.gettravelvisa.com/api/mcp`
 - **Transport:** Streamable HTTP (JSON-RPC 2.0 over `POST`)
-- **Health:** `GET /api/mcp` → `{ status: "ok" }` (no auth). `Accept: text/event-stream` → `405`.
+- **Health:** `GET /api/mcp` → `{ status: "ok" }` **with** a valid access token; without one it answers `401` with the OAuth challenge. `Accept: text/event-stream` → `405`.
 
 The public website MCP at `https://www.gettravelvisa.com/api/mcp` stays read-only and separate.
 
