@@ -18,8 +18,8 @@ import {
 } from "@/lib/json-ld";
 import { getDestinationsListWithMetadata } from "@/lib/services/country-service";
 import {
-  type PassportDestinationStatus,
   getPassportMobility,
+  type PassportDestinationStatus,
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { generateAlternatesMetadata } from "@/lib/utils";

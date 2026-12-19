@@ -1,7 +1,7 @@
 import { languages } from "@/app/i18n/settings";
 import { env } from "@/lib/consts";
-
 import { getPassportCodesWithEligibility } from "@/lib/services/visa-service";
+
 import type { SitemapUrlEntry } from "./xml";
 
 /**

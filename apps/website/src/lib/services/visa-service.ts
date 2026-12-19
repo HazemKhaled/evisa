@@ -406,10 +406,7 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
     .selectDistinct({ passportCode: visaEligibility.passportCode })
     .from(visaEligibility)
     .where(
-      and(
-        eq(visaEligibility.isActive, true),
-        isNull(visaEligibility.deletedAt)
-      )
+      and(eq(visaEligibility.isActive, true), isNull(visaEligibility.deletedAt))
     );
   return rows
     .map(row => row.passportCode?.trim().toUpperCase())
