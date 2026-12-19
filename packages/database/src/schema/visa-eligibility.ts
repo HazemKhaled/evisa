@@ -46,6 +46,15 @@ export const visaEligibility = sqliteTable(
       table.passportCode,
       table.destinationCode
     ),
+    // Hotspot: the destinations catalog probes "does this destination have any
+    // visa-free / on-arrival rule" once per country (EXISTS subquery in
+    // country-service). Without this the probe can only use the passport-first
+    // index and reads the whole table.
+    index("idx_visa_eligibility_destination_status").on(
+      table.destinationCode,
+      table.eligibilityStatus,
+      table.isActive
+    ),
   ]
 );
 

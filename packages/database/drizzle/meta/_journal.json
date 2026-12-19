@@ -15,6 +15,13 @@
       "when": 1797500000000,
       "tag": "0004_visa_type_verification_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0005_visa_eligibility_destination_index",
+      "breakpoints": true
     }
   ]
 }
