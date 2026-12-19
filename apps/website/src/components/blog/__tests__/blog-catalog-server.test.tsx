@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { getAllBlogPosts } from "@/lib/services/blog-service";
+
 import { BlogCatalogServer } from "../blog-catalog-server";
 
 const mockBreadcrumbJsonLd = jest.fn(
@@ -76,5 +78,37 @@ describe("BlogCatalogServer tag breadcrumbs", () => {
     await BlogCatalogServer({ locale: "en", tag: "indian-passport" });
 
     expect(breadcrumbLabels()).toContain("indian-passport");
+  });
+});
+
+describe("BlogCatalogServer database failures", () => {
+  const globalWithDb = globalThis as { DB?: unknown };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    delete globalWithDb.DB;
+  });
+
+  afterAll(() => {
+    delete globalWithDb.DB;
+  });
+
+  it("surfaces a blog query failure when the database is configured", async () => {
+    globalWithDb.DB = {};
+    (getAllBlogPosts as jest.Mock).mockRejectedValueOnce(
+      new Error("blog query failed")
+    );
+
+    await expect(BlogCatalogServer({ locale: "en" })).rejects.toThrow(
+      "blog query failed"
+    );
+  });
+
+  it("falls back to the empty state without a D1 binding", async () => {
+    (getAllBlogPosts as jest.Mock).mockRejectedValueOnce(
+      new Error("no D1 binding")
+    );
+
+    await expect(BlogCatalogServer({ locale: "en" })).resolves.toBeTruthy();
   });
 });
