@@ -29,7 +29,6 @@
     "db:generate": "pnpm --filter @repo/database db:generate",
     "db:migrate": "pnpm --filter @repo/database db:migrate:local",
     "db:migrate:remote": "pnpm --filter @repo/database db:migrate:remote",
-    "db:sync-passport-index": "pnpm --filter @repo/database db:sync-passport-index",
     "prepare": "husky",
     "bmad:refresh": "pnpx bmad-method install -f -i codex",
     "bmad:list": "pnpx bmad-method list:agents",
