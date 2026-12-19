@@ -142,11 +142,14 @@ describe("getVisaTypesByDestination localized requirement text", () => {
   });
 
   it("warns and surfaces the failure when the query fails", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
 
     for (const call of [
       () => getRandomVisaTypes("ar", 3),
       () => getAllVisaTypes("ar"),
+      () => getVisaTypesByDestination("AZ", "ar"),
       () => getVisaTypeById(1, "ar"),
     ]) {
       mockDbConnection.getDb.mockImplementationOnce(() => {
@@ -155,7 +158,7 @@ describe("getVisaTypesByDestination localized requirement text", () => {
       await expect(call()).rejects.toThrow("D1 unavailable");
     }
 
-    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledTimes(4);
     warn.mockRestore();
   });
 });
