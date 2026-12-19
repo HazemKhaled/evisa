@@ -100,6 +100,7 @@ describe("getPassportMobility", () => {
       on_arrival: 1,
       eta: 1,
       required: 1,
+      unknown: 0,
       not_allowed: 1,
     });
     // visa_free + on_arrival + eta
@@ -139,7 +140,7 @@ describe("getPassportMobility", () => {
     expect(r.mobilityScore).toBe(1);
   });
 
-  it("defaults destinations without eligibility rows to required", async () => {
+  it("reports destinations without eligibility rows as unknown, never required", async () => {
     mockDb(
       [
         row("US", null, { name: "United States" }),
@@ -152,10 +153,10 @@ describe("getPassportMobility", () => {
 
     expect(result).not.toBeNull();
     const r = result as NonNullable<typeof result>;
-    expect(r.destinations[0].eligibilityStatus).toBe("required");
+    expect(r.destinations[0].eligibilityStatus).toBe("unknown");
     expect(r.destinations[0].maxStayDays).toBeUndefined();
     expect(r.mobilityScore).toBe(0);
-    expect(r.statusCounts.required).toBe(1);
+    expect(r.statusCounts.unknown).toBe(1);
   });
 
   it("uses the fallback code as destination name when i18n name is missing", async () => {

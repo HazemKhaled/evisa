@@ -106,7 +106,7 @@ export async function generateMetadata({
     };
   }
 
-  const canonicalPath = `p/${passportCode}`;
+  const canonicalPath = `passport/${passportCode}`;
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     canonicalPath,
