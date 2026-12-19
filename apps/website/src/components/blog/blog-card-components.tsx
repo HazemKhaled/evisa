@@ -39,9 +39,14 @@ export const blogCardStyles = {
   },
 
   meta: {
-    container: "flex items-center space-x-4 text-sm text-gray-500",
+    // The card column is narrow and an Arabic date is a wide string: the row
+    // has to wrap between author and date, never inside the date itself, so
+    // the date keeps `whitespace-nowrap` and the gap replaces `space-x` (which
+    // only sets one physical side and misplaces the gap in RTL).
+    container:
+      "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500",
     author: "font-medium",
-    time: "flex items-center",
+    time: "flex items-center whitespace-nowrap",
   },
 } as const;
 
