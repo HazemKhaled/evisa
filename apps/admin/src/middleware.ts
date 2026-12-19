@@ -57,7 +57,15 @@ export default function middleware(
       return NextResponse.next();
     }
 
-    if (missingClerkSecretMode() === "bypass") {
+    const hostname =
+      request.nextUrl?.hostname || request.headers?.get("host") || "";
+
+    if (
+      missingClerkSecretMode(
+        process.env as Record<string, string | undefined>,
+        hostname
+      ) === "bypass"
+    ) {
       return NextResponse.next();
     }
 

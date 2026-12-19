@@ -5,6 +5,7 @@ import {
   isHealthPath,
   isMcpPath,
   isPreviewClerkBypassEnabled,
+  isProductionAdminHost,
   missingClerkSecretMode,
   shouldSkipSessionProtect,
 } from "../middleware-paths";
@@ -53,6 +54,48 @@ describe("missing Clerk secret policy", () => {
         ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW: "1",
       })
     ).toBe("bypass");
+  });
+});
+
+describe("missing Clerk secret policy is only for a missing secret", () => {
+  it("refuses to answer when CLERK_SECRET_KEY is set", () => {
+    expect(() =>
+      missingClerkSecretMode({ CLERK_SECRET_KEY: "sk_test_present" } as never)
+    ).toThrow(/while CLERK_SECRET_KEY is set/);
+  });
+});
+
+describe("production host never bypasses Clerk", () => {
+  const bypassEnv = {
+    CLERK_SECRET_KEY: "",
+    ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW: "true",
+  };
+
+  it("fails closed on the production admin host even with the preview flag", () => {
+    expect(missingClerkSecretMode(bypassEnv, "admin.gettravelvisa.com")).toBe(
+      "fail_closed"
+    );
+    expect(
+      missingClerkSecretMode(bypassEnv, "ADMIN.gettravelvisa.com:443")
+    ).toBe("fail_closed");
+  });
+
+  it("keeps the bypass for preview hosts and for an unknown host", () => {
+    expect(
+      missingClerkSecretMode(
+        bypassEnv,
+        "gtv-admin-preview-1a2b.example.workers.dev"
+      )
+    ).toBe("bypass");
+    expect(missingClerkSecretMode(bypassEnv, "")).toBe("bypass");
+    expect(missingClerkSecretMode(bypassEnv)).toBe("bypass");
+  });
+
+  it("detects the production admin host", () => {
+    expect(isProductionAdminHost("admin.gettravelvisa.com")).toBe(true);
+    expect(isProductionAdminHost("admin.gettravelvisa.com:443")).toBe(true);
+    expect(isProductionAdminHost("gettravelvisa.com")).toBe(false);
+    expect(isProductionAdminHost(undefined)).toBe(false);
   });
 });
 
