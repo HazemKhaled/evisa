@@ -111,6 +111,9 @@ describe("Tag blog page", () => {
       params: Promise.resolve({ locale: "en", tag: "visa" }),
     });
 
+    // The tag label is asked for in the page's own locale, so a tag with a
+    // row in blog_tags_i18n shows the translated name in the title.
+    expect(mockGetTagDisplayName).toHaveBeenCalledWith("visa", "en");
     expect(metadata.title).toBe("Visa Requirements - title");
     expect(metadata.robots).toBeUndefined();
     expect(metadata.openGraph).toMatchObject({

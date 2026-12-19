@@ -12,6 +12,7 @@ import {
   blogPostsI18n,
   blogPostTags,
   blogTags,
+  blogTagsI18n,
   chunkForD1,
   count,
   D1_SAFE_IN_CHUNK_SIZE,
@@ -98,7 +99,8 @@ function convertDbToBlogPostData(
  */
 async function getTagsForPostIds(
   db: ReturnType<typeof getDb>,
-  postIds: number[]
+  postIds: number[],
+  locale: string
 ): Promise<Map<number, BlogTagRef[]>> {
   if (postIds.length === 0) return new Map();
   const rows = await selectInChunks(postIds, chunk =>
@@ -107,15 +109,28 @@ async function getTagsForPostIds(
         postId: blogPostTags.postId,
         tagSlug: blogTags.slug,
         tagName: blogTags.name,
+        localizedTagName: blogTagsI18n.name,
       })
       .from(blogPostTags)
       .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+      // The stored name is the English one; a locale row, when it exists,
+      // is what the reader should see.
+      .leftJoin(
+        blogTagsI18n,
+        and(
+          eq(blogTagsI18n.tagId, blogTags.id),
+          eq(blogTagsI18n.locale, locale)
+        )
+      )
       .where(inArray(blogPostTags.postId, chunk))
   );
   const map = new Map<number, BlogTagRef[]>();
   for (const row of rows) {
     const existing = map.get(row.postId) ?? [];
-    existing.push({ slug: row.tagSlug, name: row.tagName });
+    existing.push({
+      slug: row.tagSlug,
+      name: row.localizedTagName ?? row.tagName,
+    });
     map.set(row.postId, existing);
   }
   return map;
@@ -227,7 +242,7 @@ export async function getAllBlogPosts(
         const results = limit ? await query.limit(limit) : await query;
 
         const postIds = results.map(r => r.post.id);
-        const tagsMap = await getTagsForPostIds(db, postIds);
+        const tagsMap = await getTagsForPostIds(db, postIds, locale);
         return results.map(result =>
           convertDbToBlogPostData(
             result.post,
@@ -330,7 +345,7 @@ export async function getBlogPosts(
     const postIds = results.map(r => r.post.id);
     const [totalResults, tagsMap] = await Promise.all([
       totalQuery,
-      getTagsForPostIds(db, postIds),
+      getTagsForPostIds(db, postIds, locale),
     ]);
 
     const total = totalResults[0].count;
@@ -392,7 +407,7 @@ export async function getBlogPostsByDestination(
         const results = limit ? await query.limit(limit) : await query;
 
         const postIds = results.map(r => r.post.id);
-        const tagsMap = await getTagsForPostIds(db, postIds);
+        const tagsMap = await getTagsForPostIds(db, postIds, locale);
         return results.map(result =>
           convertDbToBlogPostData(
             result.post,
@@ -452,7 +467,7 @@ export async function getBlogPostsByTag(
         const results = limit ? await query.limit(limit) : await query;
 
         const postIds = results.map(r => r.post.id);
-        const tagsMap = await getTagsForPostIds(db, postIds);
+        const tagsMap = await getTagsForPostIds(db, postIds, locale);
         return results.map(result =>
           convertDbToBlogPostData(
             result.post,
@@ -634,7 +649,7 @@ export async function getRelatedBlogPostsOptimized(
             .limit(limit);
 
           const postIds = results.map(r => r.post.id);
-          const tagsMap = await getTagsForPostIds(db, postIds);
+          const tagsMap = await getTagsForPostIds(db, postIds, locale);
           return results.map(result =>
             convertDbToBlogPostData(
               result.post,
@@ -660,7 +675,7 @@ export async function getRelatedBlogPostsOptimized(
         const results = mergeRelatedPosts(groupedResults, limit);
 
         const postIds = results.map(r => r.post.id);
-        const tagsMap = await getTagsForPostIds(db, postIds);
+        const tagsMap = await getTagsForPostIds(db, postIds, locale);
         return results.map(result =>
           convertDbToBlogPostData(
             result.post,
@@ -743,7 +758,7 @@ export async function getRelatedBlogPosts(
         }
 
         const postIds = results.map(r => r.post.id);
-        const tagsMap = await getTagsForPostIds(db, postIds);
+        const tagsMap = await getTagsForPostIds(db, postIds, locale);
         return results.map(result =>
           convertDbToBlogPostData(
             result.post,
@@ -805,15 +820,30 @@ export async function getBlogPostBySlug(
 
     // Get tags for the post
     const postTags = await getDb()
-      .select({ tagSlug: blogTags.slug, tagName: blogTags.name })
+      .select({
+        tagSlug: blogTags.slug,
+        tagName: blogTags.name,
+        localizedTagName: blogTagsI18n.name,
+      })
       .from(blogPostTags)
       .innerJoin(blogTags, eq(blogPostTags.tagId, blogTags.id))
+      .leftJoin(
+        blogTagsI18n,
+        and(
+          eq(blogTagsI18n.tagId, blogTags.id),
+          eq(blogTagsI18n.locale, locale)
+        )
+      )
       .where(eq(blogPostTags.postId, result.post.id));
 
     const tags: BlogTagRef[] = postTags.map(
-      (tag: { tagSlug: string; tagName: string | null }) => ({
+      (tag: {
+        tagSlug: string;
+        tagName: string | null;
+        localizedTagName: string | null;
+      }) => ({
         slug: tag.tagSlug,
-        name: tag.tagName,
+        name: tag.localizedTagName ?? tag.tagName,
       })
     );
 
@@ -841,24 +871,34 @@ export async function getBlogPostBySlug(
  * The slug is a URL key ("indian-passport"), not something to show a reader, so
  * titles and headings resolve the stored name instead.
  */
-export async function getTagDisplayName(slug: string): Promise<string | null> {
+export async function getTagDisplayName(
+  slug: string,
+  locale: string
+): Promise<string | null> {
   const cachedFn = unstable_cache(
     async (): Promise<string | null> => {
       try {
         const [row] = await getDb()
-          .select({ name: blogTags.name })
+          .select({ name: blogTags.name, localizedName: blogTagsI18n.name })
           .from(blogTags)
+          .leftJoin(
+            blogTagsI18n,
+            and(
+              eq(blogTagsI18n.tagId, blogTags.id),
+              eq(blogTagsI18n.locale, locale)
+            )
+          )
           .where(eq(blogTags.slug, slug))
           .limit(1);
 
-        return row?.name ?? null;
+        return row?.localizedName ?? row?.name ?? null;
       } catch (error) {
         console.error("Error fetching tag name:", error);
         throw error;
       }
     },
-    ["tag-name", slug],
-    { tags: ["blog"], revalidate: 86400 }
+    ["tag-name", slug, locale],
+    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
   );
 
   return cachedFn();
@@ -1035,7 +1075,7 @@ export async function searchBlogPosts(
       .limit(limit || 50);
 
     const postIds = results.map(r => r.post.id);
-    const tagsMap = await getTagsForPostIds(db, postIds);
+    const tagsMap = await getTagsForPostIds(db, postIds, locale);
     return results.map(result =>
       convertDbToBlogPostData(
         result.post,
@@ -1103,7 +1143,7 @@ export async function getFeaturedBlogPosts(
         }
 
         const postIds = results.map(r => r.post.id);
-        const tagsMap = await getTagsForPostIds(db, postIds);
+        const tagsMap = await getTagsForPostIds(db, postIds, locale);
         return results.map(result =>
           convertDbToBlogPostData(
             result.post,

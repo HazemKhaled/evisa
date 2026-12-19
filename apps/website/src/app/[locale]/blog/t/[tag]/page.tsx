@@ -64,9 +64,9 @@ async function resolveKnownTag(
   return tags.includes(decodedTag) ? decodedTag : null;
 }
 
-async function resolveTagLabel(tag: string): Promise<string> {
+async function resolveTagLabel(locale: string, tag: string): Promise<string> {
   try {
-    return (await getTagDisplayName(tag)) ?? humanizeTagSlug(tag);
+    return (await getTagDisplayName(tag, locale)) ?? humanizeTagSlug(tag);
   } catch (error) {
     if (!isDatabaseConfigured()) {
       return humanizeTagSlug(tag);
@@ -111,7 +111,7 @@ export async function generateMetadata({
     return notFoundMetadata;
   }
 
-  const tagLabel = await resolveTagLabel(knownTag);
+  const tagLabel = await resolveTagLabel(locale, knownTag);
   const postCount = await countPostsForTag(locale, knownTag);
   const isThinTag = postCount !== null && postCount < MIN_INDEXABLE_TAG_POSTS;
 
@@ -145,7 +145,7 @@ export default async function TagPage({ params }: TagPageProps) {
     notFound();
   }
 
-  const tagLabel = await resolveTagLabel(knownTag);
+  const tagLabel = await resolveTagLabel(locale, knownTag);
 
   return BlogCatalogServer({ locale, tag: knownTag, tagLabel });
 }

@@ -95,7 +95,8 @@ export const visaEligibility = {
 export const blogPosts = { id: "id", slug: "slug" };
 export const blogPostsI18n = { postId: "postId", locale: "locale" };
 export const blogPostTags = { postId: "postId", tagId: "tagId" };
-export const blogTags = { id: "id", slug: "slug" };
+export const blogTags = { id: "id", slug: "slug", name: "name" };
+export const blogTagsI18n = { tagId: "tagId", locale: "locale", name: "name" };
 
 export {
   chunkForD1,
