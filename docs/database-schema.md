@@ -355,7 +355,7 @@ It reads two live community datasets (travelnow.info's open data and
 - **Only one source carries the pair**: nothing is applied and nothing is queued.
 
 The job refuses to run when either source has stopped refreshing, rather than re-importing stale
-rows. `ingest-visa-eligibility.yml` runs it daily. Do not add content seeds or content-writing
+rows. The admin Worker's cron trigger (`apps/admin/src/worker.ts`, 03:10 UTC) runs it daily. Do not add content seeds or content-writing
 migrations; the database is edited through the admin UI or the admin MCP.
 
 ---

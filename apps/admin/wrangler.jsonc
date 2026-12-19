@@ -2,7 +2,15 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "gtv-admin",
   "account_id": "4f001bbb358404250b26da276402b564",
-  "main": ".open-next/worker.js",
+  // The custom entrypoint wraps the generated OpenNext worker so the cron
+  // trigger below has a `scheduled` handler to fire into.
+  "main": "src/worker.ts",
+  // 03:10 UTC daily: travelnow rebuilds every 24 hours, Riedel weekly, and the
+  // ingest refuses to run when either has gone stale. 03:10 UTC is 06:10 in
+  // Asia/Riyadh.
+  "triggers": {
+    "crons": ["10 3 * * *"],
+  },
   "compatibility_date": "2026-03-15",
   "compatibility_flags": [
     // Enable Node.js API
