@@ -203,6 +203,30 @@ describe("middleware MCP vs session protect wiring", () => {
     expect((response as { status?: number }).status).not.toBe(503);
   });
 
+  it("returns next for a preview host when the bypass flag is set", async () => {
+    process.env.CLERK_SECRET_KEY = "";
+    process.env.ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW = "true";
+
+    jest.resetModules();
+    jest.doMock("@repo/auth/server", () => ({
+      clerkMiddleware: jest.fn(() => () => undefined),
+      createRouteMatcher: () => () => false,
+    }));
+
+    const mod = await import("../../../middleware");
+    const response = mod.default(
+      {
+        nextUrl: {
+          pathname: "/approvals",
+          hostname: "gtv-admin-preview-1a2b.example.workers.dev",
+        },
+      } as never,
+      undefined
+    ) as Response;
+
+    expect((response as { status?: number }).status).not.toBe(503);
+  });
+
   it("returns 503 when Clerk secret is missing outside preview bypass", async () => {
     process.env.CLERK_SECRET_KEY = "";
     process.env.ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW = "";
