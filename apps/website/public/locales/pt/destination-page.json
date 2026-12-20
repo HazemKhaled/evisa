@@ -50,6 +50,9 @@
       "visaFreeAnswer": "Os cidadãos de {{passport}} podem visitar {{visaFree}} destinos sem visto, mais {{onArrival}} com visto à chegada e {{eta}} com e-Visa.",
       "updatesQuestion": "Com que frequência estas informações são atualizadas?",
       "updatesAnswer": "Os requisitos de visto mudam com frequência. Esta página é atualizada diariamente a partir do nosso catálogo de vistos; confirme sempre as condições de entrada com as autoridades do destino antes de viajar."
+    },
+    "related": {
+      "title": "Outros passaportes"
     }
   },
   "passportIndexPage": {
@@ -272,7 +275,8 @@
       "costVisaFreeAnswer": "A entrada em {{destination}} é isenta de visto para cidadãos de {{passport}} em viagens curtas.",
       "costRangeAnswer": "As taxas de visto para {{destination}} variam de {{feeSummary}} dependendo do tipo de visto."
     },
-    "allDestinationsForPassport": "Todos os destinos do passaporte {{passport}}"
+    "allDestinationsForPassport": "Todos os destinos do passaporte {{passport}}",
+    "passportHubLink": "Veja aonde o seu passaporte o leva"
   },
   "passportHubLink": {
     "title": "Consulte os requisitos por passaporte",

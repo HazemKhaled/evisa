@@ -1,6 +1,7 @@
 import { isDatabaseConfigured } from "@repo/database";
 import { Button } from "@repo/ui";
 import { type Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
@@ -332,6 +333,14 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
                   visaName: visaHeading,
                   destinationName: destinationData.localizedName,
                 })}
+            </p>
+            <p className="mt-4 text-sm">
+              <Link
+                href={`/${locale}/passport`}
+                className="font-medium text-blue-700 underline-offset-4 hover:underline"
+              >
+                {tDestination("passportDestinationPage.passportHubLink")}
+              </Link>
             </p>
           </div>
         </div>

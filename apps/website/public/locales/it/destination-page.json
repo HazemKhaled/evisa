@@ -50,6 +50,9 @@
       "visaFreeAnswer": "I cittadini di {{passport}} possono visitare {{visaFree}} destinazioni senza visto, più {{onArrival}} con visto all'arrivo e {{eta}} con e-Visa.",
       "updatesQuestion": "Con quale frequenza vengono aggiornate queste informazioni?",
       "updatesAnswer": "I requisiti di visto cambiano spesso. Questa pagina viene aggiornata ogni giorno dal nostro catalogo visti; verifica sempre le condizioni d'ingresso con le autorità della destinazione prima di partire."
+    },
+    "related": {
+      "title": "Altri passaporti"
     }
   },
   "passportIndexPage": {
@@ -272,7 +275,8 @@
       "costVisaFreeAnswer": "L'ingresso in {{destination}} è senza visto per i cittadini di {{passport}} per soggiorni brevi.",
       "costRangeAnswer": "Le tariffe del visto per {{destination}} variano da {{feeSummary}} a seconda del tipo di visto."
     },
-    "allDestinationsForPassport": "Tutte le destinazioni del passaporto {{passport}}"
+    "allDestinationsForPassport": "Tutte le destinazioni del passaporto {{passport}}",
+    "passportHubLink": "Scopri dove ti porta il tuo passaporto"
   },
   "passportHubLink": {
     "title": "Controlla i requisiti per passaporto",

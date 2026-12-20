@@ -1,5 +1,6 @@
 import { Skeleton } from "@repo/ui";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { getLocaleWithRegion } from "@/app/i18n/settings";
@@ -301,17 +302,27 @@ async function SearchFormSection({ locale }: { locale: string }) {
   }
 
   return (
-    <SearchForm
-      countries={countries}
-      searchTitle={tHero("search.title")}
-      passportLabel={tCommon("forms.passportCountry")}
-      passportPlaceholder={tHero("search.passportPlaceholder")}
-      destinationLabel={tCommon("forms.destinationCountry")}
-      destinationPlaceholder={tHero("search.destinationPlaceholder")}
-      checkButtonText={tHero("search.checkButton")}
-      emptyText={tCommon("status.notFound")}
-      searchPlaceholder={tHero("search.searchPlaceholder")}
-    />
+    <>
+      <SearchForm
+        countries={countries}
+        searchTitle={tHero("search.title")}
+        passportLabel={tCommon("forms.passportCountry")}
+        passportPlaceholder={tHero("search.passportPlaceholder")}
+        destinationLabel={tCommon("forms.destinationCountry")}
+        destinationPlaceholder={tHero("search.destinationPlaceholder")}
+        checkButtonText={tHero("search.checkButton")}
+        emptyText={tCommon("status.notFound")}
+        searchPlaceholder={tHero("search.searchPlaceholder")}
+      />
+      <p className="mx-auto mt-4 max-w-4xl px-4 text-sm text-gray-600">
+        <Link
+          href={`/${locale}/passport`}
+          className="font-medium text-blue-700 underline-offset-4 hover:underline"
+        >
+          {tHero("search.passportHubLink")}
+        </Link>
+      </p>
+    </>
   );
 }
 

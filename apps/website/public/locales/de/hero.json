@@ -6,6 +6,7 @@
     "passportPlaceholder": "Wählen Sie Ihr Reisepass-Land",
     "destinationPlaceholder": "Wählen Sie Ihr Reiseziel",
     "searchPlaceholder": "Länder suchen...",
-    "checkButton": "Berechtigung prüfen"
+    "checkButton": "Berechtigung prüfen",
+    "passportHubLink": "Nicht sicher, wohin Sie reisen können? Sehen Sie, wohin Ihr Reisepass Sie bringt"
   }
 }

@@ -25,6 +25,7 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/services/visa-service", () => ({
   getPassportMobility: (...args: unknown[]) => mockGetPassportMobility(...args),
   getPassportCodesWithEligibility: jest.fn(async () => []),
+  getPassportIndex: jest.fn(async () => []),
 }));
 
 jest.mock("@/lib/services/country-service", () => ({

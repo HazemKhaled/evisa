@@ -50,6 +50,9 @@
       "visaFreeAnswer": "Los ciudadanos de {{passport}} pueden visitar {{visaFree}} destinos sin visado, además de {{onArrival}} con visado a la llegada y {{eta}} con e-Visa.",
       "updatesQuestion": "¿Con qué frecuencia se actualiza esta información?",
       "updatesAnswer": "Los requisitos de visado cambian con frecuencia. Esta página se actualiza a diario desde nuestro catálogo de visados; confirma siempre las condiciones de entrada con las autoridades del destino antes de viajar."
+    },
+    "related": {
+      "title": "Otros pasaportes"
     }
   },
   "passportIndexPage": {
@@ -272,7 +275,8 @@
       "costVisaFreeAnswer": "La entrada a {{destination}} es sin visa para ciudadanos de {{passport}} en visitas de corta duración.",
       "costRangeAnswer": "Las tarifas de visa para {{destination}} varían desde {{feeSummary}} según el tipo de visa."
     },
-    "allDestinationsForPassport": "Todos los destinos del pasaporte {{passport}}"
+    "allDestinationsForPassport": "Todos los destinos del pasaporte {{passport}}",
+    "passportHubLink": "Descubra a dónde le lleva su pasaporte"
   },
   "passportHubLink": {
     "title": "Consulta los requisitos por pasaporte",

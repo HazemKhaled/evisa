@@ -65,5 +65,6 @@
   },
   "emptyTag": "Keine Beiträge mit Tag \"{{tag}}\" gefunden",
   "emptyDestination": "Keine Beiträge für das Ziel \"{{destination}}\" gefunden",
-  "emptySearch": "Keine Beiträge für \"{{search}}\" gefunden"
+  "emptySearch": "Keine Beiträge für \"{{search}}\" gefunden",
+  "passportHubLink": "Sehen Sie, wohin Ihr Reisepass Sie bringt"
 }

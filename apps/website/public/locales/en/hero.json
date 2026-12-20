@@ -6,6 +6,7 @@
     "passportPlaceholder": "Select your passport country",
     "destinationPlaceholder": "Select your destination",
     "searchPlaceholder": "Search countries...",
-    "checkButton": "Check Eligibility"
+    "checkButton": "Check Eligibility",
+    "passportHubLink": "Not sure where you can go? See where your passport takes you"
   }
 }

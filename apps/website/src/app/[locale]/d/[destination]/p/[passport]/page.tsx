@@ -11,6 +11,7 @@ import { PassportSync } from "@/components/destinations/passport-sync";
 import { RequiredDocuments } from "@/components/destinations/required-documents";
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
+import { PassportHubLink } from "@/components/passports/passport-hub-link";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
 import {
@@ -531,17 +532,14 @@ export default async function PassportDestinationPage({
                   })}
                 </Link>
 
-                {/* Path back to the passport hub, so the hub is reachable
-                    from every destination-passport page. */}
-                <Link
-                  href={`/${locale}/passport/${passportCode}`}
-                  data-testid="passport-hub-link"
+                {/* Path back to the passport hub. The client component keeps
+                    this page prerendered: the server renders the hub index and
+                    the visitor's saved passport upgrades the link on hydration. */}
+                <PassportHubLink
+                  locale={locale}
+                  label={t("passportDestinationPage.passportHubLink")}
                   className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
-                >
-                  {t("passportDestinationPage.allDestinationsForPassport", {
-                    passport: eligibilityInfo.passportName,
-                  })}
-                </Link>
+                />
               </div>
             </div>
           </div>

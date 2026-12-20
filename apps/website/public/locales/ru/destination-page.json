@@ -50,6 +50,9 @@
       "visaFreeAnswer": "Граждане {{passport}} могут посещать {{visaFree}} направлений без визы, ещё {{onArrival}} с визой по прибытии и {{eta}} с e-Visa.",
       "updatesQuestion": "Как часто обновляется эта информация?",
       "updatesAnswer": "Визовые требования часто меняются. Эта страница обновляется ежедневно из нашего визового каталога; всегда уточняйте условия въезда у властей страны назначения перед поездкой."
+    },
+    "related": {
+      "title": "Другие паспорта"
     }
   },
   "passportIndexPage": {
@@ -276,7 +279,8 @@
       "costVisaFreeAnswer": "Краткосрочный въезд в {{destination}} для граждан {{passport}} является безвизовым.",
       "costRangeAnswer": "Визовый сбор для поездки в {{destination}} составляет {{feeSummary}} в зависимости от типа визы."
     },
-    "allDestinationsForPassport": "Все направления с паспортом {{passport}}"
+    "allDestinationsForPassport": "Все направления с паспортом {{passport}}",
+    "passportHubLink": "Посмотрите, куда вас приведёт ваш паспорт"
   },
   "passportHubLink": {
     "title": "Проверить требования по паспорту",

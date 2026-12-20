@@ -50,6 +50,9 @@
       "visaFreeAnswer": "يمكن لحاملي جواز {{passport}} زيارة {{visaFree}} وجهة بدون تأشيرة، إضافة إلى {{onArrival}} بتأشيرة عند الوصول و{{eta}} بتأشيرة إلكترونية.",
       "updatesQuestion": "كم مرة يتم تحديث هذه المعلومات؟",
       "updatesAnswer": "تتغير متطلبات التأشيرة كثيراً. تُحدَّث هذه الصفحة يومياً من كتالوج التأشيرات لدينا؛ تأكد دائماً من شروط الدخول مع سلطات الوجهة قبل السفر."
+    },
+    "related": {
+      "title": "جوازات سفر أخرى"
     }
   },
   "passportIndexPage": {
@@ -278,7 +281,8 @@
       "costVisaFreeAnswer": "الدخول إلى {{destination}} معفى من التأشيرة لمواطني {{passport}} للزيارات القصيرة.",
       "costRangeAnswer": "تتراوح رسوم تأشيرة {{destination}} من {{feeSummary}} حسب نوع التأشيرة وسرعة المعالجة."
     },
-    "allDestinationsForPassport": "كل وجهات جواز {{passport}}"
+    "allDestinationsForPassport": "كل وجهات جواز {{passport}}",
+    "passportHubLink": "اعرف إلى أين يأخذك جواز سفرك"
   },
   "passportHubLink": {
     "title": "تحقق من المتطلبات حسب الجواز",

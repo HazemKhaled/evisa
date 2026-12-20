@@ -50,6 +50,9 @@
       "visaFreeAnswer": "Bürger aus {{passport}} können {{visaFree}} Reiseziele ohne Visum besuchen, dazu {{onArrival}} mit Visum bei Ankunft und {{eta}} mit e-Visum.",
       "updatesQuestion": "Wie oft werden diese Angaben aktualisiert?",
       "updatesAnswer": "Visabestimmungen ändern sich häufig. Diese Seite wird täglich aus unserem Visakatalog aktualisiert; prüfen Sie die Einreisebestimmungen vor der Reise immer bei den Behörden des Reiseziels."
+    },
+    "related": {
+      "title": "Weitere Reisepässe"
     }
   },
   "passportIndexPage": {
@@ -272,7 +275,8 @@
       "costVisaFreeAnswer": "Die Einreise nach {{destination}} ist für Staatsbürger von {{passport}} bei Kurzbesuchen visumfrei.",
       "costRangeAnswer": "Die Visumgebühren für {{destination}} liegen je nach Visumtyp bei {{feeSummary}}."
     },
-    "allDestinationsForPassport": "Alle Reiseziele mit {{passport}}-Pass"
+    "allDestinationsForPassport": "Alle Reiseziele mit {{passport}}-Pass",
+    "passportHubLink": "Sehen Sie, wohin Ihr Reisepass Sie bringt"
   },
   "passportHubLink": {
     "title": "Bestimmungen nach Pass prüfen",

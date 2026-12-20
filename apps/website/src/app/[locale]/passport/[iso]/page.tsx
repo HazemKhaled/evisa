@@ -1,4 +1,5 @@
 import { type Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
@@ -19,6 +20,7 @@ import {
 import { buildDocumentTitle } from "@/lib/seo-metadata";
 import { getDestinationsListWithMetadata } from "@/lib/services/country-service";
 import {
+  getPassportIndex,
   getPassportMobility,
   type PassportDestinationStatus,
 } from "@/lib/services/visa-service";
@@ -270,6 +272,14 @@ export default async function PassportHubPage({
     },
   ]);
 
+  // Cross-links between hubs: the passports with the widest coverage, so the
+  // hub pages are reachable from each other and not only from the index. The
+  // index itself is cached for a day, so this costs one cached read.
+  const relatedPassports = (await getPassportIndex(locale))
+    .filter(passport => passport.passportCode !== passportCode)
+    .sort((a, b) => b.destinationCount - a.destinationCount)
+    .slice(0, 8);
+
   return (
     <main id="main-content" className="min-h-screen">
       <MultipleJsonLd data={[breadcrumbJsonLd, collectionJsonLd, faqJsonLd]} />
@@ -355,6 +365,27 @@ export default async function PassportHubPage({
           ))}
         </div>
       </section>
+
+      {/* Other passports */}
+      {relatedPassports.length > 0 && (
+        <section className="container mx-auto max-w-4xl px-4 pb-16">
+          <h2 className="mb-4 text-2xl font-bold">
+            {t("passportHubPage.related.title")}
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {relatedPassports.map(passport => (
+              <li key={passport.passportCode}>
+                <Link
+                  href={`/${locale}/passport/${passport.passportCode}`}
+                  className="hover:border-primary/50 inline-flex rounded-full border px-4 py-2 text-sm font-medium transition-colors"
+                >
+                  {passport.passportName}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

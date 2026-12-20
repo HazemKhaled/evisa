@@ -50,6 +50,9 @@
       "visaFreeAnswer": "Les citoyens de {{passport}} peuvent visiter {{visaFree}} destinations sans visa, plus {{onArrival}} avec visa à l'arrivée et {{eta}} avec e-Visa.",
       "updatesQuestion": "À quelle fréquence ces informations sont-elles mises à jour ?",
       "updatesAnswer": "Les conditions de visa changent souvent. Cette page est actualisée chaque jour depuis notre catalogue de visas ; vérifiez toujours les conditions d'entrée auprès des autorités du pays de destination avant de partir."
+    },
+    "related": {
+      "title": "Autres passeports"
     }
   },
   "passportIndexPage": {
@@ -272,7 +275,8 @@
       "costVisaFreeAnswer": "L'entrée en {{destination}} est exemptée de visa pour les citoyens de {{passport}} pour les courts séjours.",
       "costRangeAnswer": "Les frais de visa pour {{destination}} vont de {{feeSummary}} selon le type de visa."
     },
-    "allDestinationsForPassport": "Toutes les destinations du passeport {{passport}}"
+    "allDestinationsForPassport": "Toutes les destinations du passeport {{passport}}",
+    "passportHubLink": "Découvrez où votre passeport vous mène"
   },
   "passportHubLink": {
     "title": "Vérifier les conditions par passeport",

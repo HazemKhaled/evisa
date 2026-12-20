@@ -65,5 +65,6 @@
   },
   "emptyTag": "Nenhuma publicação encontrada com a tag \"{{tag}}\"",
   "emptyDestination": "Nenhuma publicação encontrada para o destino \"{{destination}}\"",
-  "emptySearch": "Nenhuma publicação encontrada para \"{{search}}\""
+  "emptySearch": "Nenhuma publicação encontrada para \"{{search}}\"",
+  "passportHubLink": "Veja aonde o seu passaporte o leva"
 }

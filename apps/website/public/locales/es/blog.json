@@ -65,5 +65,6 @@
   },
   "emptyTag": "No se encontraron publicaciones con la etiqueta \"{{tag}}\"",
   "emptyDestination": "No se encontraron publicaciones para el destino \"{{destination}}\"",
-  "emptySearch": "No se encontraron publicaciones para \"{{search}}\""
+  "emptySearch": "No se encontraron publicaciones para \"{{search}}\"",
+  "passportHubLink": "Descubra a dónde le lleva su pasaporte"
 }

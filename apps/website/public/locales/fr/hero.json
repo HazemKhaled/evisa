@@ -6,6 +6,7 @@
     "passportPlaceholder": "Sélectionnez votre pays de passeport",
     "destinationPlaceholder": "Sélectionnez votre destination",
     "searchPlaceholder": "Rechercher des pays...",
-    "checkButton": "Vérifier l'éligibilité"
+    "checkButton": "Vérifier l'éligibilité",
+    "passportHubLink": "Vous ne savez pas où vous pouvez voyager ? Découvrez où votre passeport vous mène"
   }
 }

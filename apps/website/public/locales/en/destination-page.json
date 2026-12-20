@@ -50,6 +50,9 @@
       "visaFreeAnswer": "{{passport}} citizens can visit {{visaFree}} destinations visa-free, plus {{onArrival}} with visa on arrival and {{eta}} via e-Visa.",
       "updatesQuestion": "How often is this information updated?",
       "updatesAnswer": "Visa requirements change frequently. This page is refreshed daily from our visa catalog; always confirm entry conditions with the destination's authorities before travel."
+    },
+    "related": {
+      "title": "Other passports"
     }
   },
   "passportIndexPage": {
@@ -268,7 +271,8 @@
       "costVisaFreeAnswer": "Entry to {{destination}} is visa-free for {{passport}} citizens for short-term visits.",
       "costRangeAnswer": "Visa fees for {{destination}} range from {{feeSummary}} depending on the visa type and processing speed."
     },
-    "allDestinationsForPassport": "All {{passport}} passport destinations"
+    "allDestinationsForPassport": "All {{passport}} passport destinations",
+    "passportHubLink": "See where your passport takes you"
   },
   "breadcrumb": {
     "home": "Home",

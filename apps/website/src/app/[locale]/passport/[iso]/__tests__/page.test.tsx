@@ -47,6 +47,15 @@ jest.mock("../../../../../components/passports/passport-hub-client", () => ({
 
 jest.mock("../../../../../lib/services/visa-service", () => ({
   getPassportMobility: (...args: unknown[]) => mockGetPassportMobility(...args),
+  // Cross-links: one other passport is enough for the block to render.
+  getPassportIndex: jest.fn(async () => [
+    {
+      passportCode: "FR",
+      passportName: "France",
+      destinationCount: 190,
+      mobilityScore: 150,
+    },
+  ]),
 }));
 
 jest.mock("../../../../i18n", () => ({
