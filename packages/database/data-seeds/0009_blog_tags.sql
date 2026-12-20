@@ -145,10 +145,10 @@ INSERT INTO blog_tags (id, slug, name, created_at, updated_at) VALUES
   (143, 'highway-adventures', 'Highway adventures', to_timestamp(1757819668), to_timestamp(1757819668)),
   (144, 'cross-country', 'Cross country', to_timestamp(1757819668), to_timestamp(1757819668)),
   (145, 'b2-visa', 'B2 visa', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (146, 'visa-turista', 'Visa turista', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (147, 'visa-b2', 'Visa b2', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (148, 'turismo', 'Turismo', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (149, 'viajes', 'Viajes', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (150, 'aplicacion-visa', 'Aplicacion visa', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (151, 'requisitos-visa', 'Requisitos visa', to_timestamp(1757819668), to_timestamp(1757819668)),
-  (152, 'planificacion-viaje', 'Planificacion viaje', to_timestamp(1757819668), to_timestamp(1757819668));
+  (146, 'visa-turista', 'Tourist visa', to_timestamp(1757819668), to_timestamp(1757819668)),
+  (147, 'visa-b2', 'B2 visa', to_timestamp(1757819668), to_timestamp(1757819668)),
+  (148, 'turismo', 'Tourism', to_timestamp(1757819668), to_timestamp(1757819668)),
+  (149, 'viajes', 'Travel', to_timestamp(1757819668), to_timestamp(1757819668)),
+  (150, 'aplicacion-visa', 'Visa application', to_timestamp(1757819668), to_timestamp(1757819668)),
+  (151, 'requisitos-visa', 'Visa requirements', to_timestamp(1757819668), to_timestamp(1757819668)),
+  (152, 'planificacion-viaje', 'Travel planning', to_timestamp(1757819668), to_timestamp(1757819668));
