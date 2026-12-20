@@ -1,55 +1,76 @@
 {
   "passportHubPage": {
     "meta": {
-      "title": "{{passport}} Passport Visa-Free Destinations ({{year}})",
-      "description": "Where can {{passport}} citizens travel without a visa in {{year}}? {{score}} visa-free, visa-on-arrival and e-Visa destinations out of {{total}}. Browse by status and region.",
-      "notFound": "Passport Not Found",
-      "unknownStatus": "No data"
+      "title": "Безвизовые страны с {{passport}}",
+      "description": "Куда граждане {{passport}} могут поехать без визы в {{year}} году? {{score}} из {{total}} направлений — без визы, с визой по прибытии или с e-Visa. Фильтруйте по статусу и региону.",
+      "notFound": "Паспорт не найден",
+      "unknownStatus": "Нет данных"
     },
     "hero": {
-      "heading": "Where Can {{passport}} Citizens Travel?",
-      "subheading": "Live visa requirements for {{passport}} passport holders across {{total}} destinations.",
-      "mobilityScoreLabel": "Mobility Score"
+      "heading": "Куда могут поехать граждане {{passport}}?",
+      "subheading": "Актуальные визовые требования для владельцев паспорта {{passport}} по {{total}} направлениям.",
+      "mobilityScoreLabel": "Индекс мобильности",
+      "imageAlt": "Паспорт на подоконнике иллюминатора самолёта"
     },
     "tabs": {
-      "all": "All",
-      "visaFree": "Visa-Free",
-      "onArrival": "Visa on Arrival",
+      "all": "Все",
+      "visaFree": "Без визы",
+      "onArrival": "Виза по прибытии",
       "eta": "e-Visa / eTA",
-      "required": "Visa Required",
-      "notAllowed": "Not Allowed",
-      "unknown": "No data"
+      "required": "Нужна виза",
+      "notAllowed": "Не разрешено",
+      "unknown": "Нет данных"
     },
     "regions": {
-      "label": "Region",
-      "all": "All Regions",
-      "africa": "Africa",
-      "asia": "Asia",
-      "europe": "Europe",
-      "north_america": "North America",
-      "south_america": "South America",
-      "oceania": "Oceania",
-      "antarctica": "Antarctica"
+      "label": "Регион",
+      "all": "Все регионы",
+      "africa": "Африка",
+      "asia": "Азия",
+      "europe": "Европа",
+      "north_america": "Северная Америка",
+      "south_america": "Южная Америка",
+      "oceania": "Океания",
+      "antarctica": "Антарктида"
     },
     "list": {
-      "title": "{{passport}} destinations",
-      "empty": "No destinations match the selected filters.",
-      "resultsTemplate": "{{count}} destinations"
+      "title": "Направления с паспортом {{passport}}",
+      "empty": "Нет направлений, подходящих под выбранные фильтры.",
+      "resultsTemplate": "{{count}} направлений"
     },
     "card": {
-      "maxStayLabel": "Max stay",
-      "daysTemplate": "{{days}} days",
-      "viewDetails": "View details"
+      "maxStayLabel": "Макс. пребывание",
+      "daysTemplate": "{{days}} дн.",
+      "viewDetails": "Подробнее"
     },
     "faq": {
-      "title": "FAQ",
-      "mobilityQuestion": "What is the Mobility Score for a {{passport}} passport?",
-      "mobilityAnswer": "The Mobility Score counts the destinations {{passport}} citizens can access without a traditional embassy visa — visa-free, visa-on-arrival and e-Visa destinations combined. It currently stands at {{score}} of {{total}} destinations.",
-      "visaFreeQuestion": "How many countries can {{passport}} citizens visit visa-free?",
-      "visaFreeAnswer": "{{passport}} citizens can visit {{visaFree}} destinations visa-free, plus {{onArrival}} with visa on arrival and {{eta}} via e-Visa.",
-      "updatesQuestion": "How often is this information updated?",
-      "updatesAnswer": "Visa requirements change frequently. This page is refreshed daily from our visa catalog; always confirm entry conditions with the destination's authorities before travel."
+      "title": "Частые вопросы",
+      "mobilityQuestion": "Что такое индекс мобильности паспорта {{passport}}?",
+      "mobilityAnswer": "Индекс мобильности считает направления, доступные гражданам {{passport}} без визы посольства: без визы, с визой по прибытии и с e-Visa вместе. Сейчас это {{score}} из {{total}} направлений.",
+      "visaFreeQuestion": "В сколько стран граждане {{passport}} могут въезжать без визы?",
+      "visaFreeAnswer": "Граждане {{passport}} могут посещать {{visaFree}} направлений без визы, ещё {{onArrival}} с визой по прибытии и {{eta}} с e-Visa.",
+      "updatesQuestion": "Как часто обновляется эта информация?",
+      "updatesAnswer": "Визовые требования часто меняются. Эта страница обновляется ежедневно из нашего визового каталога; всегда уточняйте условия въезда у властей страны назначения перед поездкой."
     }
+  },
+  "passportIndexPage": {
+    "meta": {
+      "title": "Безвизовые направления по паспорту ({{year}})",
+      "description": "Выберите паспорт, чтобы увидеть, куда можно поехать без визы, с визой по прибытии или с e-Visa и на какой срок."
+    },
+    "hero": {
+      "heading": "Куда вас приведёт ваш паспорт?",
+      "subheading": "Выберите паспорт, чтобы увидеть направления и допустимый срок пребывания в каждом.",
+      "imageAlt": "Паспорт на подоконнике иллюминатора самолёта"
+    },
+    "list": {
+      "title": "Паспорта"
+    },
+    "card": {
+      "mobilityLabel": "Индекс мобильности",
+      "destinationsTemplate": "{{count}} направлений",
+      "viewHub": "Смотреть направления"
+    },
+    "empty": "Данных о паспортах пока нет."
   },
   "meta": {
     "title": "Визовые требования для {{destination}}",
@@ -67,7 +88,7 @@
     "visaRequiredStatus": "Виза требуется",
     "notAllowedStatus": "Не разрешено",
     "maxStayDays": "{{days}} дней",
-    "unknownStatus": "No data"
+    "unknownStatus": "Нет данных"
   },
   "breadcrumb": {
     "home": "Главная",
@@ -254,6 +275,12 @@
       "costQuestion": "Сколько стоит виза в {{destination}} для граждан {{passport}}?",
       "costVisaFreeAnswer": "Краткосрочный въезд в {{destination}} для граждан {{passport}} является безвизовым.",
       "costRangeAnswer": "Визовый сбор для поездки в {{destination}} составляет {{feeSummary}} в зависимости от типа визы."
-    }
+    },
+    "allDestinationsForPassport": "Все направления с паспортом {{passport}}"
+  },
+  "passportHubLink": {
+    "title": "Проверить требования по паспорту",
+    "description": "Выберите паспорт, чтобы увидеть все доступные направления и допустимый срок пребывания.",
+    "cta": "Смотреть паспорта"
   }
 }

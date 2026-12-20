@@ -1,55 +1,76 @@
 {
   "passportHubPage": {
     "meta": {
-      "title": "{{passport}} Passport Visa-Free Destinations ({{year}})",
-      "description": "Where can {{passport}} citizens travel without a visa in {{year}}? {{score}} visa-free, visa-on-arrival and e-Visa destinations out of {{total}}. Browse by status and region.",
-      "notFound": "Passport Not Found",
-      "unknownStatus": "No data"
+      "title": "Destinos sin visado: {{passport}}",
+      "description": "¿A dónde pueden viajar los ciudadanos de {{passport}} sin visado en {{year}}? {{score}} destinos sin visado, con visado a la llegada o con e-Visa de un total de {{total}}. Explora por estado y región.",
+      "notFound": "Pasaporte no encontrado",
+      "unknownStatus": "Sin datos"
     },
     "hero": {
-      "heading": "Where Can {{passport}} Citizens Travel?",
-      "subheading": "Live visa requirements for {{passport}} passport holders across {{total}} destinations.",
-      "mobilityScoreLabel": "Mobility Score"
+      "heading": "¿A dónde pueden viajar los ciudadanos de {{passport}}?",
+      "subheading": "Requisitos de visado actualizados para titulares del pasaporte {{passport}} en {{total}} destinos.",
+      "mobilityScoreLabel": "Índice de movilidad",
+      "imageAlt": "Un pasaporte en el marco de la ventanilla de un avión"
     },
     "tabs": {
-      "all": "All",
-      "visaFree": "Visa-Free",
-      "onArrival": "Visa on Arrival",
+      "all": "Todos",
+      "visaFree": "Sin visado",
+      "onArrival": "Visado a la llegada",
       "eta": "e-Visa / eTA",
-      "required": "Visa Required",
-      "notAllowed": "Not Allowed",
-      "unknown": "No data"
+      "required": "Visado requerido",
+      "notAllowed": "No permitido",
+      "unknown": "Sin datos"
     },
     "regions": {
-      "label": "Region",
-      "all": "All Regions",
-      "africa": "Africa",
+      "label": "Región",
+      "all": "Todas las regiones",
+      "africa": "África",
       "asia": "Asia",
-      "europe": "Europe",
-      "north_america": "North America",
-      "south_america": "South America",
-      "oceania": "Oceania",
-      "antarctica": "Antarctica"
+      "europe": "Europa",
+      "north_america": "América del Norte",
+      "south_america": "América del Sur",
+      "oceania": "Oceanía",
+      "antarctica": "Antártida"
     },
     "list": {
-      "title": "{{passport}} destinations",
-      "empty": "No destinations match the selected filters.",
-      "resultsTemplate": "{{count}} destinations"
+      "title": "Destinos con pasaporte {{passport}}",
+      "empty": "Ningún destino coincide con los filtros seleccionados.",
+      "resultsTemplate": "{{count}} destinos"
     },
     "card": {
-      "maxStayLabel": "Max stay",
-      "daysTemplate": "{{days}} days",
-      "viewDetails": "View details"
+      "maxStayLabel": "Estancia máxima",
+      "daysTemplate": "{{days}} días",
+      "viewDetails": "Ver detalles"
     },
     "faq": {
-      "title": "FAQ",
-      "mobilityQuestion": "What is the Mobility Score for a {{passport}} passport?",
-      "mobilityAnswer": "The Mobility Score counts the destinations {{passport}} citizens can access without a traditional embassy visa — visa-free, visa-on-arrival and e-Visa destinations combined. It currently stands at {{score}} of {{total}} destinations.",
-      "visaFreeQuestion": "How many countries can {{passport}} citizens visit visa-free?",
-      "visaFreeAnswer": "{{passport}} citizens can visit {{visaFree}} destinations visa-free, plus {{onArrival}} with visa on arrival and {{eta}} via e-Visa.",
-      "updatesQuestion": "How often is this information updated?",
-      "updatesAnswer": "Visa requirements change frequently. This page is refreshed daily from our visa catalog; always confirm entry conditions with the destination's authorities before travel."
+      "title": "Preguntas frecuentes",
+      "mobilityQuestion": "¿Qué es el índice de movilidad de un pasaporte {{passport}}?",
+      "mobilityAnswer": "El índice de movilidad cuenta los destinos a los que los ciudadanos de {{passport}} pueden acceder sin un visado de embajada: sin visado, con visado a la llegada y con e-Visa. Actualmente es de {{score}} de {{total}} destinos.",
+      "visaFreeQuestion": "¿A cuántos países pueden viajar sin visado los ciudadanos de {{passport}}?",
+      "visaFreeAnswer": "Los ciudadanos de {{passport}} pueden visitar {{visaFree}} destinos sin visado, además de {{onArrival}} con visado a la llegada y {{eta}} con e-Visa.",
+      "updatesQuestion": "¿Con qué frecuencia se actualiza esta información?",
+      "updatesAnswer": "Los requisitos de visado cambian con frecuencia. Esta página se actualiza a diario desde nuestro catálogo de visados; confirma siempre las condiciones de entrada con las autoridades del destino antes de viajar."
     }
+  },
+  "passportIndexPage": {
+    "meta": {
+      "title": "Destinos sin visado por pasaporte ({{year}})",
+      "description": "Elige tu pasaporte para ver a dónde puedes viajar sin visado, con visado a la llegada o con e-Visa, y cuánto tiempo puedes quedarte."
+    },
+    "hero": {
+      "heading": "¿A dónde te lleva tu pasaporte?",
+      "subheading": "Elige un pasaporte para ver sus destinos y cuánto tiempo puedes quedarte en cada uno.",
+      "imageAlt": "Un pasaporte en el marco de la ventanilla de un avión"
+    },
+    "list": {
+      "title": "Pasaportes"
+    },
+    "card": {
+      "mobilityLabel": "Índice de movilidad",
+      "destinationsTemplate": "{{count}} destinos",
+      "viewHub": "Ver destinos"
+    },
+    "empty": "Todavía no hay datos de pasaportes."
   },
   "meta": {
     "title": "Requisitos de Visa para {{destination}}",
@@ -67,7 +88,7 @@
     "visaRequiredStatus": "Visa Requerida",
     "notAllowedStatus": "No Permitido",
     "maxStayDays": "{{days}} días",
-    "unknownStatus": "No data"
+    "unknownStatus": "Sin datos"
   },
   "breadcrumb": {
     "home": "Inicio",
@@ -250,6 +271,12 @@
       "costQuestion": "¿Cuánto cuesta una visa para {{destination}} para ciudadanos de {{passport}}?",
       "costVisaFreeAnswer": "La entrada a {{destination}} es sin visa para ciudadanos de {{passport}} en visitas de corta duración.",
       "costRangeAnswer": "Las tarifas de visa para {{destination}} varían desde {{feeSummary}} según el tipo de visa."
-    }
+    },
+    "allDestinationsForPassport": "Todos los destinos del pasaporte {{passport}}"
+  },
+  "passportHubLink": {
+    "title": "Consulta los requisitos por pasaporte",
+    "description": "Elige tu pasaporte para ver todos los destinos a los que puedes entrar y cuánto tiempo puedes quedarte.",
+    "cta": "Ver pasaportes"
   }
 }

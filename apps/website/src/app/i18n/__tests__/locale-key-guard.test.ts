@@ -6,7 +6,13 @@ const LOCALES = ["en", "es", "ar", "pt", "ru", "de", "fr", "it"] as const;
 const SRC_ROOT = path.resolve(__dirname, "../../..");
 
 const REQUIRED_KEYS: Record<string, string[]> = {
-  navigation: ["header.home", "header.destinations"],
+  navigation: [
+    "header.home",
+    "header.destinations",
+    "header.passports",
+    "footer.passports",
+    "breadcrumb.passports",
+  ],
   blog: ["meta.post_not_found", "meta.post_not_found_description"],
   "destination-page": [
     "documents.passport_copy",
@@ -67,6 +73,21 @@ const REQUIRED_KEYS: Record<string, string[]> = {
     "passportHubPage.faq.visaFreeAnswer",
     "passportHubPage.faq.updatesQuestion",
     "passportHubPage.faq.updatesAnswer",
+    // HAZ-31 follow-up: passport index, hub cross-link and nav entry
+    "passportIndexPage.meta.title",
+    "passportIndexPage.meta.description",
+    "passportIndexPage.hero.heading",
+    "passportIndexPage.hero.subheading",
+    "passportIndexPage.hero.imageAlt",
+    "passportIndexPage.list.title",
+    "passportIndexPage.card.mobilityLabel",
+    "passportIndexPage.card.destinationsTemplate",
+    "passportIndexPage.card.viewHub",
+    "passportIndexPage.empty",
+    "passportHubLink.title",
+    "passportHubLink.description",
+    "passportHubLink.cta",
+    "passportDestinationPage.allDestinationsForPassport",
   ],
 };
 

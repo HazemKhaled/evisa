@@ -1,55 +1,76 @@
 {
   "passportHubPage": {
     "meta": {
-      "title": "{{passport}} Passport Visa-Free Destinations ({{year}})",
-      "description": "Where can {{passport}} citizens travel without a visa in {{year}}? {{score}} visa-free, visa-on-arrival and e-Visa destinations out of {{total}}. Browse by status and region.",
-      "notFound": "Passport Not Found",
-      "unknownStatus": "No data"
+      "title": "Visafreie Reiseziele mit {{passport}}",
+      "description": "Wohin können Bürger aus {{passport}} im Jahr {{year}} ohne Visum reisen? {{score}} von {{total}} Reisezielen ohne Visum, mit Visum bei Ankunft oder mit e-Visum. Nach Status und Region filtern.",
+      "notFound": "Pass nicht gefunden",
+      "unknownStatus": "Keine Daten"
     },
     "hero": {
-      "heading": "Where Can {{passport}} Citizens Travel?",
-      "subheading": "Live visa requirements for {{passport}} passport holders across {{total}} destinations.",
-      "mobilityScoreLabel": "Mobility Score"
+      "heading": "Wohin können Bürger aus {{passport}} reisen?",
+      "subheading": "Aktuelle Visabestimmungen für Inhaber eines {{passport}}-Passes in {{total}} Reisezielen.",
+      "mobilityScoreLabel": "Mobilitätswert",
+      "imageAlt": "Ein Reisepass auf der Fensterbank eines Flugzeugs"
     },
     "tabs": {
-      "all": "All",
-      "visaFree": "Visa-Free",
-      "onArrival": "Visa on Arrival",
-      "eta": "e-Visa / eTA",
-      "required": "Visa Required",
-      "notAllowed": "Not Allowed",
-      "unknown": "No data"
+      "all": "Alle",
+      "visaFree": "Visafrei",
+      "onArrival": "Visum bei Ankunft",
+      "eta": "e-Visum / eTA",
+      "required": "Visum erforderlich",
+      "notAllowed": "Nicht erlaubt",
+      "unknown": "Keine Daten"
     },
     "regions": {
       "label": "Region",
-      "all": "All Regions",
-      "africa": "Africa",
-      "asia": "Asia",
-      "europe": "Europe",
-      "north_america": "North America",
-      "south_america": "South America",
-      "oceania": "Oceania",
-      "antarctica": "Antarctica"
+      "all": "Alle Regionen",
+      "africa": "Afrika",
+      "asia": "Asien",
+      "europe": "Europa",
+      "north_america": "Nordamerika",
+      "south_america": "Südamerika",
+      "oceania": "Ozeanien",
+      "antarctica": "Antarktis"
     },
     "list": {
-      "title": "{{passport}} destinations",
-      "empty": "No destinations match the selected filters.",
-      "resultsTemplate": "{{count}} destinations"
+      "title": "Reiseziele mit {{passport}}-Pass",
+      "empty": "Keine Reiseziele passen zu den gewählten Filtern.",
+      "resultsTemplate": "{{count}} Reiseziele"
     },
     "card": {
-      "maxStayLabel": "Max stay",
-      "daysTemplate": "{{days}} days",
-      "viewDetails": "View details"
+      "maxStayLabel": "Max. Aufenthalt",
+      "daysTemplate": "{{days}} Tage",
+      "viewDetails": "Details ansehen"
     },
     "faq": {
-      "title": "FAQ",
-      "mobilityQuestion": "What is the Mobility Score for a {{passport}} passport?",
-      "mobilityAnswer": "The Mobility Score counts the destinations {{passport}} citizens can access without a traditional embassy visa — visa-free, visa-on-arrival and e-Visa destinations combined. It currently stands at {{score}} of {{total}} destinations.",
-      "visaFreeQuestion": "How many countries can {{passport}} citizens visit visa-free?",
-      "visaFreeAnswer": "{{passport}} citizens can visit {{visaFree}} destinations visa-free, plus {{onArrival}} with visa on arrival and {{eta}} via e-Visa.",
-      "updatesQuestion": "How often is this information updated?",
-      "updatesAnswer": "Visa requirements change frequently. This page is refreshed daily from our visa catalog; always confirm entry conditions with the destination's authorities before travel."
+      "title": "Häufige Fragen",
+      "mobilityQuestion": "Was ist der Mobilitätswert eines {{passport}}-Passes?",
+      "mobilityAnswer": "Der Mobilitätswert zählt die Reiseziele, die Bürger aus {{passport}} ohne Visum einer Botschaft erreichen können, also visafreie Ziele, Visum bei Ankunft und e-Visum zusammen. Er liegt derzeit bei {{score}} von {{total}} Reisezielen.",
+      "visaFreeQuestion": "In wie viele Länder können Bürger aus {{passport}} ohne Visum reisen?",
+      "visaFreeAnswer": "Bürger aus {{passport}} können {{visaFree}} Reiseziele ohne Visum besuchen, dazu {{onArrival}} mit Visum bei Ankunft und {{eta}} mit e-Visum.",
+      "updatesQuestion": "Wie oft werden diese Angaben aktualisiert?",
+      "updatesAnswer": "Visabestimmungen ändern sich häufig. Diese Seite wird täglich aus unserem Visakatalog aktualisiert; prüfen Sie die Einreisebestimmungen vor der Reise immer bei den Behörden des Reiseziels."
     }
+  },
+  "passportIndexPage": {
+    "meta": {
+      "title": "Visafreie Reiseziele nach Pass ({{year}})",
+      "description": "Wählen Sie Ihren Pass und sehen Sie, wohin Sie ohne Visum, mit Visum bei Ankunft oder mit e-Visum reisen können und wie lange Sie bleiben dürfen."
+    },
+    "hero": {
+      "heading": "Wohin bringt Sie Ihr Pass?",
+      "subheading": "Wählen Sie einen Pass, um seine Reiseziele und die erlaubte Aufenthaltsdauer zu sehen.",
+      "imageAlt": "Ein Reisepass auf der Fensterbank eines Flugzeugs"
+    },
+    "list": {
+      "title": "Pässe"
+    },
+    "card": {
+      "mobilityLabel": "Mobilitätswert",
+      "destinationsTemplate": "{{count}} Reiseziele",
+      "viewHub": "Reiseziele ansehen"
+    },
+    "empty": "Es liegen noch keine Passdaten vor."
   },
   "meta": {
     "title": "Visa-Anforderungen für {{destination}}",
@@ -67,7 +88,7 @@
     "visaRequiredStatus": "Visum erforderlich",
     "notAllowedStatus": "Nicht erlaubt",
     "maxStayDays": "{{days}} Tage",
-    "unknownStatus": "No data"
+    "unknownStatus": "Keine Daten"
   },
   "breadcrumb": {
     "home": "Start",
@@ -250,6 +271,12 @@
       "costQuestion": "Was kostet ein Visum für {{destination}} für Staatsbürger von {{passport}}?",
       "costVisaFreeAnswer": "Die Einreise nach {{destination}} ist für Staatsbürger von {{passport}} bei Kurzbesuchen visumfrei.",
       "costRangeAnswer": "Die Visumgebühren für {{destination}} liegen je nach Visumtyp bei {{feeSummary}}."
-    }
+    },
+    "allDestinationsForPassport": "Alle Reiseziele mit {{passport}}-Pass"
+  },
+  "passportHubLink": {
+    "title": "Bestimmungen nach Pass prüfen",
+    "description": "Wählen Sie Ihren Pass, um alle Reiseziele und die erlaubte Aufenthaltsdauer zu sehen.",
+    "cta": "Pässe ansehen"
   }
 }

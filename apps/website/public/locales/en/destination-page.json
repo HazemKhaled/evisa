@@ -1,7 +1,7 @@
 {
   "passportHubPage": {
     "meta": {
-      "title": "{{passport}} Passport Visa-Free Destinations ({{year}})",
+      "title": "{{passport}} Visa-Free Destinations",
       "description": "Where can {{passport}} citizens travel without a visa in {{year}}? {{score}} visa-free, visa-on-arrival and e-Visa destinations out of {{total}}. Browse by status and region.",
       "notFound": "Passport Not Found",
       "unknownStatus": "No data"
@@ -9,7 +9,8 @@
     "hero": {
       "heading": "Where Can {{passport}} Citizens Travel?",
       "subheading": "Live visa requirements for {{passport}} passport holders across {{total}} destinations.",
-      "mobilityScoreLabel": "Mobility Score"
+      "mobilityScoreLabel": "Mobility Score",
+      "imageAlt": "A passport on an airplane window ledge"
     },
     "tabs": {
       "all": "All",
@@ -50,6 +51,26 @@
       "updatesQuestion": "How often is this information updated?",
       "updatesAnswer": "Visa requirements change frequently. This page is refreshed daily from our visa catalog; always confirm entry conditions with the destination's authorities before travel."
     }
+  },
+  "passportIndexPage": {
+    "meta": {
+      "title": "Visa-Free Destinations by Passport ({{year}})",
+      "description": "Choose your passport to see where you can travel without a visa, with a visa on arrival or with an e-Visa, and how long you can stay."
+    },
+    "hero": {
+      "heading": "Where can your passport take you?",
+      "subheading": "Pick a passport to see its destinations and how long you can stay in each.",
+      "imageAlt": "A passport on an airplane window ledge"
+    },
+    "list": {
+      "title": "Passports"
+    },
+    "card": {
+      "mobilityLabel": "Mobility score",
+      "destinationsTemplate": "{{count}} destinations",
+      "viewHub": "View destinations"
+    },
+    "empty": "No passport data is available yet."
   },
   "meta": {
     "title": "Visa Requirements for {{destination}}",
@@ -246,10 +267,16 @@
       "costQuestion": "How much does a {{destination}} visa cost for {{passport}} citizens?",
       "costVisaFreeAnswer": "Entry to {{destination}} is visa-free for {{passport}} citizens for short-term visits.",
       "costRangeAnswer": "Visa fees for {{destination}} range from {{feeSummary}} depending on the visa type and processing speed."
-    }
+    },
+    "allDestinationsForPassport": "All {{passport}} passport destinations"
   },
   "breadcrumb": {
     "home": "Home",
     "destinations": "Destinations"
+  },
+  "passportHubLink": {
+    "title": "Check requirements by passport",
+    "description": "Pick your passport to see every destination you can enter and how long you can stay.",
+    "cta": "Browse passports"
   }
 }

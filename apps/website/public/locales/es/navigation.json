@@ -3,6 +3,7 @@
     "home": "Inicio",
     "destinations": "Destinos",
     "blog": "Blog de Viajes",
+    "passports": "Pasaportes",
     "about": "Sobre Nosotros",
     "contact": "Contacto",
     "language": "Idioma"
@@ -20,6 +21,7 @@
     "privacy": "Política de Privacidad",
     "destinations": "Destinos",
     "travel_blog": "Blog de Viajes",
+    "passports": "Pasaportes",
     "email": "Correo",
     "phone": "Teléfono",
     "address": "Dirección de Oficina",
@@ -31,6 +33,7 @@
     "blog": "Blog de Viajes",
     "contact": "Contacto",
     "destinations": "Destinos",
+    "passports": "Pasaportes",
     "about": "Acerca de",
     "terms": "Términos y Condiciones",
     "privacy": "Política de Privacidad",

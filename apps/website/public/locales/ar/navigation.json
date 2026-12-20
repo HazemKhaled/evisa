@@ -3,6 +3,7 @@
     "home": "الرئيسية",
     "destinations": "الوجهات",
     "blog": "مدونة السفر",
+    "passports": "الجوازات",
     "about": "من نحن",
     "contact": "اتصل بنا",
     "language": "اللغة"
@@ -20,6 +21,7 @@
     "privacy": "سياسة الخصوصية",
     "destinations": "الوجهات",
     "travel_blog": "مدونة السفر",
+    "passports": "الجوازات",
     "email": "البريد الإلكتروني",
     "phone": "الهاتف",
     "address": "عنوان المكتب",
@@ -29,6 +31,7 @@
   "breadcrumb": {
     "home": "الرئيسية",
     "destinations": "الوجهات",
+    "passports": "الجوازات",
     "blog": "مدونة السفر",
     "contact": "اتصل بنا",
     "about": "من نحن",
