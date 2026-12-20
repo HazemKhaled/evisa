@@ -100,7 +100,7 @@ export function VisaTypeCard({
                 <span className="text-xs font-medium text-gray-600">
                   {visaType.destinationName}
                 </span>
-                <h3 className="group-hover:text-primary-600 text-lg font-bold text-gray-900 transition-colors">
+                <h3 className="group-hover:text-action text-lg font-bold text-gray-900 transition-colors">
                   {typeHeading}
                 </h3>
               </div>

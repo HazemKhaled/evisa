@@ -133,7 +133,7 @@
 
   /* Selection styles */
   ::selection {
-    background-color: hsl(var(--color-primary-500) / 0.2);
+    background-color: color-mix(in oklab, var(--primary) 20%, transparent);
   }
 }
 
@@ -343,7 +343,7 @@
   }
 
   .blog-prose :where(blockquote) {
-    @apply border-primary-500 bg-muted/50 text-foreground my-8 rounded-lg border-s-4 px-6 py-4 italic;
+    @apply border-action bg-muted/50 text-foreground my-8 rounded-lg border-s-4 px-6 py-4 italic;
   }
 
   .blog-prose :where(hr) {
@@ -351,7 +351,7 @@
   }
 
   .blog-markdown-link {
-    @apply text-primary-700 decoration-primary-400/60 hover:text-primary-600 font-medium underline underline-offset-4 transition-colors;
+    @apply text-action decoration-action/40 hover:text-action-hover font-medium underline underline-offset-4 transition-colors;
   }
 
   .blog-prose :where(code):not(pre code) {
