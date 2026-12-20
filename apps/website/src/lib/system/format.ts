@@ -20,7 +20,9 @@ export function formatStay(days: number | undefined, locale: string): string {
   if (days === undefined || days === null || days <= 0) return "—";
   if (days >= 365) {
     const years = Math.round(days / 365);
-    return locale === "ar" ? `${years} سنة` : `${years} ${years === 1 ? "year" : "years"}`;
+    return locale === "ar"
+      ? `${years} سنة`
+      : `${years} ${years === 1 ? "year" : "years"}`;
   }
   if (days >= 60 && days % 30 === 0) {
     const months = days / 30;
@@ -30,7 +32,11 @@ export function formatStay(days: number | undefined, locale: string): string {
 }
 
 /** Rank as the source publishes it: "#119 of 190". */
-export function formatRank(rank: number, total: number, locale: string): string {
+export function formatRank(
+  rank: number,
+  total: number,
+  locale: string
+): string {
   return locale === "ar"
     ? `#${formatCount(rank, locale)} من ${formatCount(total, locale)}`
     : `#${formatCount(rank, locale)} of ${formatCount(total, locale)}`;

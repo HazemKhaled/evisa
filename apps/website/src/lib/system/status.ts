@@ -52,28 +52,48 @@ export const STATUS: Record<PassportDestinationStatus, StatusDefinition> = {
     labelAr: "بدون تأشيرة",
     // No visa to sell, but the trip is still a flight. Search, not book:
     // there is no flights partner, so the link earns nothing and says nothing.
-    action: { kind: "flights", partner: null, label: "Search flights", labelAr: "ابحث عن طيران" },
+    action: {
+      kind: "flights",
+      partner: null,
+      label: "Search flights",
+      labelAr: "ابحث عن طيران",
+    },
   },
   on_arrival: {
     tone: "arrival",
     order: 1,
     label: "Visa on arrival",
     labelAr: "تأشيرة عند الوصول",
-    action: { kind: "flights", partner: null, label: "Search flights", labelAr: "ابحث عن طيران" },
+    action: {
+      kind: "flights",
+      partner: null,
+      label: "Search flights",
+      labelAr: "ابحث عن طيران",
+    },
   },
   eta: {
     tone: "eta",
     order: 2,
     label: "e-Visa / ETA",
     labelAr: "تأشيرة إلكترونية",
-    action: { kind: "visa", partner: "iVisa", label: "Apply on iVisa", labelAr: "قدّم عبر iVisa" },
+    action: {
+      kind: "visa",
+      partner: "iVisa",
+      label: "Apply on iVisa",
+      labelAr: "قدّم عبر iVisa",
+    },
   },
   required: {
     tone: "req",
     order: 3,
     label: "Visa required",
     labelAr: "تأشيرة مطلوبة",
-    action: { kind: "visa", partner: "iVisa", label: "Apply on iVisa", labelAr: "قدّم عبر iVisa" },
+    action: {
+      kind: "visa",
+      partner: "iVisa",
+      label: "Apply on iVisa",
+      labelAr: "قدّم عبر iVisa",
+    },
   },
   unknown: {
     tone: "neutral",
@@ -81,7 +101,12 @@ export const STATUS: Record<PassportDestinationStatus, StatusDefinition> = {
     label: "No data yet",
     labelAr: "لا توجد بيانات",
     // A check, not a claim: iVisa's own checker answers what we cannot.
-    action: { kind: "visa", partner: "iVisa", label: "Check on iVisa", labelAr: "تحقّق عبر iVisa" },
+    action: {
+      kind: "visa",
+      partner: "iVisa",
+      label: "Check on iVisa",
+      labelAr: "تحقّق عبر iVisa",
+    },
   },
   not_allowed: {
     tone: "stop",
@@ -127,9 +152,10 @@ export function countOpen(
 export function countByStatus(
   destinations: { eligibilityStatus: PassportDestinationStatus }[]
 ): Record<PassportDestinationStatus, number> {
-  const counts = Object.fromEntries(
-    STATUS_ORDER.map(s => [s, 0])
-  ) as Record<PassportDestinationStatus, number>;
+  const counts = Object.fromEntries(STATUS_ORDER.map(s => [s, 0])) as Record<
+    PassportDestinationStatus,
+    number
+  >;
   for (const d of destinations) counts[d.eligibilityStatus] += 1;
   return counts;
 }

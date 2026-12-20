@@ -1,5 +1,6 @@
-import type { PassportDestinationStatus } from "@/lib/services/visa-service";
 import { StatusToken } from "@repo/ui/system";
+
+import type { PassportDestinationStatus } from "@/lib/services/visa-service";
 import { formatCount, formatRank } from "@/lib/system/format";
 import { STATUS, STATUS_ORDER } from "@/lib/system/status";
 import { cn } from "@/lib/utils";
@@ -49,32 +50,51 @@ export function AnswerPanel({
   const ar = locale === "ar";
   return (
     <section
-      className={cn("rounded-panel border border-line bg-ground p-6 sm:p-8", className)}
-      aria-label={ar ? `${passportName}: الوجهات المتاحة` : `${passportName}: where you can go`}
+      className={cn(
+        "rounded-panel border-line bg-ground border p-6 sm:p-8",
+        className
+      )}
+      aria-label={
+        ar
+          ? `${passportName}: الوجهات المتاحة`
+          : `${passportName}: where you can go`
+      }
     >
-      <p className="micro-label">{ar ? "جواز سفر" : "Passport"} · {passportName}</p>
+      <p className="micro-label">
+        {ar ? "جواز سفر" : "Passport"} · {passportName}
+      </p>
 
       <div className="mt-3 flex items-end gap-3">
-        <span className="tnum text-display font-semibold text-ink">
+        <span className="tnum text-display text-ink font-semibold">
           {formatCount(open, locale)}
         </span>
-        <span className="pb-2 text-small text-ink-soft">
-          {ar ? `من ${formatCount(total, locale)} وجهة` : `of ${formatCount(total, locale)} destinations`}
+        <span className="text-small text-ink-soft pb-2">
+          {ar
+            ? `من ${formatCount(total, locale)} وجهة`
+            : `of ${formatCount(total, locale)} destinations`}
         </span>
       </div>
 
-      <p className="mt-1 text-small text-ink-soft">
+      <p className="text-small text-ink-soft mt-1">
         {ar ? "بدون موعد في سفارة" : "without an embassy appointment"}
-        <span className="mx-2 text-ink-faint">·</span>
+        <span className="text-ink-faint mx-2">·</span>
         <span className="tnum">{formatRank(rank, rankTotal, locale)}</span>
       </p>
 
-      <div className="mt-6 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-token" role="img"
-        aria-label={STATUS_ORDER.map(s => `${STATUS[s].label}: ${counts[s]}`).join(", ")}>
+      <div
+        className="rounded-token mt-6 flex h-2.5 w-full gap-[2px] overflow-hidden"
+        role="img"
+        aria-label={STATUS_ORDER.map(
+          s => `${STATUS[s].label}: ${counts[s]}`
+        ).join(", ")}
+      >
         {STATUS_ORDER.filter(s => counts[s] > 0).map(s => (
           <span
             key={s}
-            className={cn("h-full first:rounded-s-token last:rounded-e-token", BAR[STATUS[s].tone])}
+            className={cn(
+              "first:rounded-s-token last:rounded-e-token h-full",
+              BAR[STATUS[s].tone]
+            )}
             style={{ width: `${(counts[s] / total) * 100}%` }}
           />
         ))}
@@ -83,15 +103,20 @@ export function AnswerPanel({
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
         {STATUS_ORDER.filter(s => counts[s] > 0).map(s => (
           <li key={s} className="flex items-center gap-1.5">
-            <StatusToken tone={STATUS[s].tone} label={ar ? STATUS[s].labelAr : STATUS[s].label} />
-            <span className="tnum text-small text-ink-soft">{formatCount(counts[s], locale)}</span>
+            <StatusToken
+              tone={STATUS[s].tone}
+              label={ar ? STATUS[s].labelAr : STATUS[s].label}
+            />
+            <span className="tnum text-small text-ink-soft">
+              {formatCount(counts[s], locale)}
+            </span>
           </li>
         ))}
       </ul>
 
       <a
         href={href}
-        className="mt-6 inline-flex items-center gap-1 text-small font-medium text-action underline-offset-4 hover:underline"
+        className="text-small text-action mt-6 inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
       >
         {ar ? "كل الوجهات" : "All destinations"}
         <span aria-hidden>→</span>

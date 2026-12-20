@@ -1,7 +1,7 @@
-import type { PassportDestinationStatus } from "@/lib/services/visa-service";
+import { ActionButton, StatusToken } from "@repo/ui/system";
+
 import { CountryFlag } from "@/components/ui/country-flag";
-import { ActionButton } from "@repo/ui/system";
-import { StatusToken } from "@repo/ui/system";
+import type { PassportDestinationStatus } from "@/lib/services/visa-service";
 import { formatStay } from "@/lib/system/format";
 import { STATUS, statusAction } from "@/lib/system/status";
 import { cn } from "@/lib/utils";
@@ -47,22 +47,34 @@ export function AffiliateRow({
   return (
     <div className={cn("border-line hair py-[var(--row-y)]", className)}>
       <div className="flex items-center gap-4 sm:grid sm:grid-cols-[28px_1fr_112px_76px_168px] sm:items-center">
-        <CountryFlag code={destinationCode} className="h-4 w-6 shrink-0 rounded-token" />
+        <CountryFlag
+          code={destinationCode}
+          className="rounded-token h-4 w-6 shrink-0"
+        />
         <a
           href={href}
-          className="min-w-0 flex-1 truncate text-small font-semibold text-ink underline-offset-4 hover:underline"
+          className="text-small text-ink min-w-0 flex-1 truncate font-semibold underline-offset-4 hover:underline"
         >
           {destinationName}
         </a>
         <span className="hidden sm:block">
-          <StatusToken tone={STATUS[status].tone} label={locale === "ar" ? STATUS[status].labelAr : STATUS[status].label} />
+          <StatusToken
+            tone={STATUS[status].tone}
+            label={
+              locale === "ar" ? STATUS[status].labelAr : STATUS[status].label
+            }
+          />
         </span>
-        <span className="tnum w-[76px] shrink-0 text-end text-small text-ink-soft">
+        <span className="tnum text-small text-ink-soft w-[76px] shrink-0 text-end">
           {stay}
         </span>
         <span className="hidden justify-end sm:flex">
           {affiliateHref && action ? (
-            <ActionButton href={affiliateHref} partner={action.partner} placement="row">
+            <ActionButton
+              href={affiliateHref}
+              partner={action.partner}
+              placement="row"
+            >
               {locale === "ar" ? action.labelAr : action.label}
             </ActionButton>
           ) : null}
@@ -72,10 +84,19 @@ export function AffiliateRow({
       {/* mobile: the status and the action get their own line, aligned to the
           name, so neither is lost at 390px */}
       <div className="mt-2 flex items-center gap-2 ps-10 sm:hidden">
-        <StatusToken tone={STATUS[status].tone} label={locale === "ar" ? STATUS[status].labelAr : STATUS[status].label} />
+        <StatusToken
+          tone={STATUS[status].tone}
+          label={
+            locale === "ar" ? STATUS[status].labelAr : STATUS[status].label
+          }
+        />
         <span className="ms-auto">
           {affiliateHref && action ? (
-            <ActionButton href={affiliateHref} partner={action.partner} placement="row">
+            <ActionButton
+              href={affiliateHref}
+              partner={action.partner}
+              placement="row"
+            >
               {locale === "ar" ? action.labelAr : action.label}
             </ActionButton>
           ) : null}
