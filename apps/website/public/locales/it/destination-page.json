@@ -102,8 +102,8 @@
     "visaFreeAvailable": "Viaggio senza visto disponibile",
     "visaOnArrivalAvailable": "Visto all'arrivo",
     "viewTravelGuides": "Visualizza guide di viaggio",
-    "passportBadge": "Your passport eligibility",
-    "imageAlt": "{{name}} landscape"
+    "passportBadge": "Idoneità in base al tuo passaporto",
+    "imageAlt": "Paesaggio di {{name}}"
   },
   "visaOptions": {
     "title": "Opzioni del visto",

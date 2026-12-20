@@ -32,7 +32,7 @@
     },
     "info": {
       "title": "Entrer en contact",
-      "email_label": "Email",
+      "email_label": "E-mail",
       "phone_label": "Téléphone",
       "address_label": "Adresse",
       "hours_label": "Horaires",
@@ -169,7 +169,7 @@
     "contact": {
       "title": "Nous Contacter",
       "description": "Si vous avez des questions sur cette Politique de Confidentialité, veuillez nous contacter:",
-      "email": "Email",
+      "email": "E-mail",
       "address": "Adresse",
       "addressValue": "",
       "emailAddress": "privacy@gettravelvisa.com"
@@ -257,7 +257,7 @@
     "contact": {
       "title": "Informations de Contact",
       "description": "Pour des questions sur ces Conditions de Service, veuillez nous contacter:",
-      "email": "Email",
+      "email": "E-mail",
       "address": "Adresse",
       "addressValue": "",
       "emailAddress": "legal@gettravelvisa.com"
@@ -294,17 +294,17 @@
     "page_not_found_description": "La page demandée n'a pas pu être trouvée."
   },
   "dataSources": {
-    "title": "Data sources",
-    "subtitle": "Where the visa and eligibility information on this site comes from, and under what licence.",
-    "intro": "Visa eligibility on this site is derived from two community-maintained open datasets. Where both sources agree on a rule we publish it; where they disagree, an editor reviews the pair before anything changes.",
-    "sourcesHeading": "The two sources",
-    "travelnowName": "travelnow.info open data",
-    "travelnowDescription": "A daily-updated matrix of visa requirements for 200 passports and 205 destinations, built from Wikipedia.",
-    "riedelName": "Riedel visa requirements dataset",
-    "riedelDescription": "A weekly dataset of visa requirements by passport, parsed from Wikipedia by a published pipeline.",
+    "title": "Sources des données",
+    "subtitle": "D’où proviennent les informations sur les visas et l’éligibilité de ce site, et sous quelle licence.",
+    "intro": "L’éligibilité des visas sur ce site provient de deux jeux de données ouverts maintenus par la communauté. Lorsque les deux sources s’accordent sur une règle, nous la publions ; lorsqu’elles divergent, un éditeur examine la paire avant tout changement.",
+    "sourcesHeading": "Les deux sources",
+    "travelnowName": "Données ouvertes de travelnow.info",
+    "travelnowDescription": "Une matrice mise à jour quotidiennement des exigences de visa pour 200 passeports et 205 destinations, construite à partir de Wikipédia.",
+    "riedelName": "Jeu de données Riedel sur les exigences de visa",
+    "riedelDescription": "Un jeu de données hebdomadaire des exigences de visa par passeport, extrait de Wikipédia par un pipeline publié.",
     "licenceHeading": "Licence",
-    "licenceBody": "Both datasets are published under Creative Commons Attribution-ShareAlike 4.0. We credit both sources on this page, and the derived data we publish stays under the same licence.",
-    "derivedHeading": "What we change",
-    "derivedBody": "We merge the two datasets, map their status vocabularies onto ours, and compare them pair by pair. Wikipedia is the origin of both, so a mistake in either can reach us; always confirm entry requirements with the destination's embassy or government before you travel."
+    "licenceBody": "Les deux jeux de données sont publiés sous licence Creative Commons Attribution-ShareAlike 4.0. Nous créditons les deux sources sur cette page, et les données dérivées que nous publions restent sous la même licence.",
+    "derivedHeading": "Ce que nous modifions",
+    "derivedBody": "Nous fusionnons les deux jeux de données, alignons leurs vocabulaires de statut sur le nôtre et les comparons paire par paire. Wikipédia est à l’origine des deux, une erreur dans l’un comme dans l’autre peut donc nous parvenir ; confirmez toujours les conditions d’entrée auprès de l’ambassade ou du gouvernement de la destination avant de voyager."
   }
 }

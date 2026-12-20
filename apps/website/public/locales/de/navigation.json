@@ -27,7 +27,7 @@
     "address": "Büroadresse",
     "social_media": "Soziale Medien",
     "copyright": "© {{year}} GetTravelVisa.com. Alle Rechte vorbehalten.",
-    "data_sources": "Data sources"
+    "data_sources": "Datenquellen"
   },
   "breadcrumb": {
     "home": "Startseite",
@@ -38,7 +38,7 @@
     "about": "Über uns",
     "terms": "Geschäftsbedingungen",
     "privacy": "Datenschutzrichtlinie",
-    "tag": "Tag: {{tagName}}"
+    "tag": "Schlagwort: {{tagName}}"
   },
   "aria": {
     "toggleMenu": "Menü umschalten"
