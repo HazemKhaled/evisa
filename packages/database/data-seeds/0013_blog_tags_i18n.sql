@@ -154,7 +154,7 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'ar', 'السفر'),
   (150, 'ar', 'طلب التأشيرة'),
   (151, 'ar', 'متطلبات التأشيرة'),
-  (152, 'ar', 'تخطيط السفر');
+  (152, 'ar', 'تخطيط السفر') ON CONFLICT(tag_id, locale) DO NOTHING;
 
 -- de
 INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
@@ -309,7 +309,7 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'de', 'Reisen'),
   (150, 'de', 'Visumantrag'),
   (151, 'de', 'Visumanforderungen'),
-  (152, 'de', 'Reiseplanung');
+  (152, 'de', 'Reiseplanung') ON CONFLICT(tag_id, locale) DO NOTHING;
 
 -- es
 INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
@@ -464,7 +464,7 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'es', 'Viajes'),
   (150, 'es', 'Solicitud de visa'),
   (151, 'es', 'Requisitos de visa'),
-  (152, 'es', 'Planificación de viaje');
+  (152, 'es', 'Planificación de viaje') ON CONFLICT(tag_id, locale) DO NOTHING;
 
 -- fr
 INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
@@ -619,7 +619,7 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'fr', 'Voyage'),
   (150, 'fr', 'Demande de visa'),
   (151, 'fr', 'Exigences de visa'),
-  (152, 'fr', 'Planification de voyage');
+  (152, 'fr', 'Planification de voyage') ON CONFLICT(tag_id, locale) DO NOTHING;
 
 -- it
 INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
@@ -774,7 +774,7 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'it', 'Viaggi'),
   (150, 'it', 'Domanda di visto'),
   (151, 'it', 'Requisiti del visto'),
-  (152, 'it', 'Pianificazione del viaggio');
+  (152, 'it', 'Pianificazione del viaggio') ON CONFLICT(tag_id, locale) DO NOTHING;
 
 -- pt
 INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
@@ -929,7 +929,7 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'pt', 'Viagens'),
   (150, 'pt', 'Solicitação de visto'),
   (151, 'pt', 'Requisitos de visto'),
-  (152, 'pt', 'Planejamento de viagem');
+  (152, 'pt', 'Planejamento de viagem') ON CONFLICT(tag_id, locale) DO NOTHING;
 
 -- ru
 INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
@@ -1084,4 +1084,4 @@ INSERT INTO blog_tags_i18n (tag_id, locale, name) VALUES
   (149, 'ru', 'Путешествия'),
   (150, 'ru', 'Подача заявления на визу'),
   (151, 'ru', 'Визовые требования'),
-  (152, 'ru', 'Планирование поездки');
+  (152, 'ru', 'Планирование поездки') ON CONFLICT(tag_id, locale) DO NOTHING;
