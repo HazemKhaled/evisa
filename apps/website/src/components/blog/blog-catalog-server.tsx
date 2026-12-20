@@ -10,6 +10,10 @@ import { MultipleJsonLd } from "@/components/json-ld";
 import { StaticPageLayout } from "@/components/static-page-layout";
 import { env } from "@/lib/consts";
 import {
+  requireDatabaseBackedRender,
+  rethrowIfDatabaseConfigured,
+} from "@/lib/database-render";
+import {
   generateBlogJsonLd,
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
@@ -42,18 +46,21 @@ async function fetchRoutePosts(
   routeDestination: string | undefined,
   locale: string
 ): Promise<BlogPostData[]> {
-  if (routeTag) {
-    return await getBlogPostsByTag(
-      decodedOrOriginalTag(routeTag),
-      locale
-    ).catch(() => []);
+  try {
+    if (routeTag) {
+      return await getBlogPostsByTag(decodedOrOriginalTag(routeTag), locale);
+    }
+    if (routeDestination) {
+      return await getBlogPostsByDestination(routeDestination, locale);
+    }
+    return await getAllBlogPosts(locale);
+  } catch (error) {
+    // A build has no D1 binding and falls back to the empty state. A deployed
+    // Worker that cannot read its database must not present that same empty
+    // state as a valid page.
+    rethrowIfDatabaseConfigured(error);
+    return [];
   }
-  if (routeDestination) {
-    return await getBlogPostsByDestination(routeDestination, locale).catch(
-      () => []
-    );
-  }
-  return await getAllBlogPosts(locale).catch(() => []);
 }
 
 function buildRouteBreadcrumbs(
@@ -120,6 +127,8 @@ export async function BlogCatalogServer({
   tagLabel,
   page = 1,
 }: BlogCatalogServerProps) {
+  requireDatabaseBackedRender();
+
   const decodedRouteTag = routeTag ? decodedOrOriginalTag(routeTag) : undefined;
   const displayTag = tagLabel ?? decodedRouteTag;
   const displayDestination = destinationLabel ?? routeDestination;

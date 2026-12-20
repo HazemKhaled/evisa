@@ -9,6 +9,10 @@ import { CountryCard } from "@/components/destinations/country-card";
 import { VisaTypeCard } from "@/components/destinations/visa-type-card";
 import { SearchForm } from "@/components/search-form";
 import { env } from "@/lib/consts";
+import {
+  requireDatabaseBackedRender,
+  rethrowIfDatabaseConfigured,
+} from "@/lib/database-render";
 import { getAllBlogPosts } from "@/lib/services/blog-service";
 import {
   getAllCountries,
@@ -67,6 +71,7 @@ export default async function LocalePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  requireDatabaseBackedRender();
 
   // Parallel fetch: all translations for homepage sections
   const [{ t: tHero }, { t: tFeatures }] = await Promise.all([
@@ -297,7 +302,8 @@ async function SearchFormSection({ locale }: { locale: string }) {
 
   try {
     countries = await getAllCountries(locale);
-  } catch {
+  } catch (error) {
+    rethrowIfDatabaseConfigured(error);
     countries = [];
   }
 
@@ -354,7 +360,8 @@ async function DestinationsSection({ locale }: { locale: string }) {
 
   try {
     destinations = await getDestinationsListWithMetadata(locale, 8, "popular");
-  } catch {
+  } catch (error) {
+    rethrowIfDatabaseConfigured(error);
     destinations = [];
   }
 
@@ -425,7 +432,8 @@ async function VisaTypesSection({ locale }: { locale: string }) {
 
   try {
     visaTypes = await getRandomVisaTypes(locale, 6);
-  } catch {
+  } catch (error) {
+    rethrowIfDatabaseConfigured(error);
     visaTypes = [];
   }
 
@@ -489,7 +497,8 @@ async function BlogPostsSection({ locale }: { locale: string }) {
 
   try {
     blogPosts = await getAllBlogPosts(locale, 6);
-  } catch {
+  } catch (error) {
+    rethrowIfDatabaseConfigured(error);
     blogPosts = [];
   }
 

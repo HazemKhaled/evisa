@@ -1,10 +1,13 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { Suspense } from "react";
 
 import { getTranslation } from "@/app/i18n";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import {
+  requireDatabaseBackedRender,
+  rethrowIfDatabaseConfigured,
+} from "@/lib/database-render";
 import { buildRegionLabels } from "@/lib/i18n/region-labels";
 import {
   generateBreadcrumbData,
@@ -16,6 +19,8 @@ import type { DestinationMetadata } from "@/lib/services/country-service";
 import { DestinationsCatalogClient } from "./destinations-catalog-client";
 
 export async function DestinationsCatalogPage({ locale }: { locale: string }) {
+  requireDatabaseBackedRender();
+
   const [{ t }, { t: tNav }, { t: tCommon }] = await Promise.all([
     getTranslation(locale, "destinations-list"),
     getTranslation(locale, "navigation"),
@@ -35,9 +40,7 @@ export async function DestinationsCatalogPage({ locale }: { locale: string }) {
   } catch (error) {
     // OpenNext builds have no D1 binding. A Worker with DB configured must
     // still surface failures as 5xx via error.tsx.
-    if (isDatabaseConfigured()) {
-      throw error;
-    }
+    rethrowIfDatabaseConfigured(error);
     console.error(
       `Destinations list unavailable during build for locale ${locale}:`,
       error
