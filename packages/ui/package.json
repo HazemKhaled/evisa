@@ -6,12 +6,16 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./globals.css": "./src/globals.css"
+    "./globals.css": "./src/globals.css",
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./system": "./src/system/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "jest",
+    "test:ci": "jest --ci"
   },
   "dependencies": {
     "@repo/utils": "workspace:*",
@@ -28,7 +32,8 @@
     "vaul": "1.1.2"
   },
   "devDependencies": {
-    "@repo/typescript-config": "workspace:*"
+    "@repo/typescript-config": "workspace:*",
+    "@types/jest": "30.0.0"
   },
   "peerDependencies": {
     "react": "19.2.7",

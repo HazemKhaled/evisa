@@ -4,6 +4,7 @@ module.exports = {
     "<rootDir>/apps/website",
     "<rootDir>/apps/admin",
     "<rootDir>/packages/database",
+    "<rootDir>/packages/ui",
   ],
   forceExit: true,
   coverageReporters: ["text", "lcov", "html"],
