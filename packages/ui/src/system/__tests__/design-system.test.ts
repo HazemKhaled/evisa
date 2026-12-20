@@ -9,7 +9,9 @@ import path from "node:path";
  * Scanned rather than rendered: milliseconds, no build, and it fails on the
  * file that introduces the problem.
  */
-const ROOT = path.resolve(__dirname, "../../../..");
+// This file sits at packages/ui/src/system/__tests__, so the repo root is
+// five levels up: __tests__ -> system -> src -> ui -> packages -> repo.
+const ROOT = path.resolve(__dirname, "../../../../..");
 const DIRS = [
   path.join(ROOT, "packages/ui/src/system"),
   path.join(ROOT, "apps/website/src/components/system"),

@@ -23,11 +23,13 @@ export function PageHead({
   return (
     <header className={cn("pb-8", className)}>
       {eyebrow ? <p className="micro-label">{eyebrow}</p> : null}
-      <h1 className="h1 mt-2 text-ink text-balance">{title}</h1>
+      <h1 className="h1 text-ink mt-2 text-balance">{title}</h1>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-[62ch]">
           {lead ? <p className="text-lead text-ink-soft">{lead}</p> : null}
-          {meta ? <div className="mt-2 text-small text-ink-soft">{meta}</div> : null}
+          {meta ? (
+            <div className="text-small text-ink-soft mt-2">{meta}</div>
+          ) : null}
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>

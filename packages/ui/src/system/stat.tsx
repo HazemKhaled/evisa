@@ -17,9 +17,11 @@ export function Stat({
 }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <div className="tnum text-h3 font-semibold text-ink">{value}</div>
-      <div className="mt-1 text-small text-ink">{label}</div>
-      {hint ? <div className="mt-0.5 text-small text-ink-soft">{hint}</div> : null}
+      <div className="tnum text-h3 text-ink font-semibold">{value}</div>
+      <div className="text-small text-ink mt-1">{label}</div>
+      {hint ? (
+        <div className="text-small text-ink-soft mt-0.5">{hint}</div>
+      ) : null}
     </div>
   );
 }

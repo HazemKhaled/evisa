@@ -20,10 +20,12 @@ export function DataGap({
   return (
     <div className={cn("rounded-panel bg-neutral-tint p-5", className)}>
       <div className="flex items-baseline gap-2">
-        <span className="tnum text-h3 font-semibold text-neutral-ink">{count}</span>
-        <span className="text-small font-medium text-neutral-ink">{label}</span>
+        <span className="tnum text-h3 text-neutral-ink font-semibold">
+          {count}
+        </span>
+        <span className="text-small text-neutral-ink font-medium">{label}</span>
       </div>
-      <p className="mt-1 text-small text-ink-soft">{note}</p>
+      <p className="text-small text-ink-soft mt-1">{note}</p>
     </div>
   );
 }

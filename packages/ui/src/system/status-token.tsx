@@ -35,7 +35,7 @@ export function StatusToken({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-token px-2 py-[3px]",
+        "rounded-token inline-flex items-center gap-1.5 px-2 py-[3px]",
         "text-micro font-semibold whitespace-nowrap",
         TONE[tone],
         className

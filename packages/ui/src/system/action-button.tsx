@@ -1,5 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { ArrowUpRight } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../lib/utils";
@@ -22,8 +22,7 @@ const actionButton = cva(
     variants: {
       variant: {
         solid: "bg-action text-on-action hover:bg-action-hover",
-        quiet:
-          "text-action hover:bg-muted",
+        quiet: "text-action hover:bg-muted",
         outline: "border border-line-strong text-ink hover:bg-surface",
       },
       size: {
@@ -36,7 +35,8 @@ const actionButton = cva(
 );
 
 export interface ActionButtonProps
-  extends React.AnchorHTMLAttributes<HTMLAnchorElement>,
+  extends
+    React.AnchorHTMLAttributes<HTMLAnchorElement>,
     VariantProps<typeof actionButton> {
   href: string;
   /**
@@ -74,7 +74,9 @@ export function ActionButton({
       {...props}
     >
       {children}
-      {showArrow ? <ArrowUpRight aria-hidden className="size-3.5 shrink-0" /> : null}
+      {showArrow ? (
+        <ArrowUpRight aria-hidden className="size-3.5 shrink-0" />
+      ) : null}
     </a>
   );
 }

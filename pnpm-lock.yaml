@@ -505,6 +505,9 @@ importers:
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/jest':
+        specifier: 30.0.0
+        version: 30.0.0
 
   packages/utils:
     dependencies:
