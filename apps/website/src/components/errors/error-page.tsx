@@ -1,7 +1,7 @@
 "use client";
 
-import { useParams, usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { useTranslation } from "@/app/i18n/client";
 import { languages } from "@/app/i18n/settings";
@@ -22,6 +22,10 @@ interface ErrorPageComponentProps extends ErrorPageProps {
  * not-found, which sits outside the `[locale]` segment and has no param — it
  * used to fall back to English and render an English 404 inside an otherwise
  * Arabic site. Reading the first path segment covers that case.
+ *
+ * The path is read from `window.location` on mount rather than from
+ * `usePathname()`: for the root not-found, `usePathname()` reports the
+ * not-found route, not the URL the visitor asked for.
  */
 export function resolveErrorLocale(
   paramLocale: string | string[] | undefined,
@@ -45,11 +49,24 @@ export default function ErrorPage({
   showBrowseDestinations = false,
 }: ErrorPageComponentProps) {
   const params = useParams();
-  const pathname = usePathname();
+  const paramLocale = params?.locale as string | string[] | undefined;
+  // Null until the browser tells us the path. Rendering the English copy in
+  // the meantime is what produced an English 404 under /ar, so a page without
+  // a route locale stays blank for the one frame it takes to resolve.
+  const [pathLocale, setPathLocale] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPathLocale(resolveErrorLocale(undefined, window.location.pathname));
+  }, []);
+
   const locale = resolveErrorLocale(
-    params?.locale as string | string[] | undefined,
-    pathname
+    paramLocale,
+    pathLocale ? `/${pathLocale}` : null
   );
+  const localeResolved =
+    typeof paramLocale === "string"
+      ? languages.includes(paramLocale)
+      : pathLocale !== null;
   const { t } = useTranslation(locale, "common");
 
   // Log the error
@@ -72,6 +89,17 @@ export default function ErrorPage({
         : detectedErrorType === ERROR_TYPE.NETWORK_ERROR
           ? "networkError"
           : "generic";
+
+  if (!localeResolved) {
+    // One frame, on the root not-found only: hold the shell rather than paint
+    // English copy that is about to be replaced.
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center bg-gray-50"
+        aria-busy="true"
+      />
+    );
+  }
 
   return (
     <div
