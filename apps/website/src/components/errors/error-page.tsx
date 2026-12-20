@@ -63,10 +63,6 @@ export default function ErrorPage({
     paramLocale,
     pathLocale ? `/${pathLocale}` : null
   );
-  const localeResolved =
-    typeof paramLocale === "string"
-      ? languages.includes(paramLocale)
-      : pathLocale !== null;
   const { t } = useTranslation(locale, "common");
 
   // Log the error
@@ -89,17 +85,6 @@ export default function ErrorPage({
         : detectedErrorType === ERROR_TYPE.NETWORK_ERROR
           ? "networkError"
           : "generic";
-
-  if (!localeResolved) {
-    // One frame, on the root not-found only: hold the shell rather than paint
-    // English copy that is about to be replaced.
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center bg-gray-50"
-        aria-busy="true"
-      />
-    );
-  }
 
   return (
     <div
