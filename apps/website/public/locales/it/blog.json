@@ -65,5 +65,6 @@
   },
   "emptyTag": "Nessun articolo trovato con il tag \"{{tag}}\"",
   "emptyDestination": "Nessun articolo trovato per la destinazione \"{{destination}}\"",
-  "emptySearch": "Nessun articolo trovato per \"{{search}}\""
+  "emptySearch": "Nessun articolo trovato per \"{{search}}\"",
+  "passportHubLink": "Scopri dove ti porta il tuo passaporto"
 }

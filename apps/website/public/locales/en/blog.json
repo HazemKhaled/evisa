@@ -65,5 +65,6 @@
   },
   "emptyTag": "No posts found with tag \"{{tag}}\"",
   "emptyDestination": "No posts found for destination \"{{destination}}\"",
-  "emptySearch": "No posts found for \"{{search}}\""
+  "emptySearch": "No posts found for \"{{search}}\"",
+  "passportHubLink": "See where your passport takes you"
 }

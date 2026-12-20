@@ -1,4 +1,80 @@
 {
+  "passportHubPage": {
+    "meta": {
+      "title": "Visafreie Reiseziele mit {{passport}}",
+      "description": "Wohin können Bürger aus {{passport}} im Jahr {{year}} ohne Visum reisen? {{score}} von {{total}} Reisezielen ohne Visum, mit Visum bei Ankunft oder mit e-Visum. Nach Status und Region filtern.",
+      "notFound": "Pass nicht gefunden",
+      "unknownStatus": "Keine Daten"
+    },
+    "hero": {
+      "heading": "Wohin können Bürger aus {{passport}} reisen?",
+      "subheading": "Aktuelle Visabestimmungen für Inhaber eines {{passport}}-Passes in {{total}} Reisezielen.",
+      "mobilityScoreLabel": "Mobilitätswert",
+      "imageAlt": "Ein Reisepass auf der Fensterbank eines Flugzeugs"
+    },
+    "tabs": {
+      "all": "Alle",
+      "visaFree": "Visafrei",
+      "onArrival": "Visum bei Ankunft",
+      "eta": "e-Visum / eTA",
+      "required": "Visum erforderlich",
+      "notAllowed": "Nicht erlaubt",
+      "unknown": "Keine Daten"
+    },
+    "regions": {
+      "label": "Region",
+      "all": "Alle Regionen",
+      "africa": "Afrika",
+      "asia": "Asien",
+      "europe": "Europa",
+      "north_america": "Nordamerika",
+      "south_america": "Südamerika",
+      "oceania": "Ozeanien",
+      "antarctica": "Antarktis"
+    },
+    "list": {
+      "title": "Reiseziele mit {{passport}}-Pass",
+      "empty": "Keine Reiseziele passen zu den gewählten Filtern.",
+      "resultsTemplate": "{{count}} Reiseziele"
+    },
+    "card": {
+      "maxStayLabel": "Max. Aufenthalt",
+      "daysTemplate": "{{days}} Tage",
+      "viewDetails": "Details ansehen"
+    },
+    "faq": {
+      "title": "Häufige Fragen",
+      "mobilityQuestion": "Was ist der Mobilitätswert eines {{passport}}-Passes?",
+      "mobilityAnswer": "Der Mobilitätswert zählt die Reiseziele, die Bürger aus {{passport}} ohne Visum einer Botschaft erreichen können, also visafreie Ziele, Visum bei Ankunft und e-Visum zusammen. Er liegt derzeit bei {{score}} von {{total}} Reisezielen.",
+      "visaFreeQuestion": "In wie viele Länder können Bürger aus {{passport}} ohne Visum reisen?",
+      "visaFreeAnswer": "Bürger aus {{passport}} können {{visaFree}} Reiseziele ohne Visum besuchen, dazu {{onArrival}} mit Visum bei Ankunft und {{eta}} mit e-Visum.",
+      "updatesQuestion": "Wie oft werden diese Angaben aktualisiert?",
+      "updatesAnswer": "Visabestimmungen ändern sich häufig. Diese Seite wird täglich aus unserem Visakatalog aktualisiert; prüfen Sie die Einreisebestimmungen vor der Reise immer bei den Behörden des Reiseziels."
+    },
+    "related": {
+      "title": "Weitere Reisepässe"
+    }
+  },
+  "passportIndexPage": {
+    "meta": {
+      "title": "Visafreie Reiseziele nach Pass ({{year}})",
+      "description": "Wählen Sie Ihren Pass und sehen Sie, wohin Sie ohne Visum, mit Visum bei Ankunft oder mit e-Visum reisen können und wie lange Sie bleiben dürfen."
+    },
+    "hero": {
+      "heading": "Wohin bringt Sie Ihr Pass?",
+      "subheading": "Wählen Sie einen Pass, um seine Reiseziele und die erlaubte Aufenthaltsdauer zu sehen.",
+      "imageAlt": "Ein Reisepass auf der Fensterbank eines Flugzeugs"
+    },
+    "list": {
+      "title": "Pässe"
+    },
+    "card": {
+      "mobilityLabel": "Mobilitätswert",
+      "destinationsTemplate": "{{count}} Reiseziele",
+      "viewHub": "Reiseziele ansehen"
+    },
+    "empty": "Es liegen noch keine Passdaten vor."
+  },
   "meta": {
     "title": "Visa-Anforderungen für {{destination}}",
     "description": "Vollständige Visa-Informationen für {{destination}}. Finden Sie {{visaCount}} Visa-Optionen, Bearbeitungszeiten, Gebühren und Anforderungen für Ihre Reise nach {{destination}}.",
@@ -14,7 +90,8 @@
     "etaStatus": "e-Visum erforderlich",
     "visaRequiredStatus": "Visum erforderlich",
     "notAllowedStatus": "Nicht erlaubt",
-    "maxStayDays": "{{days}} Tage"
+    "maxStayDays": "{{days}} Tage",
+    "unknownStatus": "Keine Daten"
   },
   "breadcrumb": {
     "home": "Start",
@@ -197,6 +274,13 @@
       "costQuestion": "Was kostet ein Visum für {{destination}} für Staatsbürger von {{passport}}?",
       "costVisaFreeAnswer": "Die Einreise nach {{destination}} ist für Staatsbürger von {{passport}} bei Kurzbesuchen visumfrei.",
       "costRangeAnswer": "Die Visumgebühren für {{destination}} liegen je nach Visumtyp bei {{feeSummary}}."
-    }
+    },
+    "allDestinationsForPassport": "Alle Reiseziele mit {{passport}}-Pass",
+    "passportHubLink": "Sehen Sie, wohin Ihr Reisepass Sie bringt"
+  },
+  "passportHubLink": {
+    "title": "Bestimmungen nach Pass prüfen",
+    "description": "Wählen Sie Ihren Pass, um alle Reiseziele und die erlaubte Aufenthaltsdauer zu sehen.",
+    "cta": "Pässe ansehen"
   }
 }

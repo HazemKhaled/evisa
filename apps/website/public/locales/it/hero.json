@@ -6,6 +6,7 @@
     "passportPlaceholder": "Seleziona il tuo paese di passaporto",
     "destinationPlaceholder": "Seleziona la tua destinazione",
     "searchPlaceholder": "Cerca paesi...",
-    "checkButton": "Verifica l'idoneità"
+    "checkButton": "Verifica l'idoneità",
+    "passportHubLink": "Non sai dove puoi viaggiare? Scopri dove ti porta il tuo passaporto"
   }
 }

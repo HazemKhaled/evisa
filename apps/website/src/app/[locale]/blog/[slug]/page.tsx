@@ -145,6 +145,21 @@ export default async function BlogPost({ params }: BlogPostProps) {
   const baseUrl = env.baseUrl;
   const postUrl = `${baseUrl}/${locale}/blog/${slug}`;
 
+  // Contextual link to the passport hub. A post that names passport countries
+  // links straight to the matching hub; one that talks about passports without
+  // naming a country links to the hub index; every other post gets nothing, so
+  // the link stays where it is relevant instead of on every article.
+  const passportCodes = (blogPost.passports ?? [])
+    .map(code => code?.trim().toUpperCase())
+    .filter((code): code is string => Boolean(code) && /^[A-Z]{2}$/.test(code));
+  const discussesPassports =
+    passportCodes.length > 0 ||
+    blogPost.tags.some(tag => /passport/i.test(tag)) ||
+    /passport|جواز/i.test(`${blogPost.title} ${blogPost.description}`);
+  const passportHubHref = discussesPassports
+    ? `/${locale}/passport${passportCodes[0] ? `/${passportCodes[0]}` : ""}`
+    : undefined;
+
   // Generate JSON-LD for the blog post
   const articleData = generateBlogPostJsonLd(blogPost, locale, baseUrl, t);
   const articleJsonLd = generateArticleJsonLd(articleData);
@@ -165,6 +180,7 @@ export default async function BlogPost({ params }: BlogPostProps) {
             post={blogPost}
             locale={locale}
             relatedPosts={relatedPosts}
+            passportHubHref={passportHubHref}
           />
         </main>
       </StaticPageLayout>

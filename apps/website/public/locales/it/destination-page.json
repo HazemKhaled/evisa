@@ -1,4 +1,80 @@
 {
+  "passportHubPage": {
+    "meta": {
+      "title": "Destinazioni senza visto: {{passport}}",
+      "description": "Dove possono viaggiare i cittadini di {{passport}} senza visto nel {{year}}? {{score}} destinazioni senza visto, con visto all'arrivo o con e-Visa su {{total}}. Esplora per stato e regione.",
+      "notFound": "Passaporto non trovato",
+      "unknownStatus": "Nessun dato"
+    },
+    "hero": {
+      "heading": "Dove possono viaggiare i cittadini di {{passport}}?",
+      "subheading": "Requisiti di visto aggiornati per i titolari di passaporto {{passport}} in {{total}} destinazioni.",
+      "mobilityScoreLabel": "Indice di mobilità",
+      "imageAlt": "Un passaporto sul davanzale del finestrino di un aereo"
+    },
+    "tabs": {
+      "all": "Tutte",
+      "visaFree": "Senza visto",
+      "onArrival": "Visto all'arrivo",
+      "eta": "e-Visa / eTA",
+      "required": "Visto richiesto",
+      "notAllowed": "Non consentito",
+      "unknown": "Nessun dato"
+    },
+    "regions": {
+      "label": "Regione",
+      "all": "Tutte le regioni",
+      "africa": "Africa",
+      "asia": "Asia",
+      "europe": "Europa",
+      "north_america": "America del Nord",
+      "south_america": "America del Sud",
+      "oceania": "Oceania",
+      "antarctica": "Antartide"
+    },
+    "list": {
+      "title": "Destinazioni con passaporto {{passport}}",
+      "empty": "Nessuna destinazione corrisponde ai filtri selezionati.",
+      "resultsTemplate": "{{count}} destinazioni"
+    },
+    "card": {
+      "maxStayLabel": "Permanenza max",
+      "daysTemplate": "{{days}} giorni",
+      "viewDetails": "Vedi dettagli"
+    },
+    "faq": {
+      "title": "Domande frequenti",
+      "mobilityQuestion": "Che cos'è l'indice di mobilità di un passaporto {{passport}}?",
+      "mobilityAnswer": "L'indice di mobilità conta le destinazioni raggiungibili dai cittadini di {{passport}} senza visto d'ambasciata: senza visto, con visto all'arrivo e con e-Visa. Attualmente è {{score}} su {{total}} destinazioni.",
+      "visaFreeQuestion": "In quanti paesi possono viaggiare senza visto i cittadini di {{passport}}?",
+      "visaFreeAnswer": "I cittadini di {{passport}} possono visitare {{visaFree}} destinazioni senza visto, più {{onArrival}} con visto all'arrivo e {{eta}} con e-Visa.",
+      "updatesQuestion": "Con quale frequenza vengono aggiornate queste informazioni?",
+      "updatesAnswer": "I requisiti di visto cambiano spesso. Questa pagina viene aggiornata ogni giorno dal nostro catalogo visti; verifica sempre le condizioni d'ingresso con le autorità della destinazione prima di partire."
+    },
+    "related": {
+      "title": "Altri passaporti"
+    }
+  },
+  "passportIndexPage": {
+    "meta": {
+      "title": "Destinazioni senza visto per passaporto ({{year}})",
+      "description": "Scegli il tuo passaporto per vedere dove puoi viaggiare senza visto, con visto all'arrivo o con e-Visa, e quanto puoi restare."
+    },
+    "hero": {
+      "heading": "Dove ti porta il tuo passaporto?",
+      "subheading": "Scegli un passaporto per vedere le sue destinazioni e quanto puoi restare in ciascuna.",
+      "imageAlt": "Un passaporto sul davanzale del finestrino di un aereo"
+    },
+    "list": {
+      "title": "Passaporti"
+    },
+    "card": {
+      "mobilityLabel": "Indice di mobilità",
+      "destinationsTemplate": "{{count}} destinazioni",
+      "viewHub": "Vedi destinazioni"
+    },
+    "empty": "Non ci sono ancora dati sui passaporti."
+  },
   "meta": {
     "title": "Requisiti del visto per {{destination}}",
     "description": "Informazioni complete sui visti per {{destination}}. Trova {{visaCount}} opzioni di visto, tempi di elaborazione, tariffe e requisiti per il tuo viaggio in {{destination}}.",
@@ -14,7 +90,8 @@
     "etaStatus": "e-Visa Richiesto",
     "visaRequiredStatus": "Visto Richiesto",
     "notAllowedStatus": "Non Consentito",
-    "maxStayDays": "{{days}} giorni"
+    "maxStayDays": "{{days}} giorni",
+    "unknownStatus": "Nessun dato"
   },
   "breadcrumb": {
     "home": "Home",
@@ -197,6 +274,13 @@
       "costQuestion": "Quanto costa un visto per {{destination}} per i cittadini di {{passport}}?",
       "costVisaFreeAnswer": "L'ingresso in {{destination}} è senza visto per i cittadini di {{passport}} per soggiorni brevi.",
       "costRangeAnswer": "Le tariffe del visto per {{destination}} variano da {{feeSummary}} a seconda del tipo di visto."
-    }
+    },
+    "allDestinationsForPassport": "Tutte le destinazioni del passaporto {{passport}}",
+    "passportHubLink": "Scopri dove ti porta il tuo passaporto"
+  },
+  "passportHubLink": {
+    "title": "Controlla i requisiti per passaporto",
+    "description": "Scegli il tuo passaporto per vedere tutte le destinazioni accessibili e quanto puoi restare.",
+    "cta": "Sfoglia i passaporti"
   }
 }

@@ -6,6 +6,7 @@
     "passportPlaceholder": "اختر بلد جواز سفرك",
     "destinationPlaceholder": "اختر وجهتك",
     "searchPlaceholder": "ابحث عن البلدان...",
-    "checkButton": "فحص الأهلية"
+    "checkButton": "فحص الأهلية",
+    "passportHubLink": "لست متأكدًا إلى أين يمكنك السفر؟ اعرف إلى أين يأخذك جواز سفرك"
   }
 }

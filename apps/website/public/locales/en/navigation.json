@@ -3,6 +3,7 @@
     "home": "Home",
     "destinations": "Destinations",
     "blog": "Travel Blog",
+    "passports": "Passports",
     "about": "About Us",
     "contact": "Contact Us",
     "language": "Language"
@@ -20,6 +21,7 @@
     "privacy": "Privacy Policy",
     "destinations": "Destinations",
     "travel_blog": "Travel Blog",
+    "passports": "Passports",
     "email": "Email",
     "phone": "Phone",
     "address": "Office Address",
@@ -30,6 +32,7 @@
   "breadcrumb": {
     "home": "Home",
     "destinations": "Destinations",
+    "passports": "Passports",
     "blog": "Travel Blog",
     "contact": "Contact Us",
     "about": "About Us",

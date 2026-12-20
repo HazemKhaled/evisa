@@ -11,6 +11,7 @@ import { PassportSync } from "@/components/destinations/passport-sync";
 import { RequiredDocuments } from "@/components/destinations/required-documents";
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
+import { PassportHubLink } from "@/components/passports/passport-hub-link";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
 import {
@@ -91,14 +92,13 @@ export async function generateStaticParams(): Promise<
 
   return languages.flatMap(locale =>
     popularDestinations.flatMap(destination => {
-      const destLower = destination.code.toLowerCase();
+      const destCode = destination.code;
       return topPassports
-        .map(p => p.toLowerCase())
-        .filter(passLower => passLower !== destLower)
-        .map(passLower => ({
+        .filter(passportCode => passportCode !== destCode)
+        .map(passportCode => ({
           locale,
-          destination: destLower,
-          passport: passLower,
+          destination: destCode,
+          passport: passportCode,
         }));
     })
   );
@@ -130,7 +130,7 @@ export async function generateMetadata({
     };
   }
 
-  const canonicalPath = `d/${destinationCode.toLowerCase()}/p/${passportCode.toLowerCase()}`;
+  const canonicalPath = `d/${destinationCode}/p/${passportCode}`;
   const alternates = generateAlternatesMetadata(
     env.baseUrl,
     canonicalPath,
@@ -218,9 +218,7 @@ export default async function PassportDestinationPage({
   }
 
   const currentYear = new Date().getFullYear();
-  const canonicalDest = destinationCode.toLowerCase();
-  const canonicalPass = passportCode.toLowerCase();
-  const pageUrl = `${env.baseUrl}/${locale}/d/${canonicalDest}/p/${canonicalPass}`;
+  const pageUrl = `${env.baseUrl}/${locale}/d/${destinationCode}/p/${passportCode}`;
 
   const statusLabel = t(
     STATUS_META_KEY_MAP[eligibilityInfo.eligibilityStatus] ||
@@ -312,7 +310,7 @@ export default async function PassportDestinationPage({
       },
       {
         name: destinationData.localizedName,
-        url: `${env.baseUrl}/${locale}/d/${canonicalDest}`,
+        url: `${env.baseUrl}/${locale}/d/${destinationCode}`,
       },
       {
         name: eligibilityInfo.passportName,
@@ -413,7 +411,7 @@ export default async function PassportDestinationPage({
             { label: tNav("breadcrumb.destinations"), href: `/${locale}/d` },
             {
               label: destinationData.localizedName,
-              href: `/${locale}/d/${canonicalDest}`,
+              href: `/${locale}/d/${destinationCode}`,
             },
             { label: eligibilityInfo.passportName, isCurrentPage: true },
           ]}
@@ -526,13 +524,22 @@ export default async function PassportDestinationPage({
                 )}
 
                 <Link
-                  href={`/${locale}/d/${canonicalDest}`}
+                  href={`/${locale}/d/${destinationCode}`}
                   className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
                 >
                   {t("passportDestinationPage.hero.viewAllDestinationVisas", {
                     destination: destinationData.localizedName,
                   })}
                 </Link>
+
+                {/* Path back to the passport hub. The client component keeps
+                    this page prerendered: the server renders the hub index and
+                    the visitor's saved passport upgrades the link on hydration. */}
+                <PassportHubLink
+                  locale={locale}
+                  label={t("passportDestinationPage.passportHubLink")}
+                  className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
+                />
               </div>
             </div>
           </div>

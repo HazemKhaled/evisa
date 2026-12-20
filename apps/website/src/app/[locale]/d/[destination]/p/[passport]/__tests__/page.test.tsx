@@ -244,7 +244,7 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
   });
 
   describe("Metadata & canonical/hreflang generation (AC 3)", () => {
-    it("normalizes uppercase params to lowercase canonical URL and emits alternates for all 8 locales", async () => {
+    it("emits uppercase canonical URL and alternates for all 8 locales", async () => {
       const metadata = await generateMetadata({
         params: Promise.resolve({
           locale: "en",
@@ -254,7 +254,7 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
       });
 
       expect(metadata.alternates?.canonical).toBe(
-        "https://gettravelvisa.com/en/d/ae/p/eg"
+        "https://gettravelvisa.com/en/d/AE/p/EG"
       );
       const altLanguages = metadata.alternates?.languages as Record<
         string,
@@ -262,7 +262,7 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
       >;
       for (const lang of languages) {
         expect(altLanguages[lang]).toBe(
-          `https://gettravelvisa.com/${lang}/d/ae/p/eg`
+          `https://gettravelvisa.com/${lang}/d/AE/p/EG`
         );
       }
     });
@@ -353,14 +353,14 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
   });
 
   describe("generateStaticParams", () => {
-    it("returns plain { locale, destination, passport } param objects with lowercase codes", async () => {
+    it("returns plain { locale, destination, passport } param objects with uppercase ISO-2 codes", async () => {
       const params = await generateStaticParams();
       expect(params.length).toBeGreaterThan(0);
       for (const entry of params) {
         expect(entry).toEqual({
           locale: expect.any(String),
-          destination: expect.stringMatching(/^[a-z]{2}$/),
-          passport: expect.stringMatching(/^[a-z]{2}$/),
+          destination: expect.stringMatching(/^[A-Z]{2}$/),
+          passport: expect.stringMatching(/^[A-Z]{2}$/),
         });
       }
     });

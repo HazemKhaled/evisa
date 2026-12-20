@@ -65,5 +65,6 @@
   },
   "emptyTag": "Aucun article trouvé avec le tag \"{{tag}}\"",
   "emptyDestination": "Aucun article trouvé pour la destination \"{{destination}}\"",
-  "emptySearch": "Aucun article trouvé pour \"{{search}}\""
+  "emptySearch": "Aucun article trouvé pour \"{{search}}\"",
+  "passportHubLink": "Découvrez où votre passeport vous mène"
 }

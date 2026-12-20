@@ -85,6 +85,14 @@ export async function Footer({ locale }: FooterProps) {
               </li>
               <li>
                 <Link
+                  href={`/${locale}/passport`}
+                  className="text-base text-gray-300 hover:text-white"
+                >
+                  {tNav("footer.passports")}
+                </Link>
+              </li>
+              <li>
+                <Link
                   href={`/${locale}/blog`}
                   className="text-base text-gray-300 hover:text-white"
                 >

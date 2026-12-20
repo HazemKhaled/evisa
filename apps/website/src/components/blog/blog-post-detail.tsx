@@ -19,6 +19,11 @@ interface BlogPostDetailProps {
   locale: string;
   className?: string;
   relatedPosts?: BlogPostData[];
+  /**
+   * Contextual link to the passport hub, set only for posts that are about
+   * passports. Undefined renders nothing.
+   */
+  passportHubHref?: string;
 }
 
 export async function BlogPostDetail({
@@ -26,6 +31,7 @@ export async function BlogPostDetail({
   locale,
   className,
   relatedPosts = [],
+  passportHubHref,
 }: BlogPostDetailProps) {
   // Parallel fetch: both translations and the indexable tag set
   const [{ t }, { t: tNav }, indexableTags] = await Promise.all([
@@ -175,6 +181,18 @@ export async function BlogPostDetail({
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* Contextual link into the passport hub, only on posts about passports */}
+        {passportHubHref && (
+          <div className="mb-8 rounded-xl border border-blue-100 bg-blue-50/60 p-5">
+            <Link
+              href={passportHubHref}
+              className="font-medium text-blue-700 underline-offset-4 hover:underline"
+            >
+              {t("passportHubLink")}
+            </Link>
           </div>
         )}
 

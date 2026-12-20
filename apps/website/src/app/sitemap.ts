@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "privacy", // Privacy policy
     "data-sources", // Data sources and licences
     "d", // Destinations
+    "passport", // Passport hub
   ];
 
   const urls: MetadataRoute.Sitemap = [];

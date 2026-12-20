@@ -6,6 +6,7 @@
     "passportPlaceholder": "Выберите страну вашего паспорта",
     "destinationPlaceholder": "Выберите пункт назначения",
     "searchPlaceholder": "Поиск стран...",
-    "checkButton": "Проверить право"
+    "checkButton": "Проверить право",
+    "passportHubLink": "Не знаете, куда можно поехать? Посмотрите, куда вас приведёт ваш паспорт"
   }
 }
