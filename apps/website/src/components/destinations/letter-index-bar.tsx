@@ -101,8 +101,16 @@ export function LetterIndexBar({
       ref={barRef}
       aria-label={translations.ariaLabel}
       dir={rtl ? "rtl" : "ltr"}
+      // A letter index is a list of letters, not prose: a browser or extension
+      // translation must leave it alone. Without this the Arabic conjunction
+      // "و" is a word in its own right and comes back as "And", and single
+      // letters come back transliterated, so the bar stops showing the letter
+      // the group is filed under.
+      translate="no"
+      lang={locale}
       data-letter-index-bar=""
       className={cn(
+        "notranslate",
         // Pinned to the top of the viewport: the site header scrolls away, so
         // top-0 keeps the bar where the reader expects it. z-30 stays below the
         // header's own overlays (dropdowns, the skip link) at z-50.

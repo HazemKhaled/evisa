@@ -668,8 +668,13 @@ export function DestinationsCatalogClient({
                     role="listitem"
                   >
                     <h2
-                      className="text-foreground focus-visible:ring-primary border-b pb-2 text-2xl font-bold outline-none focus-visible:ring-2"
+                      className="notranslate text-foreground focus-visible:ring-primary border-b pb-2 text-2xl font-bold outline-none focus-visible:ring-2"
                       id={`heading-${letter}`}
+                      // The heading is the same letter the bar files these
+                      // destinations under, so it must not be translated
+                      // either: "و" would come back as the word "And".
+                      translate="no"
+                      lang={locale}
                       tabIndex={-1}
                     >
                       {letter}
