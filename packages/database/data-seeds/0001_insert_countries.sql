@@ -200,3 +200,11 @@ INSERT INTO countries (code, continent, region, hero_image, is_active, created_a
 ('TO', 'Oceania', 'Polynesia', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop', true, now(), now()),
 ('TV', 'Oceania', 'Polynesia', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop', true, now(), now())
 ON CONFLICT (code) DO NOTHING;
+
+-- Three countries the i18n seed already translates were missing here, so a
+-- fresh database seeded i18n rows nothing joined to. Same shape as the rest.
+INSERT INTO countries (code, continent, region, hero_image, is_active, created_at, updated_at) VALUES
+('AT', 'Europe', 'Western Europe', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop', true, now(), now()),
+('BE', 'Europe', 'Western Europe', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop', true, now(), now()),
+('BY', 'Europe', 'Eastern Europe', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop', true, now(), now())
+ON CONFLICT (code) DO NOTHING;
