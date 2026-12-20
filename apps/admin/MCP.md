@@ -43,7 +43,7 @@ without the required scopes gets **403**.
 is skipped; `.well-known` stays public. `/api/health` stays matcher-excluded and returns
 `{ status: "ok" }` only.
 
-## Entities (from `apps/admin/src/actions`)
+## Entities
 
 | Entity                       | Tools                                                                                                                  |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |

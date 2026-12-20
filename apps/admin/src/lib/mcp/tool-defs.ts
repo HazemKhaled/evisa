@@ -1,5 +1,5 @@
 /**
- * Admin entities managed via MCP (from `apps/admin/src/actions`):
+ * Admin entities managed via MCP:
  * countries, visa_types, eligibility (passport rules), blog_posts, tags.
  * No delete tools.
  */
