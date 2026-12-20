@@ -5,39 +5,29 @@ import {
   isHealthPath,
   isMcpPath,
   isOAuthMetadataPath,
-  shouldSkipSessionProtect,
 } from "../middleware-paths";
 
-describe("shouldSkipSessionProtect", () => {
-  it("skips session protect for the MCP and health routes", () => {
-    expect(shouldSkipSessionProtect("/api/mcp")).toBe(true);
-    expect(shouldSkipSessionProtect("/api/mcp/")).toBe(true);
-    expect(shouldSkipSessionProtect("/api/health")).toBe(true);
+describe("path helpers", () => {
+  it("recognises the MCP and health routes", () => {
     expect(isMcpPath("/api/mcp")).toBe(true);
+    expect(isMcpPath("/api/mcp/")).toBe(true);
+    expect(isMcpPath("/api/other")).toBe(false);
     expect(isHealthPath("/api/health")).toBe(true);
+    expect(isHealthPath("/api/health/live")).toBe(true);
   });
 
-  it("skips session protect for the OAuth discovery documents", () => {
-    expect(
-      shouldSkipSessionProtect("/.well-known/oauth-protected-resource")
-    ).toBe(true);
-    expect(
-      shouldSkipSessionProtect("/.well-known/oauth-authorization-server")
-    ).toBe(true);
+  it("recognises the OAuth discovery documents", () => {
     expect(isOAuthMetadataPath("/.well-known/oauth-protected-resource")).toBe(
       true
     );
-  });
-
-  it("does not skip session protect for other admin routes", () => {
-    expect(shouldSkipSessionProtect("/approvals")).toBe(false);
-    expect(shouldSkipSessionProtect("/api/other")).toBe(false);
-    expect(shouldSkipSessionProtect("/blog-posts")).toBe(false);
-    expect(shouldSkipSessionProtect("/")).toBe(false);
+    expect(isOAuthMetadataPath("/.well-known/oauth-authorization-server")).toBe(
+      true
+    );
+    expect(isOAuthMetadataPath("/.well-known/other")).toBe(false);
   });
 });
 
-describe("middleware MCP vs session protect wiring", () => {
+describe("headless middleware wiring", () => {
   const prevSecret = process.env.CLERK_SECRET_KEY;
 
   afterEach(() => {
@@ -46,21 +36,13 @@ describe("middleware MCP vs session protect wiring", () => {
     jest.resetModules();
   });
 
-  it("runs Clerk for /api/mcp but skips protect; health stays matcher-excluded", async () => {
-    process.env.CLERK_SECRET_KEY = "sk_test";
-
+  function mockAuth() {
     const protect = jest.fn(async () => undefined);
     const clerkMiddleware = jest.fn(
-      (
-        _handler?: (
-          auth: { protect: typeof protect },
-          req: { nextUrl: { pathname: string } }
-        ) => Promise<void> | void
-      ) => {
-        return function mockedClerk() {
+      (_handler?: (...args: never[]) => unknown) =>
+        function mockedClerk() {
           return undefined;
-        };
-      }
+        }
     );
 
     jest.resetModules();
@@ -69,35 +51,32 @@ describe("middleware MCP vs session protect wiring", () => {
       createRouteMatcher: () => () => false,
     }));
 
+    return { protect, clerkMiddleware };
+  }
+
+  it("runs Clerk for the MCP endpoint and never protects a session", async () => {
+    process.env.CLERK_SECRET_KEY = "sk_test";
+    const { protect, clerkMiddleware } = mockAuth();
+
     const mod = await import("../../../middleware");
 
     expect(clerkMiddleware).toHaveBeenCalledTimes(1);
     const handler = clerkMiddleware.mock.calls[0][0] as (
       auth: { protect: typeof protect },
       req: { nextUrl: { pathname: string } }
-    ) => Promise<void>;
+    ) => Promise<void> | void;
 
+    // Nothing in the app has a session any more, whatever the path.
     await handler({ protect }, { nextUrl: { pathname: "/api/mcp" } });
+    await handler({ protect }, { nextUrl: { pathname: "/" } });
     expect(protect).not.toHaveBeenCalled();
-
-    await handler(
-      { protect },
-      { nextUrl: { pathname: "/.well-known/oauth-protected-resource" } }
-    );
-    expect(protect).not.toHaveBeenCalled();
-
-    await handler({ protect }, { nextUrl: { pathname: "/approvals" } });
-    expect(protect).toHaveBeenCalledTimes(1);
-
-    expect(mod.shouldSkipSessionProtect("/api/mcp")).toBe(true);
-    expect(mod.shouldSkipSessionProtect("/approvals")).toBe(false);
 
     const matcher = mod.config.matcher as string[];
     // MCP must be included so Clerk can verify OAuth tokens
     expect(matcher.every(p => !p.includes("mcp"))).toBe(true);
     expect(matcher.some(p => p.includes("health"))).toBe(true);
 
-    // With secret present, MCP is handled by clerkHandler (not early next-only).
+    // With secret present, MCP is handled by clerkHandler.
     const mcpResponse = mod.default(
       { nextUrl: { pathname: "/api/mcp" } } as never,
       undefined
@@ -105,14 +84,44 @@ describe("middleware MCP vs session protect wiring", () => {
     expect(mcpResponse).toBeUndefined();
   });
 
+  it("answers 404 for a former admin page instead of redirecting to sign-in", async () => {
+    process.env.CLERK_SECRET_KEY = "sk_test";
+    mockAuth();
+
+    const mod = await import("../../../middleware");
+
+    for (const pathname of ["/", "/countries", "/blog-posts", "/robots.txt"]) {
+      const response = mod.default(
+        { nextUrl: { pathname } } as never,
+        undefined
+      ) as Response;
+
+      expect(response).toBeInstanceOf(Response);
+      expect(response.status).toBe(404);
+    }
+  });
+
+  it("keeps health outside Clerk", async () => {
+    process.env.CLERK_SECRET_KEY = "sk_test";
+    const { clerkMiddleware } = mockAuth();
+
+    const mod = await import("../../../middleware");
+    // `clerkMiddleware()` is called once when the module loads; a health probe
+    // must not hand the request to it.
+    const callsAtImport = clerkMiddleware.mock.calls.length;
+
+    const response = mod.default(
+      { nextUrl: { pathname: "/api/health" } } as never,
+      undefined
+    );
+
+    expect(clerkMiddleware.mock.calls.length).toBe(callsAtImport);
+    expect((response as { status?: number }).status).not.toBe(404);
+  });
+
   it("returns next for MCP when Clerk secret is missing (route returns 401)", async () => {
     process.env.CLERK_SECRET_KEY = "";
-
-    jest.resetModules();
-    jest.doMock("@repo/auth/server", () => ({
-      clerkMiddleware: jest.fn(() => () => undefined),
-      createRouteMatcher: () => () => false,
-    }));
+    mockAuth();
 
     const mod = await import("../../../middleware");
     const response = mod.default(
@@ -125,18 +134,15 @@ describe("middleware MCP vs session protect wiring", () => {
     expect((response as { status?: number }).status).not.toBe(503);
   });
 
-  it("returns 503 for an admin route with no Clerk secret, on any host", async () => {
+  it("returns 503 for the discovery documents when Clerk is not configured", async () => {
     process.env.CLERK_SECRET_KEY = "";
-
-    jest.resetModules();
-    jest.doMock("@repo/auth/server", () => ({
-      clerkMiddleware: jest.fn(() => () => undefined),
-      createRouteMatcher: () => () => false,
-    }));
+    mockAuth();
 
     const mod = await import("../../../middleware");
     const response = mod.default(
-      { nextUrl: { pathname: "/approvals" } } as never,
+      {
+        nextUrl: { pathname: "/.well-known/oauth-protected-resource" },
+      } as never,
       undefined
     ) as Response;
 
@@ -144,16 +150,10 @@ describe("middleware MCP vs session protect wiring", () => {
     expect(response.status).toBe(503);
   });
 
-  it("still returns 503 on a preview host, even with the old bypass flag set", async () => {
+  it("still answers 404 on a preview host, even with the old bypass flag set", async () => {
     process.env.CLERK_SECRET_KEY = "";
-    // The flag no longer exists; setting it must not reopen the bypass.
     process.env.ADMIN_ALLOW_UNAUTHENTICATED_PREVIEW = "true";
-
-    jest.resetModules();
-    jest.doMock("@repo/auth/server", () => ({
-      clerkMiddleware: jest.fn(() => () => undefined),
-      createRouteMatcher: () => () => false,
-    }));
+    mockAuth();
 
     const mod = await import("../../../middleware");
     const response = mod.default(
@@ -166,6 +166,6 @@ describe("middleware MCP vs session protect wiring", () => {
       undefined
     ) as Response;
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(404);
   });
 });

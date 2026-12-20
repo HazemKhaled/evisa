@@ -1,158 +1,70 @@
-# GetTravelVisa Admin Panel
+# GetTravelVisa admin worker (headless)
 
-Admin panel for managing visa catalog content and data for GetTravelVisa.com.
+**This app is intentionally headless.** It has no pages, no UI and no server actions. It exists to
+serve the admin MCP endpoint and nothing else.
 
-## Setup
+## Why
 
-### 1. Install Dependencies
+The owner does not use an admin UI, and the MCP covers everything it did: every country, visa type,
+eligibility rule, blog post and tag is created and updated through MCP tools. Keeping a second
+front end meant maintaining two implementations of the same writes, so the UI was deleted instead of
+left to rot.
 
-From the project root:
+**A future admin is rebuilt from scratch on the design system (`@repo/ui`).** It is not restored
+from git history: the old panel predates the current design system, and its dialogs, tables and
+forms are not the pattern we want to bring back.
 
-```bash
-pnpm install
-```
+## What this worker serves
 
-### 2. Configure Environment Variables
+| Route                                         | Purpose                                                        |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| `POST /api/mcp`                               | The MCP endpoint (JSON-RPC 2.0). Clerk OAuth access token only. |
+| `GET /api/mcp`                                | Status read for an authenticated client.                       |
+| `GET /.well-known/oauth-protected-resource`   | MCP resource metadata.                                         |
+| `GET /.well-known/oauth-authorization-server` | MCP authorization-server metadata.                             |
+| `GET /api/health`                             | Liveness probe. No Clerk involvement.                          |
 
-Copy the example environment file:
+Everything else answers **404** from `src/middleware.ts`. See [`MCP.md`](./MCP.md) for the endpoint
+contract, auth, the tool list and the audit format.
 
-```bash
-cd apps/admin
-cp .env.example .env.local
-```
+There is no static token: a client completes Clerk OAuth and the access token's audience must be
+`https://admin.gettravelvisa.com/api/mcp` (`MCP_RESOURCE_URL`).
 
-Edit `.env.local` and add your Clerk keys from [Clerk Dashboard](https://dashboard.clerk.com/last-active?path=api-keys):
+## Where the logic lives now
 
-```bash
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-```
+| Concern                         | File                                               |
+| ------------------------------- | -------------------------------------------------- |
+| Tool definitions (JSON schema)  | `src/lib/mcp/tool-defs.ts`                         |
+| Tool implementations (writes)   | `src/lib/mcp/tools.ts`                             |
+| OAuth audience and scopes       | `src/lib/mcp/oauth.ts`                             |
+| Audit log line per tool call    | `src/lib/mcp/audit.ts`                             |
+| Public-site cache invalidation  | `src/lib/public-site-cache.ts`                     |
+| Visa eligibility proposals      | `src/lib/visa-proposals.ts`                        |
+| Daily eligibility ingest (cron) | `src/worker.ts` (03:10 UTC, from `wrangler.jsonc`) |
 
-Application data comes from the Cloudflare D1 binding `DB` in `wrangler.jsonc`.
+The MCP tools call `@repo/database` directly. They never depended on the deleted server actions in
+`src/actions/`, which is why the UI could go without touching a single tool.
 
-### 3. Run Development Server
+## Notes for whoever touches this next
 
-```bash
-# From project root
-pnpm dev:admin
+- Adding a page? Then Clerk session protection has to come back to `src/middleware.ts` first. It is
+  deliberately gone: `auth.protect()` on an app with no pages only redirects to a sign-in screen
+  with nowhere to return to.
+- The public site's ISR cache is invalidated from here. `apps/admin/wrangler.jsonc` and
+  `apps/website/wrangler.jsonc` bind the same `NEXT_TAG_CACHE_D1` database, so a publish through MCP
+  marks the live site stale. Do not point the two at different caches.
+- No delete tools exist on purpose. A record is retired with an update, not a delete.
 
-# Or from apps/admin directory
-pnpm dev
-```
-
-The admin panel will be available at [http://localhost:3001](http://localhost:3001)
-
-## Features
-
-### Authentication
-
-- Powered by [Clerk](https://clerk.com/)
-- Sign in/sign up with email
-- Route protection via middleware
-- User profile management
-
-### Management Interfaces
-
-- **Countries** - Manage destination and passport countries
-- **Visa Types** - Configure visa options and requirements
-- **Eligibility** - Define visa eligibility rules
-- **Blog Posts** - Create and manage blog content
-
-## Project Structure
-
-```
-apps/admin/
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx          # Root layout with ClerkProvider
-│   │   ├── page.tsx            # Dashboard
-│   │   ├── countries/          # Country management
-│   │   ├── visa-types/         # Visa type management
-│   │   ├── eligibility/        # Eligibility management
-│   │   └── blog-posts/         # Blog post management
-│   ├── lib/
-│   │   └── utils.ts            # Utility functions
-│   └── middleware.ts           # Clerk authentication
-├── .env.example                # Environment variables template
-├── .env.local                  # Local environment (git-ignored)
-├── components.json             # Shadcn UI configuration
-├── next.config.ts              # Next.js configuration
-├── tailwind.config.ts          # Tailwind CSS configuration
-└── wrangler.jsonc              # Cloudflare Workers config
-```
-
-## Development
-
-### Commands
+## Commands
 
 ```bash
-pnpm dev          # Start development server
-pnpm build        # Build for production
-pnpm start        # Start production server
-pnpm lint         # Run ESLint
-pnpm type-check   # Run TypeScript compiler
-pnpm test         # Run tests
+pnpm dev          # next dev on :3001 (route handlers only)
+pnpm build        # next build
+pnpm type-check   # tsc --noEmit
+pnpm lint         # eslint
+pnpm test         # jest
+pnpm deploy       # migrations check + opennextjs-cloudflare build + deploy
 ```
 
-### Adding Shadcn Components
-
-```bash
-# From apps/admin directory
-pnpm dlx shadcn@latest add button
-pnpm dlx shadcn@latest add table
-pnpm dlx shadcn@latest add dialog
-```
-
-### Using Shared Packages
-
-The admin app uses workspace packages:
-
-```typescript
-import { getCountryByCode } from "@repo/database";
-import { Button } from "@repo/ui";
-import { cn } from "@repo/utils";
-import { useAuth } from "@repo/auth";
-```
-
-## Deployment
-
-### Manual Deployment
-
-Deploy to production using the following commands:
-
-```bash
-# Build and deploy to Cloudflare
-pnpm deploy
-
-# Build and preview locally
-pnpm preview
-```
-
-**Production URL**: https://admin.gettravelvisa.com
-
-## Environment Variables
-
-| Variable                            | Description           | Required |
-| ----------------------------------- | --------------------- | -------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key | Yes      |
-| `CLERK_SECRET_KEY`                  | Clerk secret key      | Yes      |
-
-## Tech Stack
-
-- **Framework**: Next.js 15 with App Router
-- **Authentication**: Clerk
-- **Database**: Cloudflare D1 (via `@repo/database`)
-- **UI**: Shadcn UI + Tailwind CSS
-- **Deployment**: Cloudflare Workers (via OpenNext.js)
-- **Language**: TypeScript
-
-## Links
-
-- [Clerk Documentation](https://clerk.com/docs)
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Shadcn UI](https://ui.shadcn.com)
-- [OpenNext.js for Cloudflare](https://opennext.js.org/cloudflare)
-
-## Support
-
-For issues or questions, please refer to the main project documentation in the repository root.
+Environment: `CLERK_SECRET_KEY` is required (MCP answers 401 without it), `MCP_RESOURCE_URL` is
+optional. See `.env.example`.

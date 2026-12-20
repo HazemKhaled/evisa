@@ -21,18 +21,9 @@
   },
   "dependencies": {
     "@clerk/mcp-tools": "^1.2.1",
-    "@hookform/resolvers": "5.9.2",
     "@repo/auth": "workspace:*",
     "@repo/database": "workspace:*",
-    "@repo/ui": "workspace:*",
-    "@repo/utils": "workspace:*",
-    "@sentry/nextjs": "10.78.2",
-    "@tanstack/react-table": "8.21.3",
-    "date-fns": "4.4.0",
-    "lucide-react": "1.94.0",
-    "react-hook-form": "7.94.0",
-    "recharts": "2.15.4",
-    "zod": "4.6.7"
+    "@sentry/nextjs": "10.78.2"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*"
