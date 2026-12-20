@@ -602,6 +602,104 @@ export async function getPassportMobility(
   return cachedFn();
 }
 
+/** One row of the passport index: a passport that has hub data. */
+export interface PassportIndexEntry {
+  passportCode: string;
+  passportName: string;
+  /** Destinations we hold at least one active eligibility row for. */
+  destinationCount: number;
+  /** Same definition as the hub: visa-free + on-arrival + e-Visa. */
+  mobilityScore: number;
+}
+
+/**
+ * Every passport that has hub data, for /[locale]/passport.
+ *
+ * One grouped query rather than one getPassportMobility call per passport:
+ * counting distinct destinations per passport keeps the numbers consistent with
+ * the hub (a destination counts once even when several visa types match it),
+ * and the active/deleted country checks keep a deactivated passport out of the
+ * index the same way they keep it out of the sitemap.
+ */
+export async function getPassportIndex(
+  locale: string
+): Promise<PassportIndexEntry[]> {
+  const cachedFn = unstable_cache(
+    async (): Promise<PassportIndexEntry[]> => {
+      const db = getDb();
+
+      const [rows, activeCountries] = await Promise.all([
+        db
+          .select({
+            passportCode: visaEligibility.passportCode,
+            passportName: countriesI18n.name,
+            destinationCount: sql<number>`count(distinct ${visaEligibility.destinationCode})`,
+            mobilityScore: sql<number>`count(distinct case when ${visaEligibility.eligibilityStatus} in ('visa_free', 'on_arrival', 'eta') then ${visaEligibility.destinationCode} end)`,
+          })
+          .from(visaEligibility)
+          .innerJoin(
+            countries,
+            and(
+              eq(countries.code, visaEligibility.destinationCode),
+              eq(countries.isActive, true),
+              isNull(countries.deletedAt)
+            )
+          )
+          .leftJoin(
+            countriesI18n,
+            and(
+              eq(countriesI18n.countryCode, visaEligibility.passportCode),
+              eq(countriesI18n.locale, locale)
+            )
+          )
+          .where(
+            and(
+              eq(visaEligibility.isActive, true),
+              isNull(visaEligibility.deletedAt),
+              sql`${visaEligibility.destinationCode} <> ${visaEligibility.passportCode}`
+            )
+          )
+          .groupBy(visaEligibility.passportCode, countriesI18n.name)
+          .orderBy(asc(countriesI18n.name)),
+        db
+          .select({ code: countries.code })
+          .from(countries)
+          .where(
+            and(eq(countries.isActive, true), isNull(countries.deletedAt))
+          ),
+      ]);
+
+      const active = new Set(
+        activeCountries.map(row => row.code?.trim().toUpperCase())
+      );
+
+      return rows
+        .map(row => ({
+          passportCode: (row.passportCode ?? "").trim().toUpperCase(),
+          passportName: row.passportName ?? "",
+          destinationCount: Number(row.destinationCount) || 0,
+          mobilityScore: Number(row.mobilityScore) || 0,
+        }))
+        .filter(
+          row =>
+            /^[A-Z]{2}$/.test(row.passportCode) && active.has(row.passportCode)
+        )
+        .map(row => ({
+          ...row,
+          passportName: row.passportName || row.passportCode,
+        }))
+        .sort((a, b) => a.passportName.localeCompare(b.passportName, locale));
+    },
+    ["passport-index", locale],
+    {
+      tags: ["visas", "countries", `passport-index-${locale}`],
+      revalidate: 86400,
+    }
+  );
+
+  return cachedFn();
+}
+
 /**
  * Get eligible visa types for a specific passport-destination combination
  *

@@ -19,6 +19,14 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/**",
       },
+      // Country flags render as images, not emoji: Windows has no glyph for
+      // regional-indicator pairs, so emoji flags print as letter codes there.
+      {
+        protocol: "https",
+        hostname: "flagcdn.com",
+        port: "",
+        pathname: "/**",
+      },
     ],
   },
   redirects: async () => [

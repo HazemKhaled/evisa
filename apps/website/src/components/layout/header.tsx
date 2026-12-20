@@ -36,6 +36,7 @@ export async function Header({ locale }: HeaderProps) {
                 navigationLabels={{
                   home: tNav("header.home"),
                   destinations: tNav("header.destinations"),
+                  passports: tNav("header.passports"),
                   blog: tNav("header.blog"),
                 }}
                 toggleMenuAriaLabel={tNav("aria.toggleMenu")}
@@ -68,6 +69,16 @@ export async function Header({ locale }: HeaderProps) {
                 >
                   <Link href={`/${locale}/d`}>
                     {tNav("header.destinations")}
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <NavigationMenuLink
+                  asChild
+                  className={navigationMenuTriggerStyle()}
+                >
+                  <Link href={`/${locale}/passport`}>
+                    {tNav("header.passports")}
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>

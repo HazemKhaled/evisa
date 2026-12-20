@@ -305,6 +305,31 @@ export default async function DestinationPage({
           />
         </section>
 
+        {/* Passport hub cross-link. Without an in-page path the hub is only
+            reachable through the sitemap, which is not enough for a reader
+            or a crawler. */}
+        <section className="bg-muted/50 py-10">
+          <div className="container mx-auto px-4">
+            <div className="bg-card flex flex-col items-start gap-4 rounded-xl border p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold">
+                  {t("passportHubLink.title")}
+                </h2>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {t("passportHubLink.description")}
+                </p>
+              </div>
+              <Link
+                href={`/${locale}/passport`}
+                className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+              >
+                {t("passportHubLink.cta")}
+                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* Visa-Free Entry Information */}
         {(destinationData.hasVisaFreeEntry ||
           destinationData.hasVisaOnArrival) && (

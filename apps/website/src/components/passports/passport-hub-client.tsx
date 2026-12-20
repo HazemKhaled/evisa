@@ -19,7 +19,8 @@ import type {
   PassportDestinationEntry,
   PassportDestinationStatus,
 } from "@/lib/services/visa-service";
-import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
+
+import { CountryFlag } from "../ui/country-flag";
 
 export const PASSPORT_HUB_STATUS_STYLES: Record<
   PassportDestinationStatus,
@@ -227,9 +228,7 @@ export function PassportHubClient({
                 >
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-semibold">
-                      <span aria-hidden="true">
-                        {getCountryFlagEmoji(destination.destinationCode)}
-                      </span>
+                      <CountryFlag code={destination.destinationCode} />
                       {destination.destinationName}
                     </span>
                     <Badge
@@ -244,17 +243,14 @@ export function PassportHubClient({
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
+                    {/* This slot answers "how long can I stay". A region here
+                        read as a duration ("Max stay: Asia"), so when there is
+                        no permitted stay we leave the slot empty rather than
+                        fill it with something else. */}
                     <span className="text-muted-foreground">
                       {destination.maxStayDays
                         ? `${translations.maxStayLabel}: ${translations.daysTemplate.replace("{{days}}", String(destination.maxStayDays))}`
-                        : destination.continent &&
-                            translations.regions[
-                              continentToRegionKey(destination.continent)
-                            ]
-                          ? translations.regions[
-                              continentToRegionKey(destination.continent)
-                            ]
-                          : destination.continent}
+                        : null}
                     </span>
                     <span className="text-primary inline-flex items-center gap-1 text-sm font-medium">
                       {translations.viewDetails}

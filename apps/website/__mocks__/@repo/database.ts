@@ -55,6 +55,7 @@ export const gte = jest.fn((col: unknown, val: unknown) => ({
   val,
 }));
 export const desc = jest.fn((col: unknown) => ({ order: "desc", col }));
+export const asc = jest.fn((col: unknown) => ({ order: "asc", col }));
 export const sql = Object.assign(
   jest.fn((_strings: TemplateStringsArray, ..._values: readonly unknown[]) => ({
     sql: true,
@@ -72,7 +73,12 @@ export const sql = Object.assign(
 );
 
 // Export table references as mocks
-export const countries = { code: "code", name: "name" };
+export const countries = {
+  code: "code",
+  name: "name",
+  isActive: "isActive",
+  deletedAt: "deletedAt",
+};
 export const countriesI18n = {
   countryCode: "countryCode",
   locale: "locale",
@@ -90,7 +96,10 @@ export const visaTypesI18n = {
 };
 export const visaEligibility = {
   destinationCode: "destinationCode",
+  passportCode: "passportCode",
   eligibilityStatus: "status",
+  isActive: "isActive",
+  deletedAt: "deletedAt",
 };
 export const blogPosts = { id: "id", slug: "slug" };
 export const blogPostsI18n = { postId: "postId", locale: "locale" };

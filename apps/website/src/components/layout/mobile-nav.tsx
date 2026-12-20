@@ -18,6 +18,7 @@ interface MobileNavProps {
   navigationLabels: {
     home: string;
     destinations: string;
+    passports: string;
     blog: string;
   };
   toggleMenuAriaLabel: string;
@@ -33,6 +34,7 @@ export function MobileNav({
   const navigationItems = [
     { href: `/${locale}`, label: navigationLabels.home },
     { href: `/${locale}/d`, label: navigationLabels.destinations },
+    { href: `/${locale}/passport`, label: navigationLabels.passports },
     { href: `/${locale}/blog`, label: navigationLabels.blog },
   ];
 

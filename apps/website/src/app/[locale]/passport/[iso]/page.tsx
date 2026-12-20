@@ -8,7 +8,7 @@ import {
   PassportHubClient,
   type PassportHubTranslations,
 } from "@/components/passports/passport-hub-client";
-import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
+import { PassportHubHero } from "@/components/passports/passport-hub-hero";
 import { env } from "@/lib/consts";
 import {
   generateBreadcrumbData,
@@ -16,6 +16,7 @@ import {
   generateCollectionPageJsonLd,
   generateFAQJsonLd,
 } from "@/lib/json-ld";
+import { buildDocumentTitle } from "@/lib/seo-metadata";
 import { getDestinationsListWithMetadata } from "@/lib/services/country-service";
 import {
   getPassportMobility,
@@ -23,7 +24,6 @@ import {
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { generateAlternatesMetadata } from "@/lib/utils";
-import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 
 export const revalidate = 86400; // Revalidate every 24 hours
 
@@ -114,10 +114,13 @@ export async function generateMetadata({
   );
 
   const currentYear = new Date().getFullYear();
-  const title = t("passportHubPage.meta.title", {
-    passport: mobility.passportName,
-    year: currentYear,
-  });
+  const { t: tCommon } = await getTranslation(locale, "common");
+  const title = buildDocumentTitle(
+    t("passportHubPage.meta.title", {
+      passport: mobility.passportName,
+    }),
+    tCommon("site.name")
+  );
   const description = t("passportHubPage.meta.description", {
     passport: mobility.passportName,
     year: currentYear,
@@ -126,7 +129,7 @@ export async function generateMetadata({
   });
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates,
     openGraph: {
@@ -201,10 +204,19 @@ export default async function PassportHubPage({
   };
 
   // Structured data: BreadcrumbList, CollectionPage (ItemList of
-  // destinations), FAQPage
+  // destinations), FAQPage. The breadcrumb mirrors the visible one, so the
+  // hub is reachable from the destination catalog in the markup as well.
   const breadcrumbJsonLd = generateBreadcrumbListJsonLd(
     generateBreadcrumbData([
       { name: tNav("breadcrumb.home"), url: `${env.baseUrl}/${locale}` },
+      {
+        name: tNav("breadcrumb.destinations"),
+        url: `${env.baseUrl}/${locale}/d`,
+      },
+      {
+        name: tNav("breadcrumb.passports"),
+        url: `${env.baseUrl}/${locale}/passport`,
+      },
       {
         name: mobility.passportName,
         url: pageUrl,
@@ -259,81 +271,34 @@ export default async function PassportHubPage({
   ]);
 
   return (
-    <>
+    <main id="main-content" className="min-h-screen">
       <MultipleJsonLd data={[breadcrumbJsonLd, collectionJsonLd, faqJsonLd]} />
 
-      {/* Hero with live Mobility Score */}
-      <section className="bg-primary text-primary-foreground">
-        <div className="container mx-auto px-4 py-16">
-          <PageBreadcrumb
-            items={[
-              {
-                label: tNav("breadcrumb.home"),
-                href: `/${locale}`,
-              },
-              {
-                label: mobility.passportName,
-              },
-            ]}
-          />
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className="text-5xl"
-              role="img"
-              aria-label={mobility.passportName}
-            >
-              {getCountryFlagEmoji(passportCode)}
-            </span>
-            <h1 className="text-3xl font-bold sm:text-4xl">
-              {t("passportHubPage.hero.heading", {
-                passport: mobility.passportName,
-                year: currentYear,
-              })}
-            </h1>
-          </div>
-
-          <p
-            data-testid="passport-hub-subheading"
-            className="mt-4 mb-8 max-w-3xl text-lg text-white/90"
-          >
-            {t("passportHubPage.hero.subheading", {
-              passport: mobility.passportName,
-              total: mobility.destinations.length,
-            })}
-          </p>
-
-          {/* Mobility Score + status breakdown counters */}
-          <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            <div
-              data-testid="passport-hub-mobility-score"
-              className="rounded-lg bg-white/10 p-4 backdrop-blur-sm"
-            >
-              <div className="text-xs text-white/75">
-                {t("passportHubPage.hero.mobilityScoreLabel")}
-              </div>
-              <div className="mt-1 text-2xl font-bold">
-                {mobility.mobilityScore}
-              </div>
-            </div>
-
-            {STATUS_ORDER.map(status => (
-              <div
-                key={status}
-                data-testid={`passport-hub-count-${status}`}
-                className="rounded-lg bg-white/10 p-4 backdrop-blur-sm"
-              >
-                <div className="text-xs text-white/75">
-                  {statusLabels[status]}
-                </div>
-                <div className="mt-1 text-2xl font-bold">
-                  {mobility.statusCounts[status]}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <PassportHubHero
+        locale={locale}
+        passportCode={passportCode}
+        passportName={mobility.passportName}
+        heading={t("passportHubPage.hero.heading", {
+          passport: mobility.passportName,
+          year: currentYear,
+        })}
+        subheading={t("passportHubPage.hero.subheading", {
+          passport: mobility.passportName,
+          total: mobility.destinations.length,
+        })}
+        imageAlt={t("passportHubPage.hero.imageAlt", {
+          passport: mobility.passportName,
+        })}
+        mobilityScore={mobility.mobilityScore}
+        mobilityScoreLabel={t("passportHubPage.hero.mobilityScoreLabel")}
+        statusCounts={mobility.statusCounts}
+        statusLabels={statusLabels}
+        breadcrumbLabels={{
+          home: tNav("breadcrumb.home"),
+          destinations: tNav("breadcrumb.destinations"),
+          passports: tNav("breadcrumb.passports"),
+        }}
+      />
 
       {/* Filterable destination lists */}
       <section className="container mx-auto px-4 py-12">
@@ -390,6 +355,6 @@ export default async function PassportHubPage({
           ))}
         </div>
       </section>
-    </>
+    </main>
   );
 }

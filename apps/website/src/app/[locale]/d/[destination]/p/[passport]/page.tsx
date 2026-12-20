@@ -530,6 +530,18 @@ export default async function PassportDestinationPage({
                     destination: destinationData.localizedName,
                   })}
                 </Link>
+
+                {/* Path back to the passport hub, so the hub is reachable
+                    from every destination-passport page. */}
+                <Link
+                  href={`/${locale}/passport/${passportCode}`}
+                  data-testid="passport-hub-link"
+                  className="text-sm font-medium text-white/85 underline-offset-4 hover:text-white hover:underline"
+                >
+                  {t("passportDestinationPage.allDestinationsForPassport", {
+                    passport: eligibilityInfo.passportName,
+                  })}
+                </Link>
               </div>
             </div>
           </div>

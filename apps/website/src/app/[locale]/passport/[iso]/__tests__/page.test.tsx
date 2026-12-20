@@ -160,7 +160,11 @@ describe("PassportHubPage", () => {
           "https://gettravelvisa.com/en/passport/US"
         );
 
-        expect(metadata.title).toContain("passportHubPage.meta.title");
+        // The hub title bypasses the layout template so buildDocumentTitle can
+        // hold it inside the SERP limit, so it arrives as an absolute title.
+        expect((metadata.title as { absolute: string }).absolute).toContain(
+          "passportHubPage.meta.title"
+        );
         expect(metadata.description).toContain(
           "passportHubPage.meta.description"
         );
