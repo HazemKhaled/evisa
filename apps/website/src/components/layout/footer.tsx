@@ -60,6 +60,14 @@ export async function Footer({ locale }: FooterProps) {
                   {tNav("footer.privacy")}
                 </Link>
               </li>
+              <li>
+                <Link
+                  href={`/${locale}/data-sources`}
+                  className="text-base text-gray-300 hover:text-white"
+                >
+                  {tNav("footer.data_sources")}
+                </Link>
+              </li>
             </ul>
           </div>
           <div>

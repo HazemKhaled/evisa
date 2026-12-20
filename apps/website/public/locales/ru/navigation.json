@@ -24,7 +24,8 @@
     "phone": "Телефон",
     "address": "Адрес офиса",
     "social_media": "Социальные сети",
-    "copyright": "© {{year}} GetTravelVisa.com. Все права защищены."
+    "copyright": "© {{year}} GetTravelVisa.com. Все права защищены.",
+    "data_sources": "Data sources"
   },
   "breadcrumb": {
     "home": "Главная",

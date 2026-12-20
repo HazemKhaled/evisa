@@ -16,6 +16,10 @@ export const MCP_TOOL_NAMES = [
   "get_eligibility",
   "create_eligibility",
   "update_eligibility",
+  "list_visa_eligibility_proposals",
+  "count_visa_eligibility_proposals",
+  "approve_visa_eligibility_proposal",
+  "reject_visa_eligibility_proposal",
   "list_blog_posts",
   "get_blog_post",
   "create_blog_post",
@@ -280,6 +284,62 @@ export const MCP_TOOLS = [
         i18n: i18nEligibility,
       },
       required: ["id"],
+    },
+  },
+  {
+    name: "list_visa_eligibility_proposals",
+    description:
+      "List pending visa eligibility proposals: rules the two live sources disagree about, with both values and the stored one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        destinationCode: { type: "string" },
+        passportCode: { type: "string" },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "count_visa_eligibility_proposals",
+    description:
+      "Count visa eligibility proposals by state. Use it for the periodic 'N waiting for approval' nudge.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "approve_visa_eligibility_proposal",
+    description:
+      "Approve a pending proposal and write the chosen source's values to visa eligibility. Records who approved it and when. Refuses if the proposal's version has changed since it was read.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        source: { type: "string", enum: ["travelnow", "riedel"] },
+        note: { type: "string" },
+        version: {
+          type: "number",
+          description:
+            "The version returned by list_visa_eligibility_proposals for this row.",
+        },
+      },
+      required: ["id", "source", "version"],
+    },
+  },
+  {
+    name: "reject_visa_eligibility_proposal",
+    description:
+      "Reject a pending proposal. No visa data changes; the decision and who made it are recorded. Refuses if the proposal's version has changed since it was read.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        note: { type: "string" },
+        version: {
+          type: "number",
+          description:
+            "The version returned by list_visa_eligibility_proposals for this row.",
+        },
+      },
+      required: ["id", "version"],
     },
   },
   {

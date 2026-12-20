@@ -24,7 +24,8 @@
     "phone": "Telefon",
     "address": "Büroadresse",
     "social_media": "Soziale Medien",
-    "copyright": "© {{year}} GetTravelVisa.com. Alle Rechte vorbehalten."
+    "copyright": "© {{year}} GetTravelVisa.com. Alle Rechte vorbehalten.",
+    "data_sources": "Data sources"
   },
   "breadcrumb": {
     "home": "Startseite",

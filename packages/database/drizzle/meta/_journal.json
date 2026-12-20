@@ -43,6 +43,20 @@
       "when": 1797712103342,
       "tag": "0009_max_stay_provenance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797712104342,
+      "tag": "0010_visa_eligibility_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797712105342,
+      "tag": "0011_visa_eligibility_proposals_version",
+      "breakpoints": true
     }
   ]
 }

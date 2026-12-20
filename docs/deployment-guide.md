@@ -167,9 +167,10 @@ pnpm test:coverage
 
 ### How a deploy happens
 
-There is no deploy workflow. `.github/workflows` holds one file, `test.yml` (type-check, lint,
-tests and an OpenNext build on every push to `main` and every pull request). Nothing deploys from a
-merge, a tag or a GitHub release, and pushing a tag does nothing.
+There is no deploy workflow. `.github/workflows` holds two files: `test.yml` (type-check, lint,
+tests and an OpenNext build on every push to `main` and every pull request) and
+the admin Worker's cron trigger (daily visa eligibility ingestion). Nothing deploys from a merge, a
+tag or a GitHub release, and pushing a tag does nothing.
 
 Deploying is a manual `wrangler deploy` from a local checkout. Production is the top-level
 configuration in each wrangler file, so there is no `--env` flag:
@@ -368,9 +369,9 @@ wrangler secret list --config apps/admin/wrangler.jsonc
 
 Only the two existing workflows read repository secrets:
 
-| Secret          | Workflow   | Description     |
-| --------------- | ---------- | --------------- |
-| `CODECOV_TOKEN` | `test.yml` | Coverage upload |
+| Secret                  | Workflow                      | Description                      |
+| ----------------------- | ----------------------------- | -------------------------------- |
+| `CODECOV_TOKEN`         | `test.yml`                    | Coverage upload                  |
 
 There are no deployment secrets, because nothing in Actions deploys.
 
@@ -387,8 +388,17 @@ CI runs checks; deployment is manual.
 - A second job builds both OpenNext apps (`opennextjs-cloudflare build` for `@repo/website` and
   `@repo/admin`), so a build break fails the pull request.
 
-There is no `deploy.yml`, and no workflow runs `wrangler deploy`. Deployment is the manual
-sequence in the Deployment section above.
+### Visa eligibility ingest (Cloudflare Cron Trigger)
+
+- Runs in the admin Worker, not in GitHub Actions: `apps/admin/src/worker.ts` wraps the generated
+  OpenNext worker and adds a `scheduled` handler, and `apps/admin/wrangler.jsonc` declares
+  `triggers.crons` at `10 3 * * *` (03:10 UTC, 06:10 Asia/Riyadh).
+- It calls the same `runVisaEligibilityIngest` the CLI calls, so there is one implementation.
+- Applies only rules both sources agree on, queues disagreements for an admin, and fails the
+  invocation when either source has stopped refreshing.
+- No Cloudflare API token or account id is involved: the Worker already has the `DB` binding.
+- A failed run is visible in Workers Logs (observability is enabled for this Worker) rather than as
+  a red GitHub job, which is the trade for not needing a token.
 
 ---
 

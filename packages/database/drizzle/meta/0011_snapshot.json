@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2f570690-431e-4704-b4dd-6c126adad372",
-  "prevId": "8106e1b9-7647-423b-b2af-8872707219d5",
+  "id": "755b9a57-bed3-4100-a65a-8a7b15881821",
+  "prevId": "b69cdc01-1570-405e-8620-1792b53f593f",
   "tables": {
     "affiliate_partners": {
       "name": "affiliate_partners",
@@ -1373,6 +1373,232 @@
         "visa_types_i18n_visa_type_id_visa_types_id_fk": {
           "name": "visa_types_i18n_visa_type_id_visa_types_id_fk",
           "tableFrom": "visa_types_i18n",
+          "tableTo": "visa_types",
+          "columnsFrom": [
+            "visa_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "visa_eligibility_proposals": {
+      "name": "visa_eligibility_proposals",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "destination_code": {
+          "name": "destination_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "passport_code": {
+          "name": "passport_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visa_type_id": {
+          "name": "visa_type_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "current_status": {
+          "name": "current_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "current_max_stay_days": {
+          "name": "current_max_stay_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "travelnow_status": {
+          "name": "travelnow_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "travelnow_max_stay_days": {
+          "name": "travelnow_max_stay_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "travelnow_observed_at": {
+          "name": "travelnow_observed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "riedel_status": {
+          "name": "riedel_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "riedel_max_stay_days": {
+          "name": "riedel_max_stay_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "riedel_observed_at": {
+          "name": "riedel_observed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "riedel_revision": {
+          "name": "riedel_revision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "change_kind": {
+          "name": "change_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "detected_at": {
+          "name": "detected_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%s', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%s', 'now'))"
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "decision_note": {
+          "name": "decision_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "applied_source": {
+          "name": "applied_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_visa_eligibility_proposals_state": {
+          "name": "idx_visa_eligibility_proposals_state",
+          "columns": [
+            "state",
+            "detected_at"
+          ],
+          "isUnique": false
+        },
+        "uq_visa_eligibility_proposals_rule": {
+          "name": "uq_visa_eligibility_proposals_rule",
+          "columns": [
+            "destination_code",
+            "passport_code",
+            "visa_type_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "visa_eligibility_proposals_destination_code_countries_code_fk": {
+          "name": "visa_eligibility_proposals_destination_code_countries_code_fk",
+          "tableFrom": "visa_eligibility_proposals",
+          "tableTo": "countries",
+          "columnsFrom": [
+            "destination_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "visa_eligibility_proposals_passport_code_countries_code_fk": {
+          "name": "visa_eligibility_proposals_passport_code_countries_code_fk",
+          "tableFrom": "visa_eligibility_proposals",
+          "tableTo": "countries",
+          "columnsFrom": [
+            "passport_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "visa_eligibility_proposals_visa_type_id_visa_types_id_fk": {
+          "name": "visa_eligibility_proposals_visa_type_id_visa_types_id_fk",
+          "tableFrom": "visa_eligibility_proposals",
           "tableTo": "visa_types",
           "columnsFrom": [
             "visa_type_id"

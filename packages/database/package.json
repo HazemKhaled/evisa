@@ -9,6 +9,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.migrations.production.jsonc",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.migrations.production.jsonc",
+    "db:ingest-visa-eligibility": "tsx src/scripts/ingest-visa-eligibility.cli.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "jest",

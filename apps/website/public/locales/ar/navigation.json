@@ -24,7 +24,8 @@
     "phone": "الهاتف",
     "address": "عنوان المكتب",
     "social_media": "وسائل التواصل الاجتماعي",
-    "copyright": "© {{year}} الفيزا الإلكترونية. جميع الحقوق محفوظة."
+    "copyright": "© {{year}} الفيزا الإلكترونية. جميع الحقوق محفوظة.",
+    "data_sources": "Data sources"
   },
   "breadcrumb": {
     "home": "الرئيسية",

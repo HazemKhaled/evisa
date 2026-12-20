@@ -34,6 +34,13 @@ import {
   invalidatePublicVisaTypes,
   purgeBlogPostIncrementalCache,
 } from "@/lib/public-site-cache";
+import {
+  approveProposal,
+  getProposalCounts,
+  listPendingProposals,
+  ProposalError,
+  rejectProposal,
+} from "@/lib/visa-proposals";
 
 import { logMcpAudit } from "./audit";
 import { type McpToolName } from "./tool-defs";
@@ -2160,6 +2167,112 @@ async function flushAllCaches(ctx: ToolCallContext): Promise<ToolCallResult> {
   });
 }
 
+async function listVisaEligibilityProposals(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const queue = await listPendingProposals({
+    destinationCode: asString(args.destinationCode),
+    passportCode: asString(args.passportCode),
+    limit: asNumber(args.limit),
+  });
+
+  return audit(
+    ctx,
+    "list_visa_eligibility_proposals",
+    "visa_eligibility_proposal",
+    null,
+    {
+      ok: true,
+      data: queue,
+    }
+  );
+}
+
+async function countVisaEligibilityProposals(
+  ctx: ToolCallContext
+): Promise<ToolCallResult> {
+  const counts = await getProposalCounts();
+  return audit(
+    ctx,
+    "count_visa_eligibility_proposals",
+    "visa_eligibility_proposal",
+    null,
+    { ok: true, data: counts }
+  );
+}
+
+async function approveVisaEligibilityProposal(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  try {
+    const decision = await approveProposal({
+      id: args.id as number,
+      source: args.source as "travelnow" | "riedel",
+      note: asString(args.note),
+      expectedVersion: args.version as number,
+      actor: ctx.actor,
+    });
+    return audit(
+      ctx,
+      "approve_visa_eligibility_proposal",
+      "visa_eligibility_proposal",
+      decision.id,
+      { ok: true, data: decision }
+    );
+  } catch (error) {
+    return audit(
+      ctx,
+      "approve_visa_eligibility_proposal",
+      "visa_eligibility_proposal",
+      typeof args.id === "number" ? args.id : null,
+      {
+        ok: false,
+        error:
+          error instanceof ProposalError
+            ? error.message
+            : "Failed to approve the proposal",
+      }
+    );
+  }
+}
+
+async function rejectVisaEligibilityProposal(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  try {
+    const decision = await rejectProposal({
+      id: args.id as number,
+      note: asString(args.note),
+      expectedVersion: args.version as number,
+      actor: ctx.actor,
+    });
+    return audit(
+      ctx,
+      "reject_visa_eligibility_proposal",
+      "visa_eligibility_proposal",
+      decision.id,
+      { ok: true, data: decision }
+    );
+  } catch (error) {
+    return audit(
+      ctx,
+      "reject_visa_eligibility_proposal",
+      "visa_eligibility_proposal",
+      typeof args.id === "number" ? args.id : null,
+      {
+        ok: false,
+        error:
+          error instanceof ProposalError
+            ? error.message
+            : "Failed to reject the proposal",
+      }
+    );
+  }
+}
+
 export async function callMcpTool(
   name: string,
   args: Record<string, unknown>,
@@ -2190,6 +2303,14 @@ export async function callMcpTool(
       return createEligibility(ctx, args);
     case "update_eligibility":
       return updateEligibility(ctx, args);
+    case "list_visa_eligibility_proposals":
+      return listVisaEligibilityProposals(ctx, args);
+    case "count_visa_eligibility_proposals":
+      return countVisaEligibilityProposals(ctx);
+    case "approve_visa_eligibility_proposal":
+      return approveVisaEligibilityProposal(ctx, args);
+    case "reject_visa_eligibility_proposal":
+      return rejectVisaEligibilityProposal(ctx, args);
     case "list_blog_posts":
       return listBlogPosts(ctx, args);
     case "get_blog_post":

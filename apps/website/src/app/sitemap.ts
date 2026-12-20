@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "about", // About us
     "terms", // Terms and conditions
     "privacy", // Privacy policy
+    "data-sources", // Data sources and licences
     "d", // Destinations
   ];
 
