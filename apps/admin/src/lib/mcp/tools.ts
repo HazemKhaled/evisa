@@ -68,6 +68,47 @@ function asString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+function parseSourceUrl(
+  value: unknown
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return { ok: false, error: "sourceUrl must be a string" };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, error: "sourceUrl must be a valid URL" };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { ok: false, error: "sourceUrl must be an http or https URL" };
+  }
+  return { ok: true, value: trimmed };
+}
+
+/**
+ * Verification date as the caller supplies it - the date the page was read,
+ * never the time the tool ran.
+ */
+function parseVerifiedAt(
+  value: unknown
+): { ok: true; value: Date | null } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return { ok: false, error: "lastVerifiedAt must be an ISO date string" };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return { ok: false, error: "lastVerifiedAt must be a valid date" };
+  }
+  return { ok: true, value: parsed };
+}
+
 function asNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (
@@ -646,37 +687,46 @@ async function createVisaType(
   const destinationCode = asString(args.destinationCode)?.toUpperCase();
   const type = asString(args.type);
   const i18n = parseVisaI18n(args.i18n);
-  if (
-    !destinationCode ||
-    !type ||
-    args.duration === undefined ||
-    args.processingTime === undefined ||
-    args.fee === undefined
-  ) {
+  if (!destinationCode || !type || args.fee === undefined) {
     return audit(ctx, "create_visa_type", "visa_type", null, {
       ok: false,
       error:
-        "destinationCode, type, duration, processingTime, and fee are required (pass null for an unknown value)",
+        "destinationCode, type, and fee are required (pass null for an unknown value)",
     });
   }
-  const duration = parseNullableNumber(args.duration, "duration");
-  const processingTime = parseNullableNumber(
-    args.processingTime,
-    "processingTime"
-  );
+  // Duration and processing time are optional: a record without them is still
+  // useful, and the card simply omits the tile. Fee stays required because the
+  // "Free" badge and the affiliate gate both read it.
+  const duration =
+    args.duration === undefined
+      ? { ok: true, value: null }
+      : parseNullableNumber(args.duration, "duration");
+  const processingTime =
+    args.processingTime === undefined
+      ? { ok: true, value: null }
+      : parseNullableNumber(args.processingTime, "processingTime");
   const fee = parseNullableNumber(args.fee, "fee");
   const maxStay: ParsedNumber =
     args.maxStay === undefined
       ? { ok: true, value: null }
       : parseNullableNumber(args.maxStay, "maxStay");
-  const sourceUrl: ParsedUrl =
-    args.sourceUrl === undefined
-      ? { ok: true, value: null }
-      : parseNullableUrl(args.sourceUrl, "sourceUrl");
-  const lastVerifiedAt: ParsedTimestamp =
-    args.lastVerifiedAt === undefined
-      ? { ok: true, value: null }
-      : parseNullableTimestamp(args.lastVerifiedAt, "lastVerifiedAt");
+  // Provenance goes through the strict parsers: a blank string means "no
+  // provenance recorded" rather than an invalid value, which is what an editor
+  // clearing the field sends.
+  const sourceUrl = parseSourceUrl(args.sourceUrl);
+  if (!sourceUrl.ok) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: sourceUrl.error,
+    });
+  }
+  const lastVerifiedAt = parseVerifiedAt(args.lastVerifiedAt);
+  if (!lastVerifiedAt.ok) {
+    return audit(ctx, "create_visa_type", "visa_type", null, {
+      ok: false,
+      error: lastVerifiedAt.error,
+    });
+  }
   const isFreeValid =
     args.isFree === undefined || asBoolean(args.isFree) !== undefined;
   const parsed: { ok: boolean; error?: string }[] = [
@@ -684,8 +734,6 @@ async function createVisaType(
     processingTime,
     fee,
     maxStay,
-    sourceUrl,
-    lastVerifiedAt,
   ];
   const invalid = parsed.find(entry => !entry.ok);
   if (invalid) {
