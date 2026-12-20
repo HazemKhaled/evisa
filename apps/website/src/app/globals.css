@@ -236,13 +236,12 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
+  /* accent, secondary and destructive are mapped by @repo/ui's tokens.css, which
+     points them at --muted, --foreground and --stop. Remapping them here to
+     --accent / --secondary / --destructive, the variables the old palette
+     deleted, made bg-accent, bg-secondary and bg-destructive resolve to nothing. */
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
