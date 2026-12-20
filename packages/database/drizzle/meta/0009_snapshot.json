@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "30047532-ac71-4aed-a056-8411d272a4ea",
-  "prevId": "933baafb-cfb0-4729-98c8-e14173ae26e3",
+  "id": "2f570690-431e-4704-b4dd-6c126adad372",
+  "prevId": "8106e1b9-7647-423b-b2af-8872707219d5",
   "tables": {
     "affiliate_partners": {
       "name": "affiliate_partners",
@@ -580,6 +580,91 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "blog_tags_i18n": {
+      "name": "blog_tags_i18n",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "tag_id": {
+          "name": "tag_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%s', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%s', 'now'))"
+        }
+      },
+      "indexes": {
+        "idx_blog_tags_i18n_tag_locale": {
+          "name": "idx_blog_tags_i18n_tag_locale",
+          "columns": [
+            "tag_id",
+            "locale"
+          ],
+          "isUnique": false
+        },
+        "blog_tags_i18n_tag_id_locale_unique": {
+          "name": "blog_tags_i18n_tag_id_locale_unique",
+          "columns": [
+            "tag_id",
+            "locale"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "blog_tags_i18n_tag_id_blog_tags_id_fk": {
+          "name": "blog_tags_i18n_tag_id_blog_tags_id_fk",
+          "tableFrom": "blog_tags_i18n",
+          "tableTo": "blog_tags",
+          "columnsFrom": [
+            "tag_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "countries": {
       "name": "countries",
       "columns": {
@@ -859,6 +944,17 @@
           ],
           "isUnique": false
         },
+        "idx_visa_eligibility_dest_status_active": {
+          "name": "idx_visa_eligibility_dest_status_active",
+          "columns": [
+            "destination_code",
+            "eligibility_status",
+            "is_active",
+            "deleted_at"
+          ],
+          "isUnique": false,
+          "where": "eligibility_status IN ('visa_free', 'on_arrival') AND is_active = 1 AND deleted_at IS NULL"
+        },
         "visa_eligibility_destination_code_passport_code_visa_type_id_unique": {
           "name": "visa_eligibility_destination_code_passport_code_visa_type_id_unique",
           "columns": [
@@ -1133,6 +1229,20 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "max_stay_source_url": {
+          "name": "max_stay_source_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "max_stay_updated_at": {
+          "name": "max_stay_updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -1205,6 +1315,20 @@
         },
         "description": {
           "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "requirements": {
+          "name": "requirements",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "documents": {
+          "name": "documents",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

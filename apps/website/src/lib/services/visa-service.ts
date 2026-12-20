@@ -42,6 +42,9 @@ export interface VisaType {
   isFree: boolean;
   sourceUrl: string | null;
   lastVerifiedAt: Date | string | null;
+  /** Where max_stay came from; the dataset URL when the sync wrote it. */
+  maxStaySourceUrl?: string | null;
+  maxStayUpdatedAt?: Date | string | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   requirements: string[] | null;
@@ -60,6 +63,9 @@ export interface VisaTypeWithI18n {
   isFree: boolean;
   sourceUrl: string | null;
   lastVerifiedAt: Date | string | null;
+  /** Where max_stay came from: the dataset URL when the weekly sync wrote it. */
+  maxStaySourceUrl?: string | null;
+  maxStayUpdatedAt?: Date | string | null;
   requiresInterview: boolean;
   isMultiEntry: boolean;
   requirements: string[] | null;
@@ -606,6 +612,8 @@ export async function getRandomVisaTypes(
             isFree: visaTypes.isFree,
             sourceUrl: visaTypes.sourceUrl,
             lastVerifiedAt: visaTypes.lastVerifiedAt,
+            maxStaySourceUrl: visaTypes.maxStaySourceUrl,
+            maxStayUpdatedAt: visaTypes.maxStayUpdatedAt,
             requiresInterview: visaTypes.requiresInterview,
             isMultiEntry: visaTypes.isMultiEntry,
             requirements: visaTypes.requirements,
@@ -655,6 +663,8 @@ export async function getRandomVisaTypes(
           isFree: result.isFree,
           sourceUrl: result.sourceUrl,
           lastVerifiedAt: result.lastVerifiedAt,
+          maxStaySourceUrl: result.maxStaySourceUrl,
+          maxStayUpdatedAt: result.maxStayUpdatedAt,
           requiresInterview: result.requiresInterview,
           isMultiEntry: result.isMultiEntry,
           requirements: result.localizedRequirements ?? result.requirements,
