@@ -8,7 +8,14 @@ const mockDbConnection = dbConnection as jest.Mocked<typeof dbConnection>;
 
 function queryChain<T>(rows: T): Promise<T> & Record<string, jest.Mock> {
   const query = Promise.resolve(rows) as Promise<T> & Record<string, jest.Mock>;
-  for (const method of ["from", "innerJoin", "where", "orderBy", "limit"]) {
+  for (const method of [
+    "from",
+    "innerJoin",
+    "leftJoin",
+    "where",
+    "orderBy",
+    "limit",
+  ]) {
     query[method] = jest.fn().mockReturnValue(query);
   }
   return query;

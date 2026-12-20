@@ -11,6 +11,7 @@ function createMockQuery<T>(data: T) {
   Object.assign(mockQuery, {
     from: jest.fn().mockReturnThis(),
     innerJoin: jest.fn().mockReturnThis(),
+    leftJoin: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
@@ -18,6 +19,7 @@ function createMockQuery<T>(data: T) {
   return mockQuery as Promise<T> & {
     from: jest.Mock;
     innerJoin: jest.Mock;
+    leftJoin: jest.Mock;
     where: jest.Mock;
     orderBy: jest.Mock;
     limit: jest.Mock;
@@ -41,7 +43,12 @@ const postRow = {
 
 function mockRows(
   posts: unknown[],
-  tags: { postId: number; tagSlug: string; tagName: string | null }[]
+  tags: {
+    postId: number;
+    tagSlug: string;
+    tagName: string | null;
+    localizedTagName?: string | null;
+  }[]
 ) {
   mockDbConnection.getDb.mockReturnValue({
     select: jest
@@ -74,6 +81,33 @@ describe("blog post tag labels", () => {
     expect(post.tags).toEqual(["indian-passport", "visa-requirements"]);
     expect(post.tagLabels).toEqual({
       "indian-passport": "Indian Passport",
+      "visa-requirements": "Visa requirements",
+    });
+  });
+
+  it("prefers the locale's tag name and falls back to the stored one", async () => {
+    mockRows(
+      [postRow],
+      [
+        {
+          postId: 7,
+          tagSlug: "indian-passport",
+          tagName: "Indian Passport",
+          localizedTagName: "جواز هندي",
+        },
+        {
+          postId: 7,
+          tagSlug: "visa-requirements",
+          tagName: "Visa requirements",
+          localizedTagName: null,
+        },
+      ]
+    );
+
+    const [post] = await getAllBlogPosts("ar");
+
+    expect(post.tagLabels).toEqual({
+      "indian-passport": "جواز هندي",
       "visa-requirements": "Visa requirements",
     });
   });
