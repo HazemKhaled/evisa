@@ -10,15 +10,15 @@ PNPM monorepo with two Next.js 16 apps deployed to Cloudflare Workers via OpenNe
 | ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Website**        | `apps/website/src/app/**` (pages, `[locale]`, sitemaps, `middleware.ts`)            | Public, unauthenticated; `gettravelvisa.com` (worker `gtv`). Renders catalog + blog (markdown, JSON-LD).                                                            |
 | **Public API**     | `apps/website/src/app/api/**`, `.well-known/**`, `apps/website/src/lib/services/**` | `/api/search`, `/api/eligibility`, `/api/mcp` (JSON-RPC tools), `/api/markdown-negotiation` (same-origin fetch, forwards cookies), `/api/health`. Read-only.        |
-| **Admin**          | `apps/admin/src/**` (server actions in `src/actions/*`, pages, `middleware.ts`)     | `admin.gettravelvisa.com` (worker `gtv-admin`); CRUD for countries, visa types, eligibility, blog posts; invalidates public cache (`lib/public-site-cache.ts`).     |
-| **Auth**           | `packages/auth/**`, `apps/admin/src/middleware.ts`                                  | Clerk. `clerkMiddleware()` with no route protection; `requireAdminAuth()` checks only that a userId exists (no role). Read actions (`get*`) do not call it.         |
+| **Admin**          | `apps/admin/src/**` (MCP route in `src/app/api/mcp/*`, `src/lib/mcp/*`, `middleware.ts`, `worker.ts`) | `admin.gettravelvisa.com` (worker `gtv-admin`); headless — no pages, no server actions. MCP read/write tools for countries, visa types, eligibility, blog posts, tags; invalidates public cache (`lib/public-site-cache.ts`). |
+| **Auth**           | `packages/auth/**`, `apps/admin/src/middleware.ts`, `apps/admin/src/app/api/mcp/*`   | Clerk. The MCP route verifies an OAuth access token with `clerkInstrumentHandler` (audience + scopes); `middleware.ts` runs `clerkMiddleware()` for request context only and protects no route. |
 | **Database**       | `packages/database/**`, `apps/website/migrations`                                   | Drizzle schema, seeds, migrations; Cloudflare D1 (SQLite).                                                                                                          |
 | **Infrastructure** | `apps/*/wrangler.jsonc`, `apps/*/open-next.config.ts`, `.github/workflows/**`       | Workers, shared D1 tag cache `gtv-opennext-cache`, R2 incremental cache, preview URLs enabled with separate preview D1/R2. CI only runs checks; deploys are manual. |
 
 ## Trust boundaries & entry points
 
 - Internet → Website / Public API: anyone, no auth.
-- Internet → Admin: Clerk sign-in. **User: sign-up is disabled; only the owner and invited team members have accounts.** Server actions are reachable by POST to the admin worker by anyone, so each action must enforce auth itself.
+- Internet → Admin: Clerk OAuth on `/api/mcp` only. **User: sign-up is disabled; only the owner and invited team members have accounts.** The MCP route verifies the token before any tool runs; there are no server actions or pages left to reach.
 - Admin worker → shared D1 tag cache → Website cache (cross-worker invalidation).
 - Workers → Cloudflare D1 (binding), Sentry, GTM, Jitsu (client-side).
 
@@ -50,7 +50,8 @@ PNPM monorepo with two Next.js 16 apps deployed to Cloudflare Workers via OpenNe
 
 ## Known weaknesses
 
-- Admin read server actions (`get*` in `apps/admin/src/actions/*`) skip `requireAdminAuth()` and the admin middleware protects no routes, so anonymous users can read drafts, unpublished posts and soft-deleted/inactive rows.
+- Any valid Clerk OAuth token with this endpoint's audience can call every MCP tool: there is no per-user role check, so access rests on Clerk account issuance (sign-up disabled, invited accounts only).
+- Formerly: admin read server actions (`get*` in `src/actions/*`) skipped `requireAdminAuth()`, so anonymous users could read drafts, unpublished posts and soft-deleted rows. Those actions were deleted in December 2026 along with the admin UI; this is closed by removal.
 
 ## Open questions
 

@@ -16,7 +16,7 @@ The GetTravelVisa.com platform helps users travel with minimal visa requirements
 - Destination-based visa catalog with eligibility checking
 - Blog for destination content
 - Modern, responsive design with accessibility features
-- Admin panel for content and data management
+- Headless admin worker serving the MCP endpoint (no UI)
 
 ## Monorepo Structure
 
@@ -29,16 +29,16 @@ apps/
 │   ├── package.json       # Website dependencies
 │   ├── next.config.ts     # Next.js configuration
 │   └── wrangler.jsonc     # Cloudflare Workers config
-└── admin/                 # Admin panel Next.js application
-    ├── src/               # Admin source code
-    │   └── app/
-    │       ├── countries/    # Country management
-    │       ├── visa-types/   # Visa type management
-    │       ├── eligibility/  # Eligibility management
-    │       └── blog-posts/   # Blog post management
+└── admin/                 # Admin worker, headless (MCP endpoint only)
+    ├── src/
+    │   ├── app/api/mcp/       # MCP endpoint (JSON-RPC over HTTP)
+    │   ├── app/.well-known/   # MCP OAuth discovery documents
+    │   ├── lib/mcp/           # Tool defs, implementations, OAuth, audit
+    │   ├── middleware.ts      # Clerk OAuth context; 404 for everything else
+    │   └── worker.ts          # Cron entrypoint (eligibility ingest)
     ├── package.json       # Admin dependencies
     ├── next.config.ts     # Next.js configuration
-    ├── middleware.ts      # Clerk authentication
+    ├── MCP.md             # Endpoint contract, auth and tool list
     └── wrangler.jsonc     # Cloudflare Workers config
 
 packages/
@@ -197,7 +197,7 @@ The project includes Next.js MCP server integration (available in Next.js 16+) t
 ### Authentication
 
 - **Clerk** for admin authentication (`@clerk/nextjs` latest)
-- Admin app uses Clerk middleware for route protection
+- The admin worker verifies a Clerk OAuth token in the MCP route handler; it protects no pages
 - Website has no authentication (public access)
 - Shared `@repo/auth` package exports Clerk utilities
 
@@ -351,21 +351,26 @@ pnpm --recursive lint
 pnpm test  # Runs in all packages with test script
 ```
 
-## Admin Panel
+## Admin Worker (headless, MCP only)
 
-The admin panel provides CRUD interfaces for managing:
+`apps/admin` has **no UI and no server actions on purpose**. It serves the admin MCP endpoint at
+`https://admin.gettravelvisa.com/api/mcp`, its OAuth discovery documents and `/api/health`; every
+other path answers 404. Content is managed through MCP tools:
 
-- **Countries**: Destination and passport countries with multilingual support
-- **Visa Types**: Visa options with duration, fees, and requirements
-- **Visa Eligibility**: Relationships between destinations, passports, and visas
-- **Blog Posts**: Content management with MDX support
+- **Countries**, **Visa Types**, **Visa Eligibility**, **Blog Posts**, **Tags** — read and write
+  tools, no deletes
+- Tool definitions: `apps/admin/src/lib/mcp/tool-defs.ts`; implementations:
+  `apps/admin/src/lib/mcp/tools.ts`
+- Endpoint contract: `apps/admin/MCP.md`
+
+Do not add pages back casually. A future admin is **rebuilt from scratch on the design system**
+(`@repo/ui`), not restored from history, and it has to restore Clerk session protection in
+`src/middleware.ts` first. See `apps/admin/README.md`.
 
 ### Admin Authentication
 
-- Uses Clerk for authentication
-- Environment variables required:
-  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-  - `CLERK_SECRET_KEY`
+- Clerk OAuth access token on the MCP endpoint (audience `https://admin.gettravelvisa.com/api/mcp`)
+- Server environment: `CLERK_SECRET_KEY` required, `MCP_RESOURCE_URL` optional
 - See `apps/admin/.env.example` for setup
 
 ### Admin Deployment
@@ -373,6 +378,7 @@ The admin panel provides CRUD interfaces for managing:
 - Manual deployment using `pnpm --filter @repo/admin deploy`
 - Configure appropriate wrangler environment for staging/production
 - Routes: `admin.gettravelvisa.com`
+- A daily cron (`10 3 * * *` UTC) runs the visa eligibility ingest from `src/worker.ts`
 
 ```
 
