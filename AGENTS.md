@@ -1,5 +1,9 @@
 # AGENTS.md
 
+**Before writing any UI, read [`packages/ui/DESIGN_SYSTEM.md`](packages/ui/DESIGN_SYSTEM.md).** Tokens live in
+`packages/ui/src/styles/tokens.css` and the components in `packages/ui/src/system`. Do not invent a colour, a
+size, a shadow or a status treatment: if the system does not cover what you need, add it there first.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. A multilingual travel visa processing application built with modern web technologies. Always refer to this document when working on the project to maintain consistency and quality.
 
 ## Project Overview
