@@ -80,6 +80,8 @@ const mobilityFixture = {
   passportCode: "US",
   passportName: "United States",
   mobilityScore: 3,
+  sourcedDestinationCount: 3,
+  unsourcedDestinationCount: 0,
   statusCounts: {
     visa_free: 2,
     on_arrival: 1,

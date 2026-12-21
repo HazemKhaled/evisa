@@ -126,22 +126,24 @@ describe("getPassportMobility", () => {
   });
 
   it("counts only sourced destinations in the score's denominator", async () => {
-    mockDb([
-      row("AE", "visa_free", {
-        sourceKind: "aggregate",
-        sourceUrls: ["https://www.mfa.gov.ae/en"],
-      }),
-      row("EG", "on_arrival", {
-        sourceKind: "government",
-        sourceUrls: ["https://www.mfa.gov.eg/en"],
-      }),
-      // A row with a status but no source: it counts toward the numerator's
-      // buckets, but it cannot be part of the total the score is out of.
-      row("GB", "required"),
-      // No row at all: a left-join miss, also excluded from the denominator.
-      row("FR", null),
-      [row("US", null, { name: "United States" })],
-    ]);
+    mockDb(
+      [
+        row("AE", "visa_free", {
+          sourceKind: "aggregate",
+          sourceUrls: ["https://www.mfa.gov.ae/en"],
+        }),
+        row("EG", "on_arrival", {
+          sourceKind: "government",
+          sourceUrls: ["https://www.mfa.gov.eg/en"],
+        }),
+        // A row with a status but no source: it counts toward the numerator's
+        // buckets, but it cannot be part of the total the score is out of.
+        row("GB", "required"),
+        // No row at all: a left-join miss, also excluded from the denominator.
+        row("FR", null),
+      ],
+      [row("US", null, { name: "United States" })]
+    );
 
     const result = await getPassportMobility("US", "en");
     const r = result as NonNullable<typeof result>;
