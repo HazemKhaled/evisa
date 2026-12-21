@@ -4,8 +4,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { computeCacheKey } from "@/lib/cache-purge";
 import { isKnownTag } from "@/lib/cache/keys";
+import { computeCacheKey } from "@/lib/cache-purge";
 
 interface PurgeRequestBody {
   paths?: string[];

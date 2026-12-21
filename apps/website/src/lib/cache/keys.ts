@@ -192,8 +192,8 @@ export const cacheEntry = {
       revalidate: 86400,
     },
   ],
-  visaTypeById: (visaTypeIdKey: string, locale: string): CacheEntry => [
-    ["visa-type-by-id", visaTypeIdKey, locale],
+  visaTypeById: (visaTypeId: string, locale: string): CacheEntry => [
+    ["visa-type-by-id", visaTypeId, locale],
     {
       tags: [T.visas, `${P.visaType}${visaTypeId}`, `${P.visas}${locale}`],
       revalidate: 86400,
