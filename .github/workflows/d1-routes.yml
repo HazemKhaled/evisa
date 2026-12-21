@@ -1,0 +1,89 @@
+name: D1 routes
+
+# The unit tests mock the database, so a query that only fails on SQLite - a
+# `::text` cast, say - passes the suite and 500s in production. This job boots
+# the real worker against a local D1 and asks the two routes that broke for a
+# real answer.
+
+on:
+  pull_request:
+    paths:
+      - "apps/website/src/lib/services/**"
+      - "apps/website/src/app/[locale]/d/**"
+      - "packages/database/**"
+      - ".github/workflows/d1-routes.yml"
+      - ".github/d1-fixtures/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  d1-routes:
+    name: d1-routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Run from the website package so the migrations land in the same local D1
+      # that `wrangler dev` binds: its wrangler.jsonc points DB at gtv-db with
+      # migrations_dir set to the database package.
+      - name: Apply migrations to a local D1
+        working-directory: apps/website
+        run: pnpm exec wrangler d1 migrations apply DB --local
+
+      - name: Seed the fixture
+        working-directory: apps/website
+        run: pnpm exec wrangler d1 execute DB --local --file ../../.github/d1-fixtures/seed.sql
+
+      - name: Build website (OpenNext)
+        run: pnpm --filter @repo/website exec opennextjs-cloudflare build
+
+      - name: Start the worker
+        working-directory: apps/website
+        run: |
+          pnpm exec wrangler dev --port 8787 --local > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8787/en > /dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          echo "worker up after ${i} polls"
+
+      - name: Locale sitemap answers 200 and parses
+        run: |
+          code=$(curl -s -o /tmp/sitemap.xml -w "%{http_code}" http://127.0.0.1:8787/en/d/sitemap.xml)
+          echo "status $code"
+          test "$code" = "200"
+          grep -q "<urlset" /tmp/sitemap.xml
+          grep -q "/en/d/TH/p/EG" /tmp/sitemap.xml
+
+      - name: Pair page answers 200 when the row has a source
+        run: |
+          code=$(curl -s -o /tmp/pair.html -w "%{http_code}" http://127.0.0.1:8787/en/d/TH/p/EG)
+          echo "status $code"
+          test "$code" = "200"
+
+      - name: Pair page answers 404 when the row has nothing
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/en/d/ZZ/p/EG)
+          echo "status $code"
+          test "$code" = "404"
+
+      - name: Worker log on failure
+        if: failure()
+        run: tail -100 /tmp/wrangler.log || true
