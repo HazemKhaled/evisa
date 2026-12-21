@@ -33,7 +33,6 @@ import {
   getAffiliateCtaUrl,
   getVisaRequirements,
 } from "@/lib/services/visa-service";
-import { sourceAnswersForDestination } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
@@ -142,13 +141,11 @@ export async function generateMetadata({
     locale
   );
 
-  // A page must not assert a status it cannot source. Hazem's rule: with no
-  // source that answers for this destination the page is not published, and
-  // the sitemap does not list it either (see getSourcedEligibilityPairs).
-  const hasSourceForDestination = (eligibilityInfo.sourceUrls ?? []).some(url =>
-    sourceAnswersForDestination(url, destinationCode)
-  );
-  if (!hasSourceForDestination) {
+  // A page must not assert a status it cannot source at all. Hazem's rule:
+  // with nothing behind the row the page is not published, and the sitemap
+  // does not list it either (see getSourcedEligibilityPairs). A row resting on
+  // aggregated datasets is published, and its badge says what it is.
+  if (!hasAnySource(eligibilityInfo)) {
     notFound();
   }
 
@@ -200,6 +197,17 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * Whether the row behind a pair holds anything at all. Aggregated datasets
+ * count: the badge labels them as compiled, and the page stays published.
+ */
+function hasAnySource(info: {
+  sourceKind?: string | null;
+  sourceUrls?: string[] | null;
+}): boolean {
+  return (info.sourceUrls?.length ?? 0) > 0 || Boolean(info.sourceKind);
+}
+
 export default async function PassportDestinationPage({
   params,
 }: PassportDestinationPageProps) {
@@ -232,13 +240,9 @@ export default async function PassportDestinationPage({
     notFound();
   }
 
-  // Unpublished when no source answers for this destination - same rule the
-  // sitemap applies, so a URL we do not list is also a URL we do not serve.
-  if (
-    !(eligibilityInfo.sourceUrls ?? []).some(url =>
-      sourceAnswersForDestination(url, destinationCode)
-    )
-  ) {
+  // Same rule the sitemap applies: a URL we do not list is a URL we do not
+  // serve.
+  if (!hasAnySource(eligibilityInfo)) {
     notFound();
   }
 
