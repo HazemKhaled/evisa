@@ -45,7 +45,7 @@ PNPM monorepo with two Next.js 16 apps deployed to Cloudflare Workers via OpenNe
 
 ## Out of scope / accepted risk (user)
 
-- DoS and missing rate limiting on public read APIs.
+- DoS and missing rate limiting on the anonymous public read APIs: they answer without a credential, including `POST /api/mcp`, whose JSON-RPC tools run database queries on each call. The cache-purge route is the only public endpoint that authenticates, with a constant-time bearer check against `CACHE_PURGE_SECRET`.
 - Disclosure of public catalog data (countries, visa types, eligibility, published blog posts) — it is public anyway.
 
 ## Known weaknesses
