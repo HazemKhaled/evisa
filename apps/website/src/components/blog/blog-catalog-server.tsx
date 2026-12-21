@@ -245,6 +245,9 @@ export async function BlogCatalogServer({
     paginationOf: t("pagination.of"),
     paginationPrevious: t("pagination.previous"),
     paginationNext: t("pagination.next"),
+    paginationMorePages: t("pagination.morePages"),
+    ariaViewPostsFor: t("aria.viewPostsFor"),
+    ariaViewPostsTagged: t("aria.viewPostsTagged"),
   };
 
   // Only lock pageParam for path-based /blog/page/N. Filtered routes

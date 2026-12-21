@@ -57,6 +57,10 @@ export interface BlogCatalogTranslations {
   paginationOf: string;
   paginationPrevious: string;
   paginationNext: string;
+  paginationMorePages: string;
+  /** Aria templates: the badges and the pagination used to fall back to English. */
+  ariaViewPostsFor: string;
+  ariaViewPostsTagged: string;
 }
 
 export interface BlogCatalogProps {
@@ -385,6 +389,15 @@ export function BlogCatalogView({
                       showDestinations
                       showTags
                       indexableTags={indexableTags}
+                      destinationAriaLabel={destination =>
+                        translations.ariaViewPostsFor.replace(
+                          "{{destination}}",
+                          destination
+                        )
+                      }
+                      tagAriaLabel={tag =>
+                        translations.ariaViewPostsTagged.replace("{{tag}}", tag)
+                      }
                     />
 
                     <BlogCardTitle post={post} locale={locale} />
@@ -407,12 +420,16 @@ export function BlogCatalogView({
                       {currentPage > 1 ? (
                         <PaginationPrevious
                           href={buildPaginationUrl(currentPage - 1)}
+                          ariaLabel={translations.paginationPrevious}
                         >
                           {translations.paginationPrevious}
                         </PaginationPrevious>
                       ) : (
                         <span className="pointer-events-none opacity-50">
-                          <PaginationPrevious tabIndex={-1}>
+                          <PaginationPrevious
+                            tabIndex={-1}
+                            ariaLabel={translations.paginationPrevious}
+                          >
                             {translations.paginationPrevious}
                           </PaginationPrevious>
                         </span>
@@ -424,7 +441,9 @@ export function BlogCatalogView({
                         {pages.map((page, index) =>
                           page === "ellipsis" ? (
                             <PaginationItem key={`ellipsis-${index}`}>
-                              <PaginationEllipsis />
+                              <PaginationEllipsis
+                                label={translations.paginationMorePages}
+                              />
                             </PaginationItem>
                           ) : (
                             <PaginationItem key={page}>
@@ -451,12 +470,16 @@ export function BlogCatalogView({
                       {currentPage < totalPages ? (
                         <PaginationNext
                           href={buildPaginationUrl(currentPage + 1)}
+                          ariaLabel={translations.paginationNext}
                         >
                           {translations.paginationNext}
                         </PaginationNext>
                       ) : (
                         <span className="pointer-events-none opacity-50">
-                          <PaginationNext tabIndex={-1}>
+                          <PaginationNext
+                            tabIndex={-1}
+                            ariaLabel={translations.paginationNext}
+                          >
                             {translations.paginationNext}
                           </PaginationNext>
                         </span>

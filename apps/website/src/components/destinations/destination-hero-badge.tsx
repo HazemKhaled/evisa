@@ -4,7 +4,10 @@ import { cn } from "@repo/utils";
 import { useEffect, useState } from "react";
 
 import { useTranslation } from "@/app/i18n/client";
-import { SourceBadge } from "@/components/system/source-badge";
+import {
+  provenanceLabels,
+  SourceBadge,
+} from "@/components/system/source-badge";
 import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { stayAppliesTo } from "@/lib/utils/visa-display";
 
@@ -122,6 +125,7 @@ export function DestinationHeroBadge({
   const { t } = useTranslation(locale, "destination-page", {
     keyPrefix: "meta",
   });
+  const { t: tCommon } = useTranslation(locale, "common");
   const [badge, setBadge] = useState<EligibilityBadge | null>(null);
 
   useEffect(() => {
@@ -216,7 +220,7 @@ export function DestinationHeroBadge({
           },
           locale
         )}
-        locale={locale}
+        labels={provenanceLabels(tCommon)}
         tone="photo"
         className="mt-1.5 block w-fit"
       />

@@ -65,17 +65,21 @@ function PaginationLink({
 function PaginationPrevious({
   className,
   children,
+  ariaLabel,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) {
+}: React.ComponentProps<typeof PaginationLink> & {
+  /** Accessible name in the visitor's language; omit when the visible text says it. */
+  ariaLabel?: string;
+}) {
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={ariaLabel}
       size="default"
       className={cn("gap-1 ps-2.5", className)}
       {...props}
     >
       <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
-      <span>{children ?? "Previous"}</span>
+      <span>{children}</span>
     </PaginationLink>
   );
 }
@@ -83,16 +87,20 @@ function PaginationPrevious({
 function PaginationNext({
   className,
   children,
+  ariaLabel,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) {
+}: React.ComponentProps<typeof PaginationLink> & {
+  /** Accessible name in the visitor's language; omit when the visible text says it. */
+  ariaLabel?: string;
+}) {
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={ariaLabel}
       size="default"
       className={cn("gap-1 pe-2.5", className)}
       {...props}
     >
-      <span>{children ?? "Next"}</span>
+      <span>{children}</span>
       <ChevronRight className="h-4 w-4 rtl:rotate-180" />
     </PaginationLink>
   );
@@ -101,8 +109,12 @@ function PaginationNext({
 function PaginationEllipsis({
   className,
   children,
+  label,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<"span"> & {
+  /** Screen-reader text in the visitor's language. */
+  label?: string;
+}) {
   return (
     <span
       data-slot="pagination-ellipsis"
@@ -111,7 +123,7 @@ function PaginationEllipsis({
       {...props}
     >
       <MoreHorizontal className="h-4 w-4" />
-      <span className="sr-only">{children ?? "More pages"}</span>
+      <span className="sr-only">{label ?? children}</span>
     </span>
   );
 }

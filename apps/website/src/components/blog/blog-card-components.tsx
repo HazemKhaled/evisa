@@ -78,9 +78,7 @@ export function DestinationBadges({
           key={destination}
           href={`/${locale}/d/${destination}/blog`}
           aria-label={
-            ariaLabelFunction
-              ? ariaLabelFunction(destination)
-              : `View blog posts for ${destination}`
+            ariaLabelFunction ? ariaLabelFunction(destination) : undefined
           }
         >
           <Badge
@@ -138,9 +136,7 @@ export function TagBadges({
             key={tag}
             href={href}
             aria-label={
-              ariaLabelFunction
-                ? ariaLabelFunction(label)
-                : `View blog posts tagged with ${label}`
+              ariaLabelFunction ? ariaLabelFunction(label) : undefined
             }
           >
             {badge}
@@ -217,7 +213,7 @@ export function BlogCardTitle({
       <Link
         href={`/${locale}/blog/${post.slug}`}
         className={blogCardStyles.content.titleLink}
-        aria-label={ariaLabel || `Read full article: ${post.title}`}
+        aria-label={ariaLabel}
       >
         {post.title}
       </Link>

@@ -10,6 +10,7 @@ import {
   type PassportHubTranslations,
 } from "@/components/passports/passport-hub-client";
 import { PassportHubHero } from "@/components/passports/passport-hub-hero";
+import { provenanceLabels } from "@/components/system/source-badge";
 import { env } from "@/lib/consts";
 import {
   generateBreadcrumbData,
@@ -159,10 +160,11 @@ export default async function PassportHubPage({
     notFound();
   }
 
-  const [mobility, { t }, { t: tNav }] = await Promise.all([
+  const [mobility, { t }, { t: tNav }, { t: tCommon }] = await Promise.all([
     getPassportMobility(passportCode, locale),
     getTranslation(locale, "destination-page"),
     getTranslation(locale, "navigation"),
+    getTranslation(locale, "common"),
   ]);
 
   if (!mobility) {
@@ -203,6 +205,7 @@ export default async function PassportHubPage({
     maxStayLabel: t("passportHubPage.card.maxStayLabel"),
     daysTemplate: t("passportHubPage.card.daysTemplate"),
     viewDetails: t("passportHubPage.card.viewDetails"),
+    sourceLabels: provenanceLabels(tCommon),
   };
 
   // Structured data: BreadcrumbList, CollectionPage (ItemList of

@@ -28,6 +28,14 @@ const translations: PassportHubTranslations = {
   empty: "Nothing here",
   maxStayLabel: "Max stay",
   daysTemplate: "{{days}} days",
+  sourceLabels: {
+    verified: "Verified by us against government sources",
+    verifiedWithDate: "Verified by us against government sources on {{date}}",
+    compiled:
+      "Compiled from aggregated datasets, not checked against a government source",
+    compiledWithDate:
+      "Compiled from aggregated datasets, not checked against a government source, updated {{date}}",
+  },
   viewDetails: "View details",
 };
 

@@ -179,5 +179,14 @@
     "western-africa": "Westafrika",
     "western-asia": "Westasien",
     "western-europe": "Westeuropa"
+  },
+  "provenance": {
+    "verified": "Von uns anhand staatlicher Quellen geprüft",
+    "verifiedWithDate": "Von uns anhand staatlicher Quellen geprüft am {{date}}",
+    "compiled": "Aus zusammengeführten Datensätzen, nicht anhand einer staatlichen Quelle geprüft",
+    "compiledWithDate": "Aus zusammengeführten Datensätzen, nicht anhand einer staatlichen Quelle geprüft, aktualisiert am {{date}}"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden"
   }
 }

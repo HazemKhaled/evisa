@@ -67,8 +67,8 @@ describe("TagBadges labels", () => {
       />
     );
 
-    expect(screen.getByRole("link")).toHaveAccessibleName(
-      "View blog posts tagged with Indian Passport"
-    );
+    // No aria-label without a translated template: the visible label is the
+    // accessible name, and it is the stored label rather than the slug.
+    expect(screen.getByRole("link")).toHaveAccessibleName("#Indian Passport");
   });
 });

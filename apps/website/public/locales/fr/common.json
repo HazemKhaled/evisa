@@ -179,5 +179,14 @@
     "western-africa": "Afrique Occidentale",
     "western-asia": "Asie Occidentale",
     "western-europe": "Europe de l'Ouest"
+  },
+  "provenance": {
+    "verified": "Vérifié par nos soins auprès de sources gouvernementales",
+    "verifiedWithDate": "Vérifié par nos soins auprès de sources gouvernementales le {{date}}",
+    "compiled": "Compilé à partir de jeux de données agrégés, non vérifié auprès d'une source gouvernementale",
+    "compiledWithDate": "Compilé à partir de jeux de données agrégés, non vérifié auprès d'une source gouvernementale, mis à jour en {{date}}"
+  },
+  "notFound": {
+    "title": "Page introuvable"
   }
 }

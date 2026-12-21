@@ -34,7 +34,8 @@
     "page": "صفحة",
     "of": "من",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "morePages": "المزيد من الصفحات"
   },
   "aria": {
     "articleNavigation": "تنقل المقال",

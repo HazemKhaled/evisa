@@ -38,7 +38,15 @@ export function useTranslation(
   ns = "common",
   options: { keyPrefix?: string } = {}
 ) {
-  const ret = useTranslationOrg(ns, { ...options });
+  // `lng` is passed to react-i18next, not only used by the effect below.
+  //
+  // Without it the hook reads `i18n.language`, which on the server is whatever
+  // the detection order resolved for the *previous* request that touched this
+  // module-level instance: none of path/htmlTag/cookie/navigator exists during
+  // SSR, so the first render falls back to English and later ones inherit a
+  // neighbour's language. Passing the route locale makes every render use the
+  // locale it was asked for, on the server and in the browser.
+  const ret = useTranslationOrg(ns, { ...options, lng });
   const { i18n } = ret;
 
   // Use a ref to track if we need to change language

@@ -86,47 +86,31 @@ export interface Provenance {
   urls: string[];
 }
 
-const MONTHS_AR = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
-];
-const MONTHS_EN = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+/**
+ * Latin digits in every locale: the date sits next to ISO codes and counts.
+ *
+ * Month names come from `Intl` rather than a hardcoded pair of month tables,
+ * which used to hand every locale other than Arabic and English an English
+ * month name ("21 Dec 2026" on a German page).
+ */
+function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat(`${locale}-u-nu-latn`, {
+    ...options,
+    timeZone: "UTC",
+  });
+}
 
-/** Latin digits in every locale: the date sits next to ISO codes and counts. */
 export function formatVerifiedDate(
   iso: DateInput,
   locale: string
 ): string | null {
   const d = toDate(iso);
   if (!d) return null;
-  const day = d.getUTCDate();
-  const year = d.getUTCFullYear();
-  const month =
-    locale === "ar" ? MONTHS_AR[d.getUTCMonth()] : MONTHS_EN[d.getUTCMonth()];
-  return `${day} ${month} ${year}`;
+  return dateFormatter(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(d);
 }
 
 /**
@@ -137,9 +121,7 @@ export function formatVerifiedDate(
 export function formatMonthYear(iso: DateInput, locale: string): string | null {
   const d = toDate(iso);
   if (!d) return null;
-  const month =
-    locale === "ar" ? MONTHS_AR[d.getUTCMonth()] : MONTHS_EN[d.getUTCMonth()];
-  return `${month} ${d.getUTCFullYear()}`;
+  return dateFormatter(locale, { month: "short", year: "numeric" }).format(d);
 }
 
 export function domainOf(url: string | null | undefined): string | null {

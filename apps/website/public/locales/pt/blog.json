@@ -34,7 +34,8 @@
     "page": "página",
     "of": "de",
     "previous": "Anterior",
-    "next": "Próximo"
+    "next": "Próximo",
+    "morePages": "Mais páginas"
   },
   "aria": {
     "articleNavigation": "Navegação do artigo",
