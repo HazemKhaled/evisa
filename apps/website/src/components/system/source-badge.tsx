@@ -24,7 +24,12 @@ const TONE_ON_PHOTO: Record<Provenance["kind"], string> = {
 
 export interface SourceBadgeProps {
   provenance: Provenance;
-  locale?: string;
+  /**
+   * The sentence in the visitor's language, from `provenanceLabels(t)`.
+   * Required: the component used to decide between an Arabic and an English
+   * sentence itself, which left every other locale reading English.
+   */
+  labels: ProvenanceLabels;
   /** "photo" is for a claim on a hero image; everything else is paper. */
   tone?: "paper" | "photo";
   /** Which edge of the trigger the panel hangs from. */
@@ -49,18 +54,16 @@ export interface SourceBadgeProps {
  */
 export function SourceBadge({
   provenance,
-  locale = "en",
+  labels,
   tone = "paper",
   align = "start",
   className,
 }: SourceBadgeProps) {
-  const ar = locale === "ar";
-
   // Nothing to say, so nothing is drawn — not even a container.
   if (provenance.kind === "unverified") return null;
 
   const Icon = ICON[provenance.kind];
-  const sentence = describeProvenance(provenance, ar);
+  const sentence = describeProvenance(provenance, labels);
   const onPhoto = tone === "photo";
 
   return (
@@ -115,6 +118,33 @@ export function SourceBadge({
 }
 
 /**
+ * The provenance sentence, in the visitor's language.
+ *
+ * Four templates rather than two languages: the sentence used to be an Arabic
+ * or an English template literal, so de/es/fr/it/pt/ru read English, and the
+ * date was interpolated inside the literal so no translator could reorder it.
+ */
+export interface ProvenanceLabels {
+  verified: string;
+  verifiedWithDate: string;
+  compiled: string;
+  compiledWithDate: string;
+}
+
+/** Anything that answers a translation key with a string. */
+type Translate = (key: string) => string;
+
+/** Reads the four templates out of a `common` namespace translator. */
+export function provenanceLabels(t: Translate): ProvenanceLabels {
+  return {
+    verified: t("provenance.verified"),
+    verifiedWithDate: t("provenance.verifiedWithDate"),
+    compiled: t("provenance.compiled"),
+    compiledWithDate: t("provenance.compiledWithDate"),
+  };
+}
+
+/**
  * One sentence, used for the tooltip and for the accessible name.
  *
  * Two states below authority is one too many: whether the row rests on one
@@ -126,17 +156,20 @@ export function SourceBadge({
  * Named `describeProvenance`, not `describe`: a helper called `describe` in a
  * repo full of tests shadows Jest's global and silently registers no suites.
  */
-export function describeProvenance(p: Provenance, ar: boolean): string {
+export function describeProvenance(
+  p: Provenance,
+  labels: ProvenanceLabels
+): string {
   // Nothing is drawn for an unverified row, so there is no sentence to give.
   if (p.kind === "unverified") return "";
   const date = p.date;
   if (p.kind === "verified") {
-    return ar
-      ? `تم التحقق من طرفنا مع الجهات الحكومية${date ? ` بتاريخ ${date}` : ""}`
-      : `Verified by us against government sources${date ? ` on ${date}` : ""}`;
+    return date
+      ? labels.verifiedWithDate.replace("{{date}}", date)
+      : labels.verified;
   }
   // Everything that is not authority says so, whatever it rests on.
-  return ar
-    ? `معلومة من بيانات مجمّعة، لم نتحقق منها من جهة حكومية${date ? `، آخر تحديث ${date}` : ""}`
-    : `Compiled from aggregated datasets, not checked against a government source${date ? `, updated ${date}` : ""}`;
+  return date
+    ? labels.compiledWithDate.replace("{{date}}", date)
+    : labels.compiled;
 }

@@ -34,7 +34,8 @@
     "page": "page",
     "of": "of",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "morePages": "More pages"
   },
   "aria": {
     "articleNavigation": "Article navigation",

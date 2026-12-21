@@ -179,5 +179,14 @@
     "western-africa": "Western Africa",
     "western-asia": "Western Asia",
     "western-europe": "Western Europe"
+  },
+  "provenance": {
+    "verified": "Verified by us against government sources",
+    "verifiedWithDate": "Verified by us against government sources on {{date}}",
+    "compiled": "Compiled from aggregated datasets, not checked against a government source",
+    "compiledWithDate": "Compiled from aggregated datasets, not checked against a government source, updated {{date}}"
+  },
+  "notFound": {
+    "title": "Page Not Found"
   }
 }

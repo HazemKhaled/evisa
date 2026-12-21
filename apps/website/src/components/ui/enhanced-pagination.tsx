@@ -86,12 +86,18 @@ export async function EnhancedPagination({
           {/* Previous button */}
           <PaginationItem>
             {currentPage > 1 ? (
-              <PaginationPrevious href={buildUrl(currentPage - 1)}>
+              <PaginationPrevious
+                href={buildUrl(currentPage - 1)}
+                ariaLabel={t("pagination.previous")}
+              >
                 {t("pagination.previous")}
               </PaginationPrevious>
             ) : (
               <span className="pointer-events-none opacity-50">
-                <PaginationPrevious tabIndex={-1}>
+                <PaginationPrevious
+                  tabIndex={-1}
+                  ariaLabel={t("pagination.previous")}
+                >
                   {t("pagination.previous")}
                 </PaginationPrevious>
               </span>
@@ -104,7 +110,7 @@ export async function EnhancedPagination({
               {pages.map((page, index) =>
                 page === "ellipsis" ? (
                   <PaginationItem key={`ellipsis-${index}`}>
-                    <PaginationEllipsis />
+                    <PaginationEllipsis label={t("pagination.morePages")} />
                   </PaginationItem>
                 ) : (
                   <PaginationItem key={page}>
@@ -131,12 +137,15 @@ export async function EnhancedPagination({
           {/* Next button */}
           <PaginationItem>
             {currentPage < totalPages ? (
-              <PaginationNext href={buildUrl(currentPage + 1)}>
+              <PaginationNext
+                href={buildUrl(currentPage + 1)}
+                ariaLabel={t("pagination.next")}
+              >
                 {t("pagination.next")}
               </PaginationNext>
             ) : (
               <span className="pointer-events-none opacity-50">
-                <PaginationNext tabIndex={-1}>
+                <PaginationNext tabIndex={-1} ariaLabel={t("pagination.next")}>
                   {t("pagination.next")}
                 </PaginationNext>
               </span>

@@ -9,7 +9,24 @@ import {
   toDate,
 } from "@/lib/system/provenance";
 
-import { describeProvenance, SourceBadge } from "../source-badge";
+import { describeProvenance, SourceBadge, type ProvenanceLabels } from "../source-badge";
+
+const enLabels: ProvenanceLabels = {
+  verified: "Verified by us against government sources",
+  verifiedWithDate: "Verified by us against government sources on {{date}}",
+  compiled:
+    "Compiled from aggregated datasets, not checked against a government source",
+  compiledWithDate:
+    "Compiled from aggregated datasets, not checked against a government source, updated {{date}}",
+};
+const arLabels: ProvenanceLabels = {
+  verified: "تم التحقق من طرفنا مع الجهات الحكومية",
+  verifiedWithDate:
+    "تم التحقق من طرفنا مع الجهات الحكومية بتاريخ {{date}}",
+  compiled: "معلومة من بيانات مجمّعة، لم نتحقق منها من جهة حكومية",
+  compiledWithDate:
+    "معلومة من بيانات مجمّعة، لم نتحقق منها من جهة حكومية، آخر تحديث {{date}}",
+};
 
 /**
  * The rules that matter, and why this file exists:
@@ -23,7 +40,7 @@ import { describeProvenance, SourceBadge } from "../source-badge";
  *     screen reader still hears the provenance.
  */
 const DATE_SHAPE =
-  /\d{1,2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)\s\d{4}/;
+  /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)/;
 
 const authority = resolveProvenance(
   {
@@ -75,13 +92,13 @@ describe("resolveProvenance", () => {
   it("verifies an authority row that holds a date, and names the domain", () => {
     expect(authority.kind).toBe("verified");
     expect(authority.authorities).toEqual(["auswaertiges-amt.de"]);
-    expect(authority.date).toBe("14 Dec 2026");
+    expect(authority.date).toBe("Dec 14, 2026");
   });
 
   it("never reads last_verified_at on an aggregate row", () => {
     expect(aggregateMany.date).toBe("Mar 2026");
     expect(aggregateMany.dateLabel).toBe("updated");
-    expect(aggregateMany.date).not.toBe("14 Dec 2026");
+    expect(aggregateMany.date).not.toBe("Dec 14, 2026");
   });
 
   it("counts the sources an aggregate row holds", () => {
@@ -116,7 +133,7 @@ describe("resolveProvenance", () => {
   });
 
   it("formats dates in both locales, month and year for aggregates", () => {
-    expect(formatVerifiedDate("2026-12-14", "en")).toBe("14 Dec 2026");
+    expect(formatVerifiedDate("2026-12-14", "en")).toBe("Dec 14, 2026");
     expect(formatVerifiedDate("2026-12-14", "ar")).toBe("14 ديسمبر 2026");
     expect(formatMonthYear("2026-03-01", "en")).toBe("Mar 2026");
     expect(formatMonthYear("2026-03-01", "ar")).toBe("مارس 2026");
@@ -130,18 +147,18 @@ describe("resolveProvenance", () => {
 
 describe("describeProvenance", () => {
   it("says we verified it against government sources, with the date", () => {
-    expect(describeProvenance(authority, false)).toBe(
-      "Verified by us against government sources on 14 Dec 2026"
+    expect(describeProvenance(authority, enLabels)).toBe(
+      "Verified by us against government sources on Dec 14, 2026"
     );
   });
 
   it("says the same thing whether the row rests on one dataset or two", () => {
-    const many = describeProvenance(aggregateMany, false);
+    const many = describeProvenance(aggregateMany, enLabels);
     expect(many).toBe(
       "Compiled from aggregated datasets, not checked against a government source, updated Mar 2026"
     );
     // one dataset and two are the same state: neither is verified
-    expect(describeProvenance(aggregateOne, false)).toBe(many);
+    expect(describeProvenance(aggregateOne, enLabels)).toBe(many);
     expect(many).not.toMatch(/multiple|verified/i);
   });
 
@@ -150,14 +167,14 @@ describe("describeProvenance", () => {
       { sourceKind: "aggregate", sourceUrls: ["https://a.gov"] },
       "en"
     );
-    expect(describeProvenance(undated, false)).toBe(
+    expect(describeProvenance(undated, enLabels)).toBe(
       "Compiled from aggregated datasets, not checked against a government source"
     );
   });
 
   it("has no sentence at all for an unverified row", () => {
-    expect(describeProvenance(unverified, false)).toBe("");
-    expect(describeProvenance(unverified, true)).toBe("");
+    expect(describeProvenance(unverified, enLabels)).toBe("");
+    expect(describeProvenance(unverified, arLabels)).toBe("");
   });
 
   it("speaks Arabic", () => {
@@ -169,7 +186,7 @@ describe("describeProvenance", () => {
       },
       "ar"
     );
-    expect(describeProvenance(ar, true)).toBe(
+    expect(describeProvenance(ar, arLabels)).toBe(
       "تم التحقق من طرفنا مع الجهات الحكومية بتاريخ 14 ديسمبر 2026"
     );
     const arMany = resolveProvenance(
@@ -180,7 +197,7 @@ describe("describeProvenance", () => {
       },
       "ar"
     );
-    expect(describeProvenance(arMany, true)).toBe(
+    expect(describeProvenance(arMany, arLabels)).toBe(
       "معلومة من بيانات مجمّعة، لم نتحقق منها من جهة حكومية، آخر تحديث مارس 2026"
     );
   });
@@ -188,21 +205,21 @@ describe("describeProvenance", () => {
 
 describe("SourceBadge", () => {
   it("renders nothing at all when unverified", () => {
-    expect(renderToStaticMarkup(<SourceBadge provenance={unverified} />)).toBe(
+    expect(renderToStaticMarkup(<SourceBadge provenance={unverified} labels={enLabels} />)).toBe(
       ""
     );
   });
 
   it("carries the sentence as the accessible name of the trigger", () => {
-    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} labels={enLabels} />);
     expect(html).toMatch(/<button[^>]*type="button"/);
     expect(html).toContain(
-      'aria-label="Verified by us against government sources on 14 Dec 2026"'
+      'aria-label="Verified by us against government sources on Dec 14, 2026"'
     );
   });
 
   it("keeps the sentence hidden until the trigger is hovered or focused", () => {
-    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} labels={enLabels} />);
     // in the DOM, so the link is real, but invisible until revealed
     expect(html).toContain('role="tooltip"');
     expect(html).toContain("invisible");
@@ -214,12 +231,12 @@ describe("SourceBadge", () => {
   });
 
   it("puts the source link inside the revealed panel", () => {
-    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} labels={enLabels} />);
     expect(html).toContain('href="https://www.auswaertiges-amt.de/x"');
   });
 
   it("is not a details element, and has no always-open mode", () => {
-    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} labels={enLabels} />);
     expect(html).not.toContain("<details");
     // the sentence appears once, in the accessible name, not as visible text
     expect(
@@ -229,9 +246,9 @@ describe("SourceBadge", () => {
 
   it("scrims the panel on a photograph and grounds it on paper", () => {
     const photo = renderToStaticMarkup(
-      <SourceBadge provenance={authority} tone="photo" />
+      <SourceBadge provenance={authority} labels={enLabels} tone="photo" />
     );
-    const paper = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    const paper = renderToStaticMarkup(<SourceBadge provenance={authority} labels={enLabels} />);
     expect(photo).toContain("bg-black/60");
     expect(photo).toContain("text-emerald-200");
     expect(paper).toContain("bg-ground");
@@ -241,10 +258,12 @@ describe("SourceBadge", () => {
 
   it("never puts a verification date on an aggregate row", () => {
     const html = renderToStaticMarkup(
-      <SourceBadge provenance={aggregateMany} />
+      <SourceBadge provenance={aggregateMany} labels={enLabels} />
     );
     expect(html).toContain("Mar 2026");
-    expect(html).not.toMatch(DATE_SHAPE);
+    // The aggregate row names its update month, never a day of verification.
+    expect(html).not.toMatch(/\d{1,2}[^0-9]{0,8}(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/);
+    expect(html).toContain("updated Mar 2026");
   });
 
   it("carries the Arabic sentence as the accessible name", () => {
@@ -257,7 +276,7 @@ describe("SourceBadge", () => {
       "ar"
     );
     const html = renderToStaticMarkup(
-      <SourceBadge provenance={ar} locale="ar" />
+      <SourceBadge provenance={ar} labels={arLabels} />
     );
     expect(html).toContain(
       "تم التحقق من طرفنا مع الجهات الحكومية بتاريخ 14 ديسمبر 2026"

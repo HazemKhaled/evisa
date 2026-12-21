@@ -12,7 +12,7 @@ import { RequiredDocuments } from "@/components/destinations/required-documents"
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PassportHubLink } from "@/components/passports/passport-hub-link";
-import { SourceBadge } from "@/components/system/source-badge";
+import { SourceBadge, provenanceLabels } from "@/components/system/source-badge";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
 import {
@@ -227,6 +227,7 @@ export default async function PassportDestinationPage({
     { t },
     { t: tNav },
     { t: tJsonLd },
+    { t: tCommon },
   ] = await Promise.all([
     getDestinationDetails(destinationCode, locale, passportCode),
     checkVisaEligibility(passportCode, destinationCode, locale),
@@ -234,6 +235,7 @@ export default async function PassportDestinationPage({
     getTranslation(locale, "destination-page"),
     getTranslation(locale, "navigation"),
     getTranslation(locale, "jsonld"),
+    getTranslation(locale, "common"),
   ]);
 
   if (!destinationData || !eligibilityInfo) {
@@ -524,7 +526,7 @@ export default async function PassportDestinationPage({
                   },
                   locale
                 )}
-                locale={locale}
+                labels={provenanceLabels(tCommon)}
                 tone="photo"
                 className="mb-4"
               />

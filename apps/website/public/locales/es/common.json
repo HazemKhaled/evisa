@@ -179,5 +179,14 @@
     "western-africa": "África Occidental",
     "western-asia": "Asia Occidental",
     "western-europe": "Europa Occidental"
+  },
+  "provenance": {
+    "verified": "Verificado por nosotros con fuentes oficiales",
+    "verifiedWithDate": "Verificado por nosotros con fuentes oficiales el {{date}}",
+    "compiled": "Recopilado de conjuntos de datos agregados, sin verificar con una fuente oficial",
+    "compiledWithDate": "Recopilado de conjuntos de datos agregados, sin verificar con una fuente oficial, actualizado en {{date}}"
+  },
+  "notFound": {
+    "title": "Página no encontrada"
   }
 }
