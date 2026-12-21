@@ -484,8 +484,9 @@ import { getCountryByCode } from "../../../packages/database";
 - **XSS Protection** - React auto-escaping, MDX sanitization via remark/rehype
 - **CSRF Protection** - Next.js built-in (Server Actions)
 - **Content Security Policy** - Configured via headers
-- **Rate Limiting** - Cloudflare Workers rate limiting
 - **Secrets Management** - Cloudflare Workers secrets (not in code)
+
+**Rate limiting is not configured in this repository.** There is no rate-limiting binding and no rule in `wrangler.jsonc`, and `/api/mcp` answers without a credential. A Cloudflare-side rule would live in the dashboard and would not appear here; the gap is recorded as an accepted risk in `SECURITY_MODEL.md`.
 
 ### Admin Panel
 
