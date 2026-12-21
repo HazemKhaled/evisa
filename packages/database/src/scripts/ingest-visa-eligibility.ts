@@ -517,6 +517,26 @@ export interface ExistingEligibilityRecord {
   /** A dated rule: the status holds only between these. Null means no window. */
   validFrom?: Date | null;
   validUntil?: Date | null;
+  /**
+   * Set when a person read this pair on a government page, with the page and the
+   * date. Such a row outranks both datasets and the ingest does not touch it.
+   */
+  sourceUrl?: string | null;
+  sourceKind?: string | null;
+}
+
+/**
+ * A row a person read on a government page, rather than one the ingest wrote.
+ *
+ * source_kind says so outright; source_url alone is the older signal and counts too,
+ * because a URL on the row means somebody opened that page and recorded it.
+ */
+export function isAuthorityRow(
+  existing: ExistingEligibilityRecord | undefined
+): boolean {
+  if (!existing) return false;
+  if (existing.sourceKind === "authority") return true;
+  return Boolean(existing.sourceUrl && existing.sourceUrl.trim().length > 0);
 }
 
 export interface ConsensusApplyRecord {
@@ -563,6 +583,8 @@ export interface IngestPlan {
   skippedSingleSource: number;
   skippedMissingCountry: number;
   skippedInactiveRule: number;
+  /** Rows an editor verified against a government page; both branches skip them. */
+  skippedAuthority: number;
   agreedPairs: number;
   disagreedPairs: number;
 }
@@ -628,6 +650,7 @@ export function buildIngestPlan({
     skippedSingleSource: 0,
     skippedMissingCountry: 0,
     skippedInactiveRule: 0,
+    skippedAuthority: 0,
     agreedPairs: 0,
     disagreedPairs: 0,
   };
@@ -657,6 +680,15 @@ export function buildIngestPlan({
     );
     if (existing && (!existing.isActive || existing.deletedAt !== null)) {
       plan.skippedInactiveRule++;
+      continue;
+    }
+
+    // A row a person read on a government page outranks both datasets. Applying a
+    // consensus value over it would undo a verification, and queueing a proposal for
+    // it would put settled work back in front of an editor every night, so both
+    // branches skip it here rather than each deciding for itself.
+    if (isAuthorityRow(existing)) {
+      plan.skippedAuthority++;
       continue;
     }
 
@@ -885,6 +917,8 @@ export interface IngestSummary {
   skippedSingleSource: number;
   skippedMissingCountry: number;
   skippedInactiveRule: number;
+  /** Rows skipped because an editor had verified them against a government page. */
+  skippedAuthority: number;
   /** Rows whose valid_until has passed, and whose valid_from has not opened. */
   windowExpired: number;
   windowNotStarted: number;
@@ -1032,6 +1066,7 @@ export async function runVisaEligibilityIngest(
     skippedSingleSource: plan.skippedSingleSource,
     skippedMissingCountry: plan.skippedMissingCountry,
     skippedInactiveRule: plan.skippedInactiveRule,
+    skippedAuthority: plan.skippedAuthority,
     windowExpired: windowProposals.expired,
     windowNotStarted: windowProposals.notStarted,
     windowUnqueued: windowProposals.unqueued,
@@ -1132,6 +1167,8 @@ export async function createD1IngestStore(
           deletedAt: schema.visaEligibility.deletedAt,
           validFrom: schema.visaEligibility.validFrom,
           validUntil: schema.visaEligibility.validUntil,
+          sourceUrl: schema.visaEligibility.sourceUrl,
+          sourceKind: schema.visaEligibility.sourceKind,
         })
         .from(schema.visaEligibility);
     },
