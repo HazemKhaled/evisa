@@ -32,6 +32,8 @@ WHEN (
     NEW.source_url IS NOT NULL
     AND (
       NEW.source_url LIKE '%ilyankou/passport-index-dataset%'
+      OR NEW.source_url LIKE '%passport-index%'
+      OR NEW.source_url LIKE '%passportindex%'
       OR NEW.source_url LIKE '%travelnow.info%'
       OR NEW.source_url LIKE '%riedel-david.github.io%'
     )
@@ -40,6 +42,8 @@ WHEN (
     NEW.source_urls IS NOT NULL
     AND (
       NEW.source_urls LIKE '%ilyankou/passport-index-dataset%'
+      OR NEW.source_urls LIKE '%passport-index%'
+      OR NEW.source_urls LIKE '%passportindex%'
       OR NEW.source_urls LIKE '%travelnow.info%'
       OR NEW.source_urls LIKE '%riedel-david.github.io%'
     )
@@ -57,6 +61,8 @@ WHEN (
     NEW.source_url IS NOT NULL
     AND (
       NEW.source_url LIKE '%ilyankou/passport-index-dataset%'
+      OR NEW.source_url LIKE '%passport-index%'
+      OR NEW.source_url LIKE '%passportindex%'
       OR NEW.source_url LIKE '%travelnow.info%'
       OR NEW.source_url LIKE '%riedel-david.github.io%'
     )
@@ -65,6 +71,8 @@ WHEN (
     NEW.source_urls IS NOT NULL
     AND (
       NEW.source_urls LIKE '%ilyankou/passport-index-dataset%'
+      OR NEW.source_urls LIKE '%passport-index%'
+      OR NEW.source_urls LIKE '%passportindex%'
       OR NEW.source_urls LIKE '%travelnow.info%'
       OR NEW.source_urls LIKE '%riedel-david.github.io%'
     )
