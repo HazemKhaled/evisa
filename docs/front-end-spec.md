@@ -713,4 +713,4 @@ Built incrementally upon Tailwind CSS foundation with custom components, extendi
 
 ---
 
-_This specification reflects the **production implementation** of GetTravelVisa.com as of December 2024. All features described are live and functional. For implementation details, refer to `docs/current/implemented-features.md` and the source code in `apps/website/src/`."
+_This specification reflects the **production implementation** of GetTravelVisa.com as of December 2024. All features described are live and functional. For implementation details, refer to `docs/implemented-features.md` and the source code in `apps/website/src/`."
