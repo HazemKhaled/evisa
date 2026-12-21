@@ -15,10 +15,12 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { SourceBadge } from "@/components/system/source-badge";
 import type {
   PassportDestinationEntry,
   PassportDestinationStatus,
 } from "@/lib/services/visa-service";
+import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { stayAppliesTo } from "@/lib/utils/visa-display";
 
 import { CountryFlag } from "../ui/country-flag";
@@ -235,9 +237,7 @@ export function PassportHubClient({
                   </span>
                   <Badge
                     variant="outline"
-                    className={
-                      PASSPORT_HUB_STATUS_STYLES[destination.eligibilityStatus]
-                    }
+                    className={`me-7 ${PASSPORT_HUB_STATUS_STYLES[destination.eligibilityStatus]}`}
                   >
                     {translations.statusLabels[destination.eligibilityStatus]}
                   </Badge>
@@ -263,8 +263,21 @@ export function PassportHubClient({
               </>
             );
 
+            // Where the status came from, on the row itself. It sits outside
+            // the card's <Link> on purpose: a button inside an anchor is
+            // invalid, and a tap on the mark must not navigate.
+            const provenance = resolveProvenance(
+              {
+                sourceKind: destination.sourceKind as SourceKind | null,
+                sourceUrls: destination.sourceUrls,
+                lastVerifiedAt: destination.lastVerifiedAt,
+                lastUpdatedAt: destination.lastUpdated,
+              },
+              locale
+            );
+
             return (
-              <li key={destination.destinationCode}>
+              <li key={destination.destinationCode} className="relative">
                 {hasSourcedRecord ? (
                   <Link
                     href={href}
@@ -284,6 +297,11 @@ export function PassportHubClient({
                     {card}
                   </div>
                 )}
+                <SourceBadge
+                  provenance={provenance}
+                  locale={locale}
+                  className="absolute end-3 top-3"
+                />
               </li>
             );
           })}
