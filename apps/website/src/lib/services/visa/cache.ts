@@ -25,10 +25,10 @@ import type { PassportIndexStat } from "./mappers";
 import {
   mapActiveCountryNames,
   mapAffiliatePartnersForVisaType,
-  mapPassportMobility,
   mapAllVisaTypes,
   mapPassportCodesWithEligibility,
   mapPassportIndexStats,
+  mapPassportMobility,
   mapRandomVisaTypes,
   mapVisaTypeById,
   mapVisaTypesByDestination,
@@ -36,10 +36,10 @@ import {
 import {
   queryActiveCountryNames,
   queryAffiliatePartnersForVisaType,
-  queryPassportMobility,
   queryAllVisaTypes,
   queryPassportCodesWithEligibility,
   queryPassportIndexStats,
+  queryPassportMobility,
   queryRandomVisaTypes,
   queryVisaTypeById,
   queryVisaTypesByDestination,
@@ -47,8 +47,6 @@ import {
 import type {
   AffiliateRoutingResult,
   EligibilityStatus,
-  PassportDestinationEntry,
-  PassportDestinationStatus,
   PassportIndexEntry,
   PassportMobilitySummary,
   VisaEligibilityInfo,
@@ -56,12 +54,6 @@ import type {
   VisaTypeWithEligibility,
   VisaTypeWithI18n,
 } from "./types";
-
-const MOBILITY_STATUSES: EligibilityStatus[] = [
-  "visa_free",
-  "on_arrival",
-  "eta",
-];
 
 /**
  * Check visa eligibility for a specific passport-destination combination

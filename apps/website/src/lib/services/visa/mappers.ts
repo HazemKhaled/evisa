@@ -14,6 +14,7 @@ import type {
   queryAllVisaTypes,
   queryPassportCodesWithEligibility,
   queryPassportIndexStats,
+  queryPassportMobility,
   queryRandomVisaTypes,
   queryVisaTypeById,
   queryVisaTypesByDestination,
@@ -207,6 +208,19 @@ export function mapAffiliatePartnersForVisaType(
   };
 }
 
+/**
+ * A destination counts toward the score's denominator only when the record
+ * behind it carries a source. Same rule the sitemap and the pair pages use: no
+ * source, no claim.
+ */
+function hasSourcedRecord(entry: PassportDestinationEntry): boolean {
+  return (
+    Boolean(entry.sourceKind) &&
+    Array.isArray(entry.sourceUrls) &&
+    entry.sourceUrls.length > 0
+  );
+}
+
 const STATUS_PRIORITY: Record<PassportDestinationStatus, number> = {
   visa_free: 1,
   on_arrival: 2,
@@ -216,7 +230,11 @@ const STATUS_PRIORITY: Record<PassportDestinationStatus, number> = {
   not_allowed: 6,
 };
 
-const MOBILITY_STATUSES: EligibilityStatus[];
+const MOBILITY_STATUSES: EligibilityStatus[] = [
+  "visa_free",
+  "on_arrival",
+  "eta",
+];
 
 function emptyStatusCounts(): Record<PassportDestinationStatus, number> {
   return {
@@ -361,6 +379,13 @@ export function mapPassportMobility(
     0
   );
 
+  // The denominator counts what the numerator counts: destinations with a
+  // sourced record. The rest are stated separately rather than folded into a
+  // total that would then disagree with the score.
+  const sourcedDestinationCount = destinations.filter(entry =>
+    hasSourcedRecord(entry)
+  ).length;
+
   // "As of" is the newest update across the rows this passport actually
   // has. Rows with no status are the left-join misses (no record), so
   // they do not date the data.
@@ -377,6 +402,8 @@ export function mapPassportMobility(
     passportName: passportRow.name || normalizedPassport,
     destinations,
     mobilityScore,
+    sourcedDestinationCount,
+    unsourcedDestinationCount: destinations.length - sourcedDestinationCount,
     statusCounts,
     dataAsOf,
   };
