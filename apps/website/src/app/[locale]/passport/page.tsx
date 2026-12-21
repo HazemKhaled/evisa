@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { ArrowRight } from "lucide-react";
 import { type Metadata } from "next";
 import Image from "next/image";
@@ -11,6 +10,10 @@ import { PASSPORT_HUB_HERO_IMAGE } from "@/components/passports/passport-hub-her
 import { CountryFlag } from "@/components/ui/country-flag";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import {
+  requireDatabaseBackedRender,
+  rethrowIfDatabaseConfigured,
+} from "@/lib/database-render";
 import {
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
@@ -81,6 +84,13 @@ export async function generateMetadata({
 export default async function PassportIndexPage({
   params,
 }: PassportIndexPageProps) {
+  // This page's generateStaticParams returns every locale, so without this the
+  // build prerenders the index against a database it cannot reach and bakes an
+  // empty passport list for the whole revalidate window. With no D1 binding the
+  // helper halts the static render and the page is produced per request inside
+  // the Worker, where the rows are real.
+  requireDatabaseBackedRender();
+
   const { locale } = await params;
 
   const [{ t }, { t: tNav }] = await Promise.all([
@@ -96,9 +106,7 @@ export default async function PassportIndexPage({
     // Same graceful pattern as the destination catalog: an OpenNext build has
     // no D1 binding, but a Worker with the database configured must still
     // surface a real failure as a 5xx through error.tsx.
-    if (isDatabaseConfigured()) {
-      throw error;
-    }
+    rethrowIfDatabaseConfigured(error);
     console.error(
       `Passport index unavailable during build for locale ${locale}:`,
       error
