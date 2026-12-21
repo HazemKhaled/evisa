@@ -477,6 +477,9 @@ export interface ExistingEligibilityRecord {
   maxStayDays: number | null;
   isActive: boolean;
   deletedAt: Date | null;
+  /** A dated rule: the status holds only between these. Null means no window. */
+  validFrom?: Date | null;
+  validUntil?: Date | null;
 }
 
 export interface ConsensusApplyRecord {
@@ -507,7 +510,12 @@ export interface ProposalRecord {
   riedelMaxStayDays: number | null;
   riedelObservedAt: Date;
   riedelRevision: string | null;
-  changeKind: "status" | "max_stay" | "status_and_max_stay" | "missing_rule";
+  changeKind:
+    | "status"
+    | "max_stay"
+    | "status_and_max_stay"
+    | "missing_rule"
+    | "expired_window";
   detectedAt: Date;
 }
 
@@ -687,6 +695,107 @@ export function assertConsensusAgreement(record: ConsensusApplyRecord): void {
   }
 }
 
+export interface WindowProposalResult {
+  proposals: ProposalRecord[];
+  expired: number;
+  notStarted: number;
+  unqueued: number;
+}
+
+export interface BuildWindowProposalsParams {
+  existingRows: readonly ExistingEligibilityRecord[];
+  travelnow: ObservationMap;
+  riedel: ObservationMap;
+  now?: Date;
+}
+
+/**
+ * Queue a proposal for every row whose validity window has closed, or has not
+ * opened yet.
+ *
+ * A dated rule stops being a statement about today when its window ends, and it
+ * is not a statement about today before its window begins. Either way the row
+ * must go in front of an editor rather than keep being served, and the proposal
+ * queue is where an editor already looks. No status value is invented for it.
+ *
+ * A proposal carries both source values, so only a pair both sources still carry
+ * can be queued: a fabricated source value would make the queue claim something
+ * nobody observed. Those rows are counted in `unqueued` so the run's log shows
+ * them instead of dropping them silently.
+ *
+ * A pair the two sources disagree on is already queued by `buildIngestPlan`; it
+ * is not queued a second time here.
+ */
+export function buildWindowProposals({
+  existingRows,
+  travelnow,
+  riedel,
+  now = new Date(),
+}: BuildWindowProposalsParams): WindowProposalResult {
+  const result: WindowProposalResult = {
+    proposals: [],
+    expired: 0,
+    notStarted: 0,
+    unqueued: 0,
+  };
+
+  for (const row of existingRows) {
+    if (!row.isActive || row.deletedAt !== null) {
+      continue;
+    }
+    const closed =
+      row.validUntil !== null &&
+      row.validUntil !== undefined &&
+      row.validUntil.getTime() <= now.getTime();
+    const notOpen =
+      row.validFrom !== null &&
+      row.validFrom !== undefined &&
+      row.validFrom.getTime() > now.getTime();
+    if (!closed && !notOpen) {
+      continue;
+    }
+    if (closed) {
+      result.expired++;
+    }
+    if (notOpen) {
+      result.notStarted++;
+    }
+
+    const key = pairKey(row.destinationCode, row.passportCode);
+    const travelnowRow = travelnow.get(key);
+    const riedelRow = riedel.get(key);
+    if (!travelnowRow || !riedelRow) {
+      result.unqueued++;
+      continue;
+    }
+    const sourcesAgree =
+      travelnowRow.status === riedelRow.status &&
+      (travelnowRow.maxStayDays ?? null) === (riedelRow.maxStayDays ?? null);
+    if (!sourcesAgree) {
+      continue;
+    }
+
+    result.proposals.push({
+      destinationCode: row.destinationCode,
+      passportCode: row.passportCode,
+      visaTypeId: row.visaTypeId,
+      currentStatus: row.eligibilityStatus,
+      currentMaxStayDays: row.maxStayDays,
+      travelnowStatus: travelnowRow.status,
+      travelnowMaxStayDays: travelnowRow.maxStayDays,
+      travelnowObservedAt: travelnowRow.observedAt,
+      riedelStatus: riedelRow.status,
+      riedelMaxStayDays: riedelRow.maxStayDays,
+      riedelObservedAt: riedelRow.observedAt,
+      riedelRevision: riedelRow.revision,
+      changeKind: "expired_window",
+      detectedAt: now,
+    });
+  }
+
+  return result;
+}
+
 export interface VisaTypeRecord {
   id: number;
   destinationCode: string;
@@ -739,6 +848,11 @@ export interface IngestSummary {
   skippedSingleSource: number;
   skippedMissingCountry: number;
   skippedInactiveRule: number;
+  /** Rows whose valid_until has passed, and whose valid_from has not opened. */
+  windowExpired: number;
+  windowNotStarted: number;
+  /** Window breaches that could not be queued because a source lost the pair. */
+  windowUnqueued: number;
   travelnowCheckedAt: string | null;
   riedelCheckedAt: string | null;
 }
@@ -849,6 +963,14 @@ export async function runVisaEligibilityIngest(
     now,
   });
 
+  const windowProposals = buildWindowProposals({
+    existingRows,
+    travelnow: travelnow.rows,
+    riedel: riedel.rows,
+    now,
+  });
+  plan.proposals.push(...windowProposals.proposals);
+
   if (plan.toApply.length > 0) {
     await store.applyConsensus(plan.toApply, batchSize);
   }
@@ -867,6 +989,9 @@ export async function runVisaEligibilityIngest(
     skippedSingleSource: plan.skippedSingleSource,
     skippedMissingCountry: plan.skippedMissingCountry,
     skippedInactiveRule: plan.skippedInactiveRule,
+    windowExpired: windowProposals.expired,
+    windowNotStarted: windowProposals.notStarted,
+    windowUnqueued: windowProposals.unqueued,
     travelnowCheckedAt: travelnowSources.latestCheckedAt?.toISOString() ?? null,
     riedelCheckedAt: riedelStatus.lastCheckedAt?.toISOString() ?? null,
   };
@@ -940,6 +1065,8 @@ export async function createD1IngestStore(
           maxStayDays: schema.visaEligibility.maxStayDays,
           isActive: schema.visaEligibility.isActive,
           deletedAt: schema.visaEligibility.deletedAt,
+          validFrom: schema.visaEligibility.validFrom,
+          validUntil: schema.visaEligibility.validUntil,
         })
         .from(schema.visaEligibility);
     },
