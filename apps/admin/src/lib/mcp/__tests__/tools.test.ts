@@ -1635,8 +1635,202 @@ describe("MCP direct-write tools", () => {
     });
   });
 
+  describe("retire tools", () => {
+    it("delete_country retires the row and invalidates destinations", async () => {
+      resetChain([{ code: "JP", continent: "Asia", deletedAt: null }]);
+
+      const result = await callMcpTool("delete_country", { code: "jp" }, ctx);
+
+      expect(result.ok).toBe(true);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          deletedAt: expect.any(Date),
+          updatedAt: expect.any(Date),
+        })
+      );
+      expect(invalidatePublicDestinations).toHaveBeenCalledTimes(1);
+      expect(logMcpAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tool: "delete_country",
+          entity: "country",
+          id: "JP",
+          result: "ok",
+        })
+      );
+    });
+
+    it("delete_country refuses a country that is unknown or already retired", async () => {
+      resetChain([]);
+
+      const result = await callMcpTool("delete_country", { code: "ZZ" }, ctx);
+
+      expect(result.ok).toBe(false);
+      expect(updateSet).not.toHaveBeenCalled();
+      expect(invalidatePublicDestinations).not.toHaveBeenCalled();
+    });
+
+    it("delete_country requires a code", async () => {
+      const result = await callMcpTool("delete_country", {}, ctx);
+      expect(result.ok).toBe(false);
+    });
+
+    it("delete_visa_type retires the row and invalidates the visa cache", async () => {
+      resetChain([{ id: 12 }]);
+
+      const result = await callMcpTool("delete_visa_type", { id: 12 }, ctx);
+
+      expect(result.ok).toBe(true);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({ deletedAt: expect.any(Date) })
+      );
+      expect(invalidatePublicVisaTypes).toHaveBeenCalledTimes(1);
+    });
+
+    it("delete_visa_type refuses an unknown id", async () => {
+      resetChain([]);
+      const result = await callMcpTool("delete_visa_type", { id: 404 }, ctx);
+      expect(result.ok).toBe(false);
+      expect(updateSet).not.toHaveBeenCalled();
+    });
+
+    it("delete_blog_post retires the post and purges its own page", async () => {
+      resetChain([{ id: 7, slug: "japan-visa" }]);
+
+      const result = await callMcpTool("delete_blog_post", { id: 7 }, ctx);
+
+      expect(result.ok).toBe(true);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({ deletedAt: expect.any(Date) })
+      );
+      expect(invalidatePublicBlog).toHaveBeenCalledTimes(1);
+      expect(purgeBlogPostIncrementalCache).toHaveBeenCalledWith("japan-visa");
+    });
+
+    it("delete_blog_post refuses a post that is unknown or already retired", async () => {
+      resetChain([]);
+      const result = await callMcpTool("delete_blog_post", { id: 7 }, ctx);
+      expect(result.ok).toBe(false);
+      expect(purgeBlogPostIncrementalCache).not.toHaveBeenCalled();
+    });
+
+    it("delete_eligibility retires every matching id and reports the rest", async () => {
+      resetChain();
+      queueSelectResults([{ id: 1 }, { id: 2 }]);
+
+      const result = await callMcpTool(
+        "delete_eligibility",
+        { ids: [1, 2, 3] },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      expect(result.data).toMatchObject({
+        deleted: 2,
+        ids: [1, 2],
+        missing: [3],
+      });
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({ deletedAt: expect.any(Date) })
+      );
+      // One invalidation for the batch, not one per rule.
+      expect(invalidatePublicVisaTypes).toHaveBeenCalledTimes(1);
+    });
+
+    it("delete_eligibility reports when no id matched", async () => {
+      resetChain([]);
+
+      const result = await callMcpTool("delete_eligibility", { ids: [9] }, ctx);
+
+      expect(result.ok).toBe(false);
+      expect(updateSet).not.toHaveBeenCalled();
+      expect(invalidatePublicVisaTypes).not.toHaveBeenCalled();
+    });
+
+    it("delete_eligibility requires at least one id", async () => {
+      const empty = await callMcpTool("delete_eligibility", { ids: [] }, ctx);
+      const missing = await callMcpTool("delete_eligibility", {}, ctx);
+      expect(empty.ok).toBe(false);
+      expect(missing.ok).toBe(false);
+    });
+  });
+
+  describe("bulk_create_eligibility", () => {
+    it("writes one rule per passport, deduplicated, in a single invalidation", async () => {
+      resetChain();
+
+      const result = await callMcpTool(
+        "bulk_create_eligibility",
+        {
+          destinationCode: "jp",
+          passportCodes: ["us", "gb", "US"],
+          visaTypeId: 3,
+          eligibilityStatus: "visa_free",
+          maxStayDays: 90,
+        },
+        ctx
+      );
+
+      expect(result.ok).toBe(true);
+      const rows = insertValues.mock.calls[0][0] as {
+        passportCode: string;
+        destinationCode: string;
+        visaTypeId: number;
+        eligibilityStatus: string;
+        maxStayDays: number | null;
+        isActive: boolean;
+      }[];
+      expect(rows.map(row => row.passportCode)).toEqual(["US", "GB"]);
+      expect(rows[0]).toMatchObject({
+        destinationCode: "JP",
+        visaTypeId: 3,
+        eligibilityStatus: "visa_free",
+        maxStayDays: 90,
+        isActive: true,
+      });
+      expect(invalidatePublicVisaTypes).toHaveBeenCalledTimes(1);
+      expect(logMcpAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tool: "bulk_create_eligibility",
+          entity: "eligibility",
+          result: "ok",
+        })
+      );
+    });
+
+    it("rejects an empty passport list", async () => {
+      resetChain();
+
+      const result = await callMcpTool(
+        "bulk_create_eligibility",
+        {
+          destinationCode: "JP",
+          passportCodes: [],
+          visaTypeId: 3,
+          eligibilityStatus: "visa_free",
+        },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(insertValues).not.toHaveBeenCalled();
+    });
+
+    it("requires the rule fields", async () => {
+      resetChain();
+
+      const result = await callMcpTool(
+        "bulk_create_eligibility",
+        { passportCodes: ["US"] },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(insertValues).not.toHaveBeenCalled();
+    });
+  });
+
   it("rejects unknown tools", async () => {
-    const result = await callMcpTool("delete_blog_post", { id: 1 }, ctx);
+    const result = await callMcpTool("drop_country_table", { id: 1 }, ctx);
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/not found/i);
   });

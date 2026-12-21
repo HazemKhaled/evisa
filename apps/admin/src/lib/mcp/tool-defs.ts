@@ -1,21 +1,29 @@
 /**
  * Admin entities managed via MCP:
  * countries, visa_types, eligibility (passport rules), blog_posts, tags.
- * No delete tools.
+ *
+ * Delete tools exist, but they only retire a row: they set `deletedAt` and
+ * never erase data. Retiring a record is a capability the admin panel had, and
+ * an update that clears `isActive` is not the same thing, so the tools came
+ * with the panel's removal rather than being dropped with it.
  */
 export const MCP_TOOL_NAMES = [
   "list_countries",
   "get_country",
   "create_country",
   "update_country",
+  "delete_country",
   "list_visa_types",
   "get_visa_type",
   "create_visa_type",
   "update_visa_type",
+  "delete_visa_type",
   "list_eligibility",
   "get_eligibility",
   "create_eligibility",
   "update_eligibility",
+  "bulk_create_eligibility",
+  "delete_eligibility",
   "list_visa_eligibility_proposals",
   "count_visa_eligibility_proposals",
   "approve_visa_eligibility_proposal",
@@ -24,6 +32,7 @@ export const MCP_TOOL_NAMES = [
   "get_blog_post",
   "create_blog_post",
   "update_blog_post",
+  "delete_blog_post",
   "upsert_blog_post_locale",
   "publish_blog_post",
   "unpublish_blog_post",
@@ -148,6 +157,16 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "delete_country",
+    description:
+      "Retire a country: sets deletedAt so it leaves every list, lookup and public page. The row and its i18n stay in the database; nothing is erased and there is no restore tool. Also invalidates the public destination cache.",
+    inputSchema: {
+      type: "object",
+      properties: { code: { type: "string" } },
+      required: ["code"],
+    },
+  },
+  {
     name: "list_visa_types",
     description: "List visa types (optional search, destinationCode, limit).",
     inputSchema: {
@@ -224,6 +243,16 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "delete_visa_type",
+    description:
+      "Retire a visa type by id: sets deletedAt so it leaves lists and public pages. The row stays in the database; nothing is erased and there is no restore tool. Also invalidates the public visa cache.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
+      required: ["id"],
+    },
+  },
+  {
     name: "list_eligibility",
     description:
       "List passport eligibility rules (optional destination/passport/search).",
@@ -284,6 +313,44 @@ export const MCP_TOOLS = [
         i18n: i18nEligibility,
       },
       required: ["id"],
+    },
+  },
+  {
+    name: "bulk_create_eligibility",
+    description:
+      "Create the same eligibility rule for many passport countries at once (one destination, visa type, status, max stay and isActive), in chunked writes with a single cache invalidation. Duplicate passport codes are collapsed. Per-locale notes are not part of this call: add them with update_eligibility.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        destinationCode: { type: "string" },
+        passportCodes: { type: "array", items: { type: "string" } },
+        visaTypeId: { type: "number" },
+        eligibilityStatus: { type: "string" },
+        maxStayDays: { type: "number" },
+        isActive: { type: "boolean" },
+      },
+      required: [
+        "destinationCode",
+        "passportCodes",
+        "visaTypeId",
+        "eligibilityStatus",
+      ],
+    },
+  },
+  {
+    name: "delete_eligibility",
+    description:
+      "Retire one or more eligibility rules by id: sets deletedAt on each, in chunked writes with one cache invalidation. Ids that are unknown or already retired come back in `missing` and are not counted as deleted. No row is erased and there is no restore tool.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ids: {
+          type: "array",
+          items: { type: "number" },
+          description: "Eligibility rule ids to retire.",
+        },
+      },
+      required: ["ids"],
     },
   },
   {
@@ -402,6 +469,16 @@ export const MCP_TOOLS = [
         i18n: i18nBlog,
         tagIds: { type: "array", items: { type: "number" } },
       },
+      required: ["id"],
+    },
+  },
+  {
+    name: "delete_blog_post",
+    description:
+      "Retire a blog post by id: sets deletedAt so it leaves the blog and the public site. The row stays in the database; nothing is erased and there is no restore tool. Invalidates the blog cache and purges the post's own page.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "number" } },
       required: ["id"],
     },
   },

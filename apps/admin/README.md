@@ -53,7 +53,11 @@ The MCP tools call `@repo/database` directly. They never depended on the deleted
 - The public site's ISR cache is invalidated from here. `apps/admin/wrangler.jsonc` and
   `apps/website/wrangler.jsonc` bind the same `NEXT_TAG_CACHE_D1` database, so a publish through MCP
   marks the live site stale. Do not point the two at different caches.
-- No delete tools exist on purpose. A record is retired with an update, not a delete.
+- Deletes are retirements. `delete_country`, `delete_visa_type`, `delete_blog_post` and
+  `delete_eligibility` set `deletedAt` and never remove a row, and there is no restore tool, so a
+  retired country code cannot be reused. That is on purpose: the panel could retire a record, an
+  update that clears `isActive` is not the same thing, and hard deletes are not something an agent
+  should be able to reach.
 
 ## Commands
 

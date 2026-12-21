@@ -141,17 +141,22 @@ describe("admin MCP API route", () => {
       expect(names).toContain("publish_blog_post");
       expect(names).toContain("unpublish_blog_post");
       expect(names).toContain("create_tag");
-      expect(names).not.toContain("delete_blog_post");
+      expect(names).toContain("delete_country");
+      expect(names).toContain("delete_visa_type");
+      expect(names).toContain("bulk_create_eligibility");
+      expect(names).toContain("delete_eligibility");
+      expect(names).toContain("delete_blog_post");
+      expect(names).not.toContain("count_countries");
       expect(names).not.toContain("propose_change_to_country");
       expect(names).not.toContain("approve");
     });
   });
 
   describe("tools/call", () => {
-    it("rejects unknown tools including delete", async () => {
+    it("rejects a tool name that is not in the registry", async () => {
       callMcpTool.mockResolvedValue({
         ok: false,
-        error: "Tool 'delete_blog_post' not found",
+        error: "Tool 'drop_country_table' not found",
       });
 
       const request = new NextRequest("http://localhost/api/mcp", {
@@ -160,7 +165,7 @@ describe("admin MCP API route", () => {
           jsonrpc: "2.0",
           method: "tools/call",
           id: 3,
-          params: { name: "delete_blog_post", arguments: {} },
+          params: { name: "drop_country_table", arguments: {} },
         }),
       });
 

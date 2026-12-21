@@ -10,6 +10,7 @@ import {
   eq,
   forEachChunk,
   getDb,
+  inArray,
   isNull,
   like,
   type NewBlogPost,
@@ -623,6 +624,43 @@ async function updateCountry(
   });
 }
 
+async function deleteCountry(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const code = asString(args.code)?.toUpperCase();
+  if (!code) {
+    return audit(ctx, "delete_country", "country", null, {
+      ok: false,
+      error: "code is required",
+    });
+  }
+  const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(countries)
+    .where(and(eq(countries.code, code), isNull(countries.deletedAt)))
+    .limit(1);
+  if (!existing) {
+    return audit(ctx, "delete_country", "country", code, {
+      ok: false,
+      error: "Country not found or already retired",
+    });
+  }
+
+  const now = new Date();
+  await db
+    .update(countries)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(eq(countries.code, code));
+
+  invalidatePublicDestinations();
+  return audit(ctx, "delete_country", "country", code, {
+    ok: true,
+    data: { code, deletedAt: now.toISOString() },
+  });
+}
+
 async function listVisaTypes(
   ctx: ToolCallContext,
   args: Record<string, unknown>
@@ -1039,6 +1077,43 @@ async function updateVisaType(
   });
 }
 
+async function deleteVisaType(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const id = asNumber(args.id);
+  if (!id) {
+    return audit(ctx, "delete_visa_type", "visa_type", null, {
+      ok: false,
+      error: "id is required",
+    });
+  }
+  const db = getDb();
+  const [existing] = await db
+    .select({ id: visaTypes.id })
+    .from(visaTypes)
+    .where(and(eq(visaTypes.id, id), isNull(visaTypes.deletedAt)))
+    .limit(1);
+  if (!existing) {
+    return audit(ctx, "delete_visa_type", "visa_type", id, {
+      ok: false,
+      error: "Visa type not found or already retired",
+    });
+  }
+
+  const now = new Date();
+  await db
+    .update(visaTypes)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(eq(visaTypes.id, id));
+
+  invalidatePublicVisaTypes();
+  return audit(ctx, "delete_visa_type", "visa_type", id, {
+    ok: true,
+    data: { id, deletedAt: now.toISOString() },
+  });
+}
+
 async function listEligibility(
   ctx: ToolCallContext,
   args: Record<string, unknown>
@@ -1257,6 +1332,151 @@ async function updateEligibility(
     ok: true,
     data: { id },
   });
+}
+
+async function bulkCreateEligibility(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const destinationCode = asString(args.destinationCode)?.toUpperCase();
+  const visaTypeId = asNumber(args.visaTypeId);
+  const eligibilityStatus = asString(args.eligibilityStatus);
+  const requestedCodes = Array.isArray(args.passportCodes)
+    ? args.passportCodes
+    : [];
+  const passportCodes = [
+    ...new Set(
+      requestedCodes
+        .map(code => asString(code)?.toUpperCase())
+        .filter((code): code is string => !!code)
+    ),
+  ];
+
+  if (!destinationCode || !visaTypeId || !eligibilityStatus) {
+    return audit(ctx, "bulk_create_eligibility", "eligibility", null, {
+      ok: false,
+      error:
+        "destinationCode, passportCodes, visaTypeId and eligibilityStatus are required",
+    });
+  }
+  if (passportCodes.length === 0) {
+    return audit(ctx, "bulk_create_eligibility", "eligibility", null, {
+      ok: false,
+      error: "passportCodes must contain at least one passport country code",
+    });
+  }
+
+  const db = getDb();
+  const rows: NewVisaEligibility[] = passportCodes.map(passportCode => ({
+    destinationCode,
+    passportCode,
+    visaTypeId,
+    eligibilityStatus,
+    maxStayDays: asNumber(args.maxStayDays) ?? null,
+    isActive: asBoolean(args.isActive) ?? true,
+  }));
+
+  const createdIds: number[] = [];
+  await forEachChunk(
+    rows,
+    async chunk => {
+      const inserted = await db
+        .insert(visaEligibility)
+        .values(chunk)
+        .returning({ id: visaEligibility.id });
+      for (const row of inserted) createdIds.push(row.id);
+    },
+    // destination, passport, visa type, status, max stay, isActive
+    rowsPerD1Statement(6)
+  );
+
+  // One invalidation for the whole batch: N rules for one destination produce
+  // the same cache entries, so N purges would only repeat the same work.
+  invalidatePublicVisaTypes();
+  return audit(ctx, "bulk_create_eligibility", "eligibility", null, {
+    ok: true,
+    data: {
+      created: createdIds.length,
+      ids: createdIds,
+      destinationCode,
+      passportCodes,
+    },
+  });
+}
+
+async function deleteEligibility(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const requestedIds = Array.isArray(args.ids) ? args.ids : [];
+  const ids = [
+    ...new Set(
+      requestedIds
+        .map(asNumber)
+        .filter((id): id is number => !!id && Number.isFinite(id) && id > 0)
+    ),
+  ];
+  if (ids.length === 0) {
+    return audit(ctx, "delete_eligibility", "eligibility", null, {
+      ok: false,
+      error: "ids must be a non-empty array of eligibility rule ids",
+    });
+  }
+
+  const db = getDb();
+  // Read first so the answer can say what was actually retired: an id that was
+  // never there, or one retired by an earlier call, must not be reported as
+  // deleted.
+  const found: number[] = [];
+  const idsPerStatement = rowsPerD1Statement(1);
+  for (let index = 0; index < ids.length; index += idsPerStatement) {
+    const chunk = ids.slice(index, index + idsPerStatement);
+    const rows = await db
+      .select({ id: visaEligibility.id })
+      .from(visaEligibility)
+      .where(
+        and(
+          inArray(visaEligibility.id, chunk),
+          isNull(visaEligibility.deletedAt)
+        )
+      );
+    for (const row of rows) found.push(row.id);
+  }
+
+  if (found.length === 0) {
+    return audit(ctx, "delete_eligibility", "eligibility", ids.join(","), {
+      ok: false,
+      error:
+        "No matching eligibility rules: every id is unknown or already retired",
+    });
+  }
+
+  const now = new Date();
+  await forEachChunk(
+    found,
+    chunk =>
+      db
+        .update(visaEligibility)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(inArray(visaEligibility.id, chunk)),
+    rowsPerD1Statement(2)
+  );
+
+  invalidatePublicVisaTypes();
+  return audit(
+    ctx,
+    "delete_eligibility",
+    "eligibility",
+    found.length === 1 ? found[0] : found.join(","),
+    {
+      ok: true,
+      data: {
+        deleted: found.length,
+        ids: found,
+        missing: ids.filter(id => !found.includes(id)),
+      },
+    }
+  );
 }
 
 async function listBlogPosts(
@@ -1727,6 +1947,44 @@ async function updateBlogPost(
   return audit(ctx, "update_blog_post", "blog_post", id, {
     ok: true,
     data: { id },
+  });
+}
+
+async function deleteBlogPost(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const id = asNumber(args.id);
+  if (!id) {
+    return audit(ctx, "delete_blog_post", "blog_post", null, {
+      ok: false,
+      error: "id is required",
+    });
+  }
+  const db = getDb();
+  const [existing] = await db
+    .select({ id: blogPosts.id, slug: blogPosts.slug })
+    .from(blogPosts)
+    .where(and(eq(blogPosts.id, id), isNull(blogPosts.deletedAt)))
+    .limit(1);
+  if (!existing) {
+    return audit(ctx, "delete_blog_post", "blog_post", id, {
+      ok: false,
+      error: "Blog post not found or already retired",
+    });
+  }
+
+  const now = new Date();
+  await db
+    .update(blogPosts)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(eq(blogPosts.id, id));
+
+  invalidatePublicBlog();
+  await purgeBlogCachesForPost(existing.slug);
+  return audit(ctx, "delete_blog_post", "blog_post", id, {
+    ok: true,
+    data: { id, slug: existing.slug, deletedAt: now.toISOString() },
   });
 }
 
@@ -2287,6 +2545,8 @@ export async function callMcpTool(
       return createCountry(ctx, args);
     case "update_country":
       return updateCountry(ctx, args);
+    case "delete_country":
+      return deleteCountry(ctx, args);
     case "list_visa_types":
       return listVisaTypes(ctx, args);
     case "get_visa_type":
@@ -2295,6 +2555,8 @@ export async function callMcpTool(
       return createVisaType(ctx, args);
     case "update_visa_type":
       return updateVisaType(ctx, args);
+    case "delete_visa_type":
+      return deleteVisaType(ctx, args);
     case "list_eligibility":
       return listEligibility(ctx, args);
     case "get_eligibility":
@@ -2303,6 +2565,10 @@ export async function callMcpTool(
       return createEligibility(ctx, args);
     case "update_eligibility":
       return updateEligibility(ctx, args);
+    case "bulk_create_eligibility":
+      return bulkCreateEligibility(ctx, args);
+    case "delete_eligibility":
+      return deleteEligibility(ctx, args);
     case "list_visa_eligibility_proposals":
       return listVisaEligibilityProposals(ctx, args);
     case "count_visa_eligibility_proposals":
@@ -2319,6 +2585,8 @@ export async function callMcpTool(
       return createBlogPost(ctx, args);
     case "update_blog_post":
       return updateBlogPost(ctx, args);
+    case "delete_blog_post":
+      return deleteBlogPost(ctx, args);
     case "upsert_blog_post_locale":
       return upsertBlogPostLocale(ctx, args);
     case "publish_blog_post":

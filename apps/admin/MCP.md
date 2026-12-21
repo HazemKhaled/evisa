@@ -45,15 +45,41 @@ is skipped; `.well-known` stays public. `/api/health` stays matcher-excluded and
 
 ## Entities
 
-| Entity                       | Tools                                                                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Countries                    | `list_countries`, `get_country`, `create_country`, `update_country`                                                    |
-| Visa types                   | `list_visa_types`, `get_visa_type`, `create_visa_type`, `update_visa_type`                                             |
-| Eligibility (passport rules) | `list_eligibility`, `get_eligibility`, `create_eligibility`, `update_eligibility`                                      |
-| Blog posts                   | `list_blog_posts`, `get_blog_post`, `create_blog_post`, `update_blog_post`, `publish_blog_post`, `unpublish_blog_post` |
-| Tags (categories)            | `list_tags`, `get_tag`, `create_tag`, `update_tag`                                                                     |
+| Entity                       | Tools                                                                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Countries                    | `list_countries`, `get_country`, `create_country`, `update_country`, `delete_country`                                                                             |
+| Visa types                   | `list_visa_types`, `get_visa_type`, `create_visa_type`, `update_visa_type`, `delete_visa_type`                                                                    |
+| Eligibility (passport rules) | `list_eligibility`, `get_eligibility`, `create_eligibility`, `bulk_create_eligibility`, `update_eligibility`, `delete_eligibility`                                |
+| Blog posts                   | `list_blog_posts`, `get_blog_post`, `create_blog_post`, `update_blog_post`, `upsert_blog_post_locale`, `publish_blog_post`, `unpublish_blog_post`, `delete_blog_post` |
+| Tags (categories)            | `list_tags`, `get_tag`, `create_tag`, `update_tag`                                                                                                               |
+| Cache                        | `revalidate_paths`, `flush_all_caches`                                                                                                                           |
 
-No delete tools.
+## Deleting: retire, never erase
+
+There are delete tools, and every one of them is a **soft delete**: it sets `deletedAt` and `updatedAt`
+and nothing else. No tool removes a row, and there is no restore tool.
+
+This is deliberate, and it is the one place where the MCP had to grow when the admin panel was
+deleted. The panel could retire a country, a visa type, an eligibility rule or a blog post; the MCP
+could not, and an update that clears `isActive` is not the same thing: the record stays in every
+query, it keeps its i18n rows, and nothing tells the public site to drop it. So the four delete tools
+came in with the panel's removal rather than being lost with it.
+
+What each one does:
+
+- `delete_country` (`code`), `delete_visa_type` (`id`), `delete_blog_post` (`id`) retire a single
+  record and invalidate exactly what the panel's action invalidated, plus, for a blog post, the
+  purge of that post's own page.
+- `delete_eligibility` takes `ids: number[]` so one call covers a single rule and a bulk retirement
+  alike. It reports `deleted`, the ids it retired, and `missing` for ids that are unknown or already
+  retired.
+- `bulk_create_eligibility` is the counterpart of the panel's Bulk Create dialog: one rule applied to
+  many passport countries, written in chunks that stay under D1's bound-parameter cap, with one cache
+  invalidation instead of one per row.
+
+Because nothing is erased, a retired code cannot be reused: `create_country` will fail on the primary
+key. Decide carefully before retiring, and if a record was retired by mistake, the fix is a data
+migration, not a tool call.
 
 ## Audit
 
