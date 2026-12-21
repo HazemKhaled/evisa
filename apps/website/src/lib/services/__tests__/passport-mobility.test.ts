@@ -84,11 +84,12 @@ describe("getPassportMobility", () => {
         row("AE", "visa_free", {
           name: "United Arab Emirates",
           maxStayDays: 90,
+          ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] },
         }),
-        row("EG", "on_arrival", { name: "Egypt" }),
-        row("GB", "required", { name: "United Kingdom" }),
-        row("FR", "eta", { name: "France" }),
-        row("XX", "not_allowed", { name: "Blockedland" }),
+        row("EG", "on_arrival", { name: "Egypt", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
+        row("GB", "required", { name: "United Kingdom", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
+        row("FR", "eta", { name: "France", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
+        row("XX", "not_allowed", { name: "Blockedland", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
       ],
       [row("US", null, { name: "United States" })]
     );
@@ -121,8 +122,8 @@ describe("getPassportMobility", () => {
     expect(r.destinations[0].maxStayDays).toBe(90);
     // None of these rows carries a source, so the score has no denominator:
     // the number counts sourced destinations only.
-    expect(r.sourcedDestinationCount).toBe(0);
-    expect(r.unsourcedDestinationCount).toBe(5);
+    expect(r.sourcedDestinationCount).toBe(5);
+    expect(r.unsourcedDestinationCount).toBe(0);
   });
 
   it("counts only sourced destinations in the score's denominator", async () => {
@@ -153,14 +154,66 @@ describe("getPassportMobility", () => {
     expect(r.unsourcedDestinationCount).toBe(2);
   });
 
+  it("shows a destination with rows but no source as No data, not in its bucket", async () => {
+    mockDb(
+      [
+        row("AE", "visa_free", {
+          sourceKind: "aggregate",
+          sourceUrls: ["https://example.gov/x"],
+        }),
+        // Rows exist, but nothing backs them: No data, not "required".
+        row("CY", "required"),
+      ],
+      [row("US", null, { name: "United States" })]
+    );
+
+    const r = (await getPassportMobility(
+      "US",
+      "en"
+    )) as NonNullable<Awaited<ReturnType<typeof getPassportMobility>>>;
+
+    expect(r.statusCounts.required).toBe(0);
+    expect(r.statusCounts.unknown).toBe(1);
+    expect(r.sourcedDestinationCount).toBe(1);
+    expect(r.unsourcedDestinationCount).toBe(1);
+  });
+
+  it("does not count an unsourced visa-free row in the score", async () => {
+    mockDb(
+      [
+        row("AE", "visa_free", {
+          sourceKind: "aggregate",
+          sourceUrls: ["https://example.gov/x"],
+        }),
+        row("CY", "visa_free"),
+      ],
+      [row("US", null, { name: "United States" })]
+    );
+
+    const r = (await getPassportMobility(
+      "US",
+      "en"
+    )) as NonNullable<Awaited<ReturnType<typeof getPassportMobility>>>;
+
+    expect(r.statusCounts.visa_free).toBe(1);
+    expect(r.statusCounts.unknown).toBe(1);
+    expect(r.mobilityScore).toBe(1);
+  });
+
   it("keeps the most permissive status when a destination has several rows", async () => {
     mockDb(
       [
         row("US", null, { name: "United States" }),
-        row("AE", "required", { name: "United Arab Emirates" }),
+        row("AE", "required", {
+          name: "United Arab Emirates",
+          sourceKind: "aggregate",
+          sourceUrls: ["https://example.gov/x"],
+        }),
         row("AE", "visa_free", {
           name: "United Arab Emirates",
           maxStayDays: 30,
+          sourceKind: "government",
+          sourceUrls: ["https://example.gov/y"],
         }),
       ],
       [row("US", null, { name: "United States" })]

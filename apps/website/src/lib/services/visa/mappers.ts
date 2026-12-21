@@ -372,7 +372,13 @@ export function mapPassportMobility(
 
   const statusCounts = emptyStatusCounts();
   for (const destination of destinations) {
-    statusCounts[destination.eligibilityStatus] += 1;
+    // A destination we hold rows for but cannot source is shown as "No data"
+    // rather than counted in a status bucket: the tiles then sum to the same
+    // sourced set the score is out of, and the score cannot count a row the
+    // page says it does not count.
+    statusCounts[
+      hasSourcedRecord(destination) ? destination.eligibilityStatus : "unknown"
+    ] += 1;
   }
   const mobilityScore = MOBILITY_STATUSES.reduce(
     (sum, status) => sum + statusCounts[status],

@@ -118,6 +118,7 @@
     "processingDays": "Дней обработки",
     "feeRange": "Диапазон сборов ({{currency}})",
     "visaFreeCountries": "Безвизовые страны",
+    "unverifiedCountries": "Пока не подтверждено",
     "visaFreeCountriesTitle": "Безвизовый въезд",
     "visaOnArrivalTitle": "Виза по прибытии",
     "more": "больше",
