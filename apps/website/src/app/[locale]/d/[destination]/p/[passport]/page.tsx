@@ -33,6 +33,7 @@ import {
   getAffiliateCtaUrl,
   getVisaRequirements,
 } from "@/lib/services/visa-service";
+import { sourceAnswersForDestination } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
@@ -141,6 +142,16 @@ export async function generateMetadata({
     locale
   );
 
+  // A page must not assert a status it cannot source. Hazem's rule: with no
+  // source that answers for this destination the page is not published, and
+  // the sitemap does not list it either (see getSourcedEligibilityPairs).
+  const hasSourceForDestination = (eligibilityInfo.sourceUrls ?? []).some(url =>
+    sourceAnswersForDestination(url, destinationCode)
+  );
+  if (!hasSourceForDestination) {
+    notFound();
+  }
+
   const currentYear = new Date().getFullYear();
   const statusLabel = t(
     STATUS_META_KEY_MAP[eligibilityInfo.eligibilityStatus] ||
@@ -218,6 +229,16 @@ export default async function PassportDestinationPage({
   ]);
 
   if (!destinationData || !eligibilityInfo) {
+    notFound();
+  }
+
+  // Unpublished when no source answers for this destination - same rule the
+  // sitemap applies, so a URL we do not list is also a URL we do not serve.
+  if (
+    !(eligibilityInfo.sourceUrls ?? []).some(url =>
+      sourceAnswersForDestination(url, destinationCode)
+    )
+  ) {
     notFound();
   }
 
