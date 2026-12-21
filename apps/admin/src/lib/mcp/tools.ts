@@ -57,12 +57,42 @@ import { type McpToolName } from "./tool-defs";
  * its own build id, so without this a save leaves the list pages (and the home
  * page strip) showing the previous rows.
  */
-async function purgeBlogCachesForPost(slug: string): Promise<void> {
+interface CachePurgeOutcome {
+  ok: boolean;
+  error?: string;
+}
+
+async function purgeBlogCachesForPost(
+  slug: string
+): Promise<CachePurgeOutcome> {
   try {
-    await purgeBlogPostIncrementalCache(slug);
+    const result = await purgeBlogPostIncrementalCache(slug);
+    if (result && result.success === false) {
+      return { ok: false, error: result.error ?? "cache purge failed" };
+    }
+    return { ok: true };
   } catch (error) {
     console.error("Blog cache purge failed:", error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
+}
+
+/**
+ * The write is committed either way, so the result stays `ok: true`; the field
+ * tells the calling agent the public site may still serve the previous page.
+ * Without it a failed purge is indistinguishable from a successful one, and
+ * with a week-long cache the difference is a week of stale visa data.
+ */
+function cachePurgeField(outcome: CachePurgeOutcome): {
+  cachePurgeFailed?: true;
+  cachePurgeError?: string;
+} {
+  return outcome.ok
+    ? {}
+    : { cachePurgeFailed: true, cachePurgeError: outcome.error };
 }
 
 export interface ToolCallContext {
@@ -1712,10 +1742,14 @@ async function createBlogPost(
     }
   }
   invalidatePublicBlog();
-  await purgeBlogCachesForPost(slug);
+  const purge = await purgeBlogCachesForPost(slug);
   return audit(ctx, "create_blog_post", "blog_post", created.id, {
     ok: true,
-    data: { id: created.id, isPublished: row.isPublished },
+    data: {
+      id: created.id,
+      isPublished: row.isPublished,
+      ...cachePurgeField(purge),
+    },
   });
 }
 
@@ -1865,11 +1899,11 @@ async function upsertBlogPostLocale(
   invalidatePublicBlog();
 
   // Purge the post page, the list pages and the public site's blog tags
-  await purgeBlogCachesForPost(existingPost.slug);
+  const purge = await purgeBlogCachesForPost(existingPost.slug);
 
   return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
     ok: true,
-    data: { postId, locale },
+    data: { postId, locale, ...cachePurgeField(purge) },
   });
 }
 
@@ -1980,12 +2014,12 @@ async function updateBlogPost(
   }
 
   invalidatePublicBlog();
-  await purgeBlogCachesForPost(
+  const purge = await purgeBlogCachesForPost(
     (patch.slug as string | undefined) ?? existing.slug
   );
   return audit(ctx, "update_blog_post", "blog_post", id, {
     ok: true,
-    data: { id },
+    data: { id, ...cachePurgeField(purge) },
   });
 }
 
@@ -2020,10 +2054,15 @@ async function deleteBlogPost(
     .where(eq(blogPosts.id, id));
 
   invalidatePublicBlog();
-  await purgeBlogCachesForPost(existing.slug);
+  const purge = await purgeBlogCachesForPost(existing.slug);
   return audit(ctx, "delete_blog_post", "blog_post", id, {
     ok: true,
-    data: { id, slug: existing.slug, deletedAt: now.toISOString() },
+    data: {
+      id,
+      slug: existing.slug,
+      deletedAt: now.toISOString(),
+      ...cachePurgeField(purge),
+    },
   });
 }
 
@@ -2081,10 +2120,10 @@ async function setBlogPublished(
     });
   }
   invalidatePublicBlog();
-  await purgeBlogCachesForPost(updated[0].slug);
+  const purge = await purgeBlogCachesForPost(updated[0].slug);
   return audit(ctx, tool, "blog_post", id, {
     ok: true,
-    data: { id, isPublished },
+    data: { id, isPublished, ...cachePurgeField(purge) },
   });
 }
 
