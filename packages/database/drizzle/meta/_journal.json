@@ -176,6 +176,20 @@
       "when": 1797827600000,
       "tag": "0028_visa_eligibility_source_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797827700000,
+      "tag": "0029_uae_mofa_visa_free",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797827800000,
+      "tag": "0030_qatar_moi_two_bands",
+      "breakpoints": true
     }
   ]
 }
