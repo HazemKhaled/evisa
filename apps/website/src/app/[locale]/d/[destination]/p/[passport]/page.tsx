@@ -12,6 +12,7 @@ import { RequiredDocuments } from "@/components/destinations/required-documents"
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PassportHubLink } from "@/components/passports/passport-hub-link";
+import { SourceBadge } from "@/components/system/source-badge";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
 import {
@@ -33,6 +34,7 @@ import {
   getVisaRequirements,
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
+import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 import { stayAppliesTo } from "@/lib/utils/visa-display";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
@@ -484,6 +486,24 @@ export default async function PassportDestinationPage({
                   {statusLabel}
                 </Badge>
               </div>
+
+              {/* Where the status came from, on the answer itself. Always open:
+                  this is the sentence the page exists to state. */}
+              <SourceBadge
+                provenance={resolveProvenance(
+                  {
+                    sourceKind: eligibilityInfo.sourceKind as SourceKind | null,
+                    sourceUrls: eligibilityInfo.sourceUrls,
+                    lastVerifiedAt: eligibilityInfo.lastVerifiedAt,
+                    lastUpdatedAt: eligibilityInfo.lastUpdated,
+                  },
+                  locale
+                )}
+                locale={locale}
+                alwaysOpen
+                tone="photo"
+                className="mb-4"
+              />
 
               {/* Heading */}
               <h1 className="mb-4 text-3xl font-bold sm:text-4xl lg:text-5xl">

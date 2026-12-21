@@ -223,6 +223,49 @@ describe("SourceBadge", () => {
     expect(html).not.toMatch(DATE_SHAPE);
   });
 
+  it("keeps the sentence out of the visible text in a row, and in the accessible name", () => {
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    expect(html).toContain(
+      'aria-label="Verified by us against government sources on 14 Dec 2026"'
+    );
+    expect(html).toContain("<button");
+    // once, in the attribute: the row is scanned, not read
+    expect(
+      (html.match(/Verified by us against government sources/g) ?? []).length
+    ).toBe(1);
+  });
+
+  it("shows the sentence with no interaction when it is a claim", () => {
+    const html = renderToStaticMarkup(
+      <SourceBadge provenance={authority} alwaysOpen />
+    );
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("<details");
+    expect(html).toContain(
+      "Verified by us against government sources on 14 Dec 2026"
+    );
+    expect(html).toContain('href="https://www.auswaertiges-amt.de/x"');
+  });
+
+  it("shows nothing at all for an unverified claim", () => {
+    expect(
+      renderToStaticMarkup(<SourceBadge provenance={unverified} alwaysOpen />)
+    ).toBe("");
+  });
+
+  it("uses the light tone on a photograph, and the paper tone by default", () => {
+    const photo = renderToStaticMarkup(
+      <SourceBadge provenance={authority} alwaysOpen tone="photo" />
+    );
+    const paper = renderToStaticMarkup(
+      <SourceBadge provenance={authority} alwaysOpen />
+    );
+    expect(photo).toContain("text-emerald-200");
+    expect(photo).toContain("text-white/85");
+    expect(paper).toContain("text-ok");
+    expect(paper).not.toContain("text-emerald-200");
+  });
+
   it("is a real button, so it can be reached by keyboard", () => {
     expect(
       renderToStaticMarkup(<SourceBadge provenance={authority} />)
