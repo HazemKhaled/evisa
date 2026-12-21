@@ -129,6 +129,15 @@ export interface PassportMobilitySummary {
    * visa_free + on_arrival + eta counts combined.
    */
   mobilityScore: number;
+  /**
+   * Destinations we hold a sourced record for. This is the score's
+   * denominator: a destination with no source cannot be claimed either way, so
+   * counting it in the total would make the numerator and the denominator
+   * answer different questions.
+   */
+  sourcedDestinationCount: number;
+  /** Destinations left out of the denominator because no source backs them. */
+  unsourcedDestinationCount: number;
   statusCounts: Record<PassportDestinationStatus, number>;
   /**
    * Newest `last_updated` across this passport's active eligibility rows, as an

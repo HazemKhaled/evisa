@@ -127,7 +127,7 @@ export async function generateMetadata({
     passport: mobility.passportName,
     year: currentYear,
     score: mobility.mobilityScore,
-    total: mobility.destinations.length,
+    total: mobility.sourcedDestinationCount,
   });
 
   return {
@@ -235,7 +235,7 @@ export default async function PassportHubPage({
       passport: mobility.passportName,
       year: currentYear,
       score: mobility.mobilityScore,
-      total: mobility.destinations.length,
+      total: mobility.sourcedDestinationCount,
     }),
     url: pageUrl,
     // Only destinations with a sourced record have a page to point at; a pair
@@ -257,7 +257,7 @@ export default async function PassportHubPage({
       answer: t("passportHubPage.faq.mobilityAnswer", {
         passport: mobility.passportName,
         score: mobility.mobilityScore,
-        total: mobility.destinations.length,
+        total: mobility.sourcedDestinationCount,
       }),
     },
     {
@@ -299,7 +299,7 @@ export default async function PassportHubPage({
         })}
         subheading={t("passportHubPage.hero.subheading", {
           passport: mobility.passportName,
-          total: mobility.destinations.length,
+          total: mobility.sourcedDestinationCount,
         })}
         imageAlt={t("passportHubPage.hero.imageAlt", {
           passport: mobility.passportName,
@@ -311,6 +311,13 @@ export default async function PassportHubPage({
         dataAsOfLabel={t("passportHubPage.hero.dataAsOf", {
           date: mobility.dataAsOf ?? "",
         })}
+        excludedNote={
+          mobility.unsourcedDestinationCount > 0
+            ? t("passportHubPage.hero.excludedNote", {
+                count: mobility.unsourcedDestinationCount,
+              })
+            : undefined
+        }
         statusCounts={mobility.statusCounts}
         statusLabels={statusLabels}
         breadcrumbLabels={{
@@ -349,7 +356,7 @@ export default async function PassportHubPage({
               answer: t("passportHubPage.faq.mobilityAnswer", {
                 passport: mobility.passportName,
                 score: mobility.mobilityScore,
-                total: mobility.destinations.length,
+                total: mobility.sourcedDestinationCount,
               }),
             },
             {

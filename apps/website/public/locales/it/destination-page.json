@@ -12,6 +12,8 @@
       "mobilityScoreLabel": "Indice di mobilità",
       "scoreDefinition": "Conta solo le destinazioni per cui abbiamo un dato di visto con fonte: senza visto, visto all'arrivo e visto elettronico.",
       "dataAsOf": "Dati aggiornati al {{date}}",
+      "excludedNote_one": "Non conteggiata qui: {{count}} destinazione senza fonte verificata.",
+      "excludedNote_other": "Non conteggiate qui: {{count}} destinazioni senza fonte verificata.",
       "imageAlt": "Un passaporto sul davanzale del finestrino di un aereo"
     },
     "tabs": {

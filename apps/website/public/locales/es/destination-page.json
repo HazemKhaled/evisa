@@ -12,6 +12,8 @@
       "mobilityScoreLabel": "Índice de movilidad",
       "scoreDefinition": "Solo cuenta los destinos de los que tenemos un registro de visado con fuente: sin visado, visado a la llegada y visado electrónico.",
       "dataAsOf": "Datos actualizados el {{date}}",
+      "excludedNote_one": "Sin contar aquí: {{count}} destino sin registro con fuente.",
+      "excludedNote_other": "Sin contar aquí: {{count}} destinos sin registro con fuente.",
       "imageAlt": "Un pasaporte en el marco de la ventanilla de un avión"
     },
     "tabs": {

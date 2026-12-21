@@ -40,6 +40,12 @@ interface PassportHubHeroProps {
   dataAsOf?: string | null;
   /** Localized "Data last updated {{date}}" line; rendered only with a date. */
   dataAsOfLabel: string;
+  /**
+   * Says how many destinations the score leaves out and why. Rendered only
+   * when something is excluded, so the denominator is never a number the
+   * visitor cannot reconcile with the data.
+   */
+  excludedNote?: string;
   statusCounts: Record<PassportDestinationStatus, number>;
   statusLabels: Record<PassportDestinationStatus, string>;
   breadcrumbLabels: {
@@ -68,6 +74,7 @@ export function PassportHubHero({
   scoreDefinition,
   dataAsOf,
   dataAsOfLabel,
+  excludedNote,
   statusCounts,
   statusLabels,
   breadcrumbLabels,
@@ -162,6 +169,14 @@ export function PassportHubHero({
                 className="mt-1 text-xs text-white/60"
               >
                 {dataAsOfLabel}
+              </p>
+            )}
+            {excludedNote && (
+              <p
+                data-testid="passport-hub-score-excluded"
+                className="mt-1 text-xs text-white/60"
+              >
+                {excludedNote}
               </p>
             )}
           </div>

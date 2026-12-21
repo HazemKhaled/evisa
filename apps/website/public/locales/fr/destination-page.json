@@ -12,6 +12,8 @@
       "mobilityScoreLabel": "Indice de mobilité",
       "scoreDefinition": "Compte uniquement les destinations pour lesquelles nous avons une donnée de visa sourcée : sans visa, visa à l'arrivée et visa électronique.",
       "dataAsOf": "Données mises à jour le {{date}}",
+      "excludedNote_one": "Non comptée ici : {{count}} destination sans source vérifiée.",
+      "excludedNote_other": "Non comptées ici : {{count}} destinations sans source vérifiée.",
       "imageAlt": "Un passeport sur le rebord du hublot d'un avion"
     },
     "tabs": {

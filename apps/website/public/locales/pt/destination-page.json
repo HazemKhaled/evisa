@@ -12,6 +12,8 @@
       "mobilityScoreLabel": "Índice de mobilidade",
       "scoreDefinition": "Conta apenas os destinos para os quais temos um registo de visto com fonte: isento de visto, visto à chegada e visto eletrónico.",
       "dataAsOf": "Dados atualizados em {{date}}",
+      "excludedNote_one": "Não contabilizado aqui: {{count}} destino sem registro com fonte.",
+      "excludedNote_other": "Não contabilizados aqui: {{count}} destinos sem registro com fonte.",
       "imageAlt": "Um passaporte no rebordo da janela de um avião"
     },
     "tabs": {
