@@ -415,7 +415,10 @@ export function parseRiedelDataset(
       const status = RIEDEL_STATUS_MAP[rawStatus];
       if (!status) {
         skippedUnknownStatus++;
-        unknownStatuses.set(rawStatus, (unknownStatuses.get(rawStatus) ?? 0) + 1);
+        unknownStatuses.set(
+          rawStatus,
+          (unknownStatuses.get(rawStatus) ?? 0) + 1
+        );
         continue;
       }
       const stay =
