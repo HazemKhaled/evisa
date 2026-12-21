@@ -1,10 +1,10 @@
 /**
- * Path helpers for admin middleware.
+ * Path helpers for the headless admin middleware.
  *
  * MCP authenticates with a Clerk OAuth access token in the route handler via
  * `clerkInstrumentHandler`. Clerk middleware must still *run* on `/api/mcp` so
- * the route has request context, but session `protect()` must not run or Bearer
- * token requests are rejected before the route handler.
+ * the route has request context; no session `protect()` runs anywhere, because
+ * the app has no pages left.
  *
  * Health stays fully outside Clerk (matcher + early return).
  */
@@ -23,16 +23,4 @@ export function isHealthPath(pathname: string): boolean {
  */
 export function isOAuthMetadataPath(pathname: string): boolean {
   return pathname.startsWith("/.well-known/oauth-");
-}
-
-/**
- * Skip Clerk session `protect()` for machine-auth and probe routes.
- * Does not mean Clerk middleware should be skipped for MCP.
- */
-export function shouldSkipSessionProtect(pathname: string): boolean {
-  return (
-    isMcpPath(pathname) ||
-    isHealthPath(pathname) ||
-    isOAuthMetadataPath(pathname)
-  );
 }

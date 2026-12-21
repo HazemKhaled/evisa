@@ -9,7 +9,9 @@ const createJestConfig = nextJest({
 });
 
 const config: Config = {
-  testEnvironment: "jsdom",
+  // The app is headless: every test covers a route handler or a library used by
+  // one, so there is no DOM to provide.
+  testEnvironment: "node",
   testMatch: ["**/__tests__/**/*.(ts|tsx|js)", "**/*.(test|spec).(ts|tsx|js)"],
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
   testTimeout: 10000,

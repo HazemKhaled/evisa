@@ -2,23 +2,13 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: [
-    "@repo/auth",
-    "@repo/database",
-    "@repo/ui",
-    "@repo/utils",
-  ],
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "2mb",
-    },
-  },
+  transpilePackages: ["@repo/auth", "@repo/database"],
   /**
-   * The admin app runs state-changing server actions for a signed-in user, so
-   * it must never be framed by another origin: a framed copy lets a third party
-   * place the real "delete" or "unpublish" button under the cursor of an
-   * authenticated admin. `frame-ancestors` and `X-Frame-Options` say the same
-   * thing to old and new browsers; neither touches scripts or styles.
+   * This worker answers the MCP endpoint and its OAuth discovery documents, and
+   * nothing else. The headers below apply to every response it sends: the
+   * discovery documents are fetched by MCP clients over the public internet, and
+   * `frame-ancestors` / `X-Frame-Options` keep any future response from being
+   * framed by another origin.
    */
   headers: async () => [
     {
@@ -43,6 +33,9 @@ const nextConfig: NextConfig = {
  *   (plus SENTRY_AUTH_TOKEN for source map upload at build time).
  * - When no DSN / auth token is present, Sentry stays disabled and the
  *   build passes. This lets the code ship before the Sentry project exists.
+ *
+ * There is no browser bundle in this app any more, so only the server and edge
+ * configs are registered (see `src/instrumentation.ts`).
  */
 const sentryEnabled = Boolean(
   process.env.SENTRY_AUTH_TOKEN ||

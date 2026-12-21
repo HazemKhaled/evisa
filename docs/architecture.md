@@ -330,12 +330,13 @@ WHERE is_published = 1 AND deleted_at IS NULL;
 - **Client-side passport preference** - Stored in localStorage/cookies
 - **No user accounts** - Anonymous visa research
 
-### Admin Panel
+### Admin Worker (headless)
 
-- **Clerk Authentication** - `@clerk/nextjs` (latest)
-- **Middleware Protection** - `middleware.ts` protects all `/admin/*` routes
-- **Role-based Access** - `publicMetadata.role === 'admin'` required
-- **Session Management** - Handled by Clerk (JWT in HttpOnly cookies)
+- **No UI, no pages, no server actions** — deleted December 2026
+- **Serves** the MCP endpoint `/api/mcp`, its OAuth discovery documents and `/api/health`; everything else is a 404
+- **Clerk OAuth** - access token verified per request in the route handler (`clerkInstrumentHandler`), no session cookies
+- **Rebuild policy** - a future admin is built from scratch on the design system (`@repo/ui`), not restored from history
+- See `apps/admin/README.md` and `apps/admin/MCP.md`
 
 ---
 

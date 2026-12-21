@@ -1,47 +1,33 @@
-import { clerkMiddleware, createRouteMatcher } from "@repo/auth/server";
+import { clerkMiddleware } from "@repo/auth/server";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
   isHealthPath,
   isMcpPath,
   isOAuthMetadataPath,
-  shouldSkipSessionProtect,
 } from "@/lib/mcp/middleware-paths";
 
-export {
-  isHealthPath,
-  isMcpPath,
-  isOAuthMetadataPath,
-  shouldSkipSessionProtect,
-};
+export { isHealthPath, isMcpPath, isOAuthMetadataPath };
 
-const isPublicRoute = createRouteMatcher([
-  "/sign-in(.*)",
-  "/sign-up(.*)",
-  "/.well-known/(.*)",
-  "/robots.txt",
-]);
-
-const clerkHandler = clerkMiddleware(async (auth, request) => {
-  if (shouldSkipSessionProtect(request.nextUrl.pathname)) {
-    return;
-  }
-
-  if (!isPublicRoute(request)) {
-    await auth.protect();
-  }
+/**
+ * The admin app is headless: it serves the MCP endpoint, the OAuth discovery
+ * documents that a client reads before it can hold a token, and a health probe.
+ * There are no pages, so nothing here protects a session.
+ *
+ * Clerk middleware still runs on `/api/mcp` so the route has request context,
+ * but no session `protect()` runs: MCP authenticates with an OAuth access token
+ * in the route handler (`clerkInstrumentHandler`), and a Bearer request must not
+ * be redirected to a sign-in page.
+ */
+const clerkHandler = clerkMiddleware(() => {
+  // No session protection. Every remaining route either verifies its own
+  // OAuth token or is public by design.
 });
 
 /**
- * Missing CLERK_SECRET_KEY always fails closed (503). There is no bypass, in
- * previews or anywhere else: a preview needs the same Clerk secrets as
- * production, and without them every admin page answers 503 rather than
- * serving unauthenticated.
- *
- * MCP stays in the matcher so Clerk can verify OAuth tokens in the route
- * handler, but session protect is skipped. Without a secret, MCP gets next() so
- * the route answers with its own 401/5xx (not 503). Health stays
- * matcher-excluded.
+ * Missing CLERK_SECRET_KEY fails closed for the discovery documents (503); MCP
+ * still reaches its route handler, which answers 401 with the OAuth challenge
+ * rather than a 503 that a client cannot interpret.
  */
 export default function middleware(
   request: NextRequest,
@@ -53,8 +39,13 @@ export default function middleware(
     return NextResponse.next();
   }
 
+  if (!isMcpPath(pathname) && !isOAuthMetadataPath(pathname)) {
+    // No pages are left, so answer plainly instead of letting Clerk redirect a
+    // visitor to a sign-in screen that no longer has anywhere to return to.
+    return new NextResponse(null, { status: 404 });
+  }
+
   if (!process.env.CLERK_SECRET_KEY?.trim()) {
-    // MCP: let the route handler answer through clerkInstrumentHandler.
     if (isMcpPath(pathname)) {
       return NextResponse.next();
     }
@@ -73,7 +64,7 @@ export default function middleware(
 
 export const config = {
   matcher: [
-    // Skip Next.js internals, static files, and health probe — MCP stays in.
+    // Skip Next.js internals, static files, and the health probe — MCP stays in.
     "/((?!_next|api/health(?:/.*)?$|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     // Always run for API routes except /api/health
     "/(api|trpc)((?!/health(?:/|$)).*)",
