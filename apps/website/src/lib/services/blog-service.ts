@@ -27,9 +27,9 @@ import {
   selectInChunks,
   sql,
 } from "@repo/database";
-import { unstable_cache } from "next/cache";
 
 import { languages } from "@/app/i18n/settings";
+import { cached } from "@/lib/cache/cached";
 import { cacheEntry } from "@/lib/cache/keys";
 import { MIN_INDEXABLE_TAG_POSTS } from "@/lib/seo-metadata";
 
@@ -170,7 +170,7 @@ export async function getAllBlogPostSlugs(): Promise<
 export async function getAllBlogPostSlugsLimited(
   postsPerLanguage = 10
 ): Promise<{ locale: string; slug: string }[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<{ locale: string; slug: string }[]> => {
       try {
         const db = getDb();
@@ -219,7 +219,7 @@ export async function getAllBlogPosts(
   locale: string,
   limit?: number
 ): Promise<BlogPostData[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<BlogPostData[]> => {
       try {
         const db = getDb();
@@ -382,7 +382,7 @@ export async function getBlogPostsByDestination(
   locale: string,
   limit?: number
 ): Promise<BlogPostData[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<BlogPostData[]> => {
       try {
         const db = getDb();
@@ -438,7 +438,7 @@ export async function getBlogPostsByTag(
   locale: string,
   limit?: number
 ): Promise<BlogPostData[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<BlogPostData[]> => {
       try {
         const db = getDb();
@@ -616,7 +616,7 @@ export async function getRelatedBlogPostsOptimized(
   locale: string,
   limit = 3
 ): Promise<BlogPostData[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<BlogPostData[]> => {
       try {
         const db = getDb();
@@ -705,7 +705,7 @@ export async function getRelatedBlogPosts(
   locale: string,
   limit = 3
 ): Promise<BlogPostData[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<BlogPostData[]> => {
       try {
         const db = getDb();
@@ -845,7 +845,7 @@ export async function getBlogPostBySlug(
     );
 
     // Cache the found result
-    const cachedFn = unstable_cache(
+    const cachedFn = cached(
       async () => convertDbToBlogPostData(result.post, result.i18n, tags),
       ...cacheEntry.blogPostBySlug(slug, locale)
     );
@@ -871,7 +871,7 @@ export async function getTagDisplayName(
   slug: string,
   locale: string
 ): Promise<string | null> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string | null> => {
       try {
         const [row] = await getDb()
@@ -900,7 +900,7 @@ export async function getTagDisplayName(
 }
 
 export async function getAllTagsForLocale(locale: string): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const results = await getDb()
@@ -939,7 +939,7 @@ export async function getAllTagsForLocale(locale: string): Promise<string[]> {
 export async function getIndexableTagsForLocale(
   locale: string
 ): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const results = await getDb()
@@ -980,7 +980,7 @@ export async function getIndexableTagsForLocale(
 export async function getAllDestinationsForLocale(
   locale: string
 ): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const results = await getDb()
@@ -1089,7 +1089,7 @@ export async function getFeaturedBlogPosts(
   locale: string,
   limit = 5
 ): Promise<BlogPostData[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<BlogPostData[]> => {
       try {
         const db = getDb();
@@ -1171,7 +1171,7 @@ export async function getBlogPost(
 export async function getPublishedLocalesForBlogSlug(
   slug: string
 ): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const db = getDb();
@@ -1206,7 +1206,7 @@ export async function getPublishedLocalesForBlogSlug(
 export async function getLocalesWithDestinationBlogPosts(
   destination: string
 ): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const db = getDb();
@@ -1252,7 +1252,7 @@ export async function getBlogPostsForLocale(
  * Used by generateStaticParams for tag pages
  */
 export async function getAllUniqueTagsAcrossLocales(): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const results = await getDb()

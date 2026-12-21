@@ -111,7 +111,7 @@ const P = {
 
 /**
  * Cache entries, one builder per cached function. Call as
- * `unstable_cache(fn, ...cacheEntry.<name>(args))`.
+ * `cached(fn, ...cacheEntry.<name>(args))`.
  *
  * `revalidate` is omitted where the original call omitted it: those entries
  * keep the framework default rather than a number this file invented.

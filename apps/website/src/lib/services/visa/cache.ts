@@ -1,8 +1,9 @@
 /**
  * The cached visa readers.
  *
- * Every function here is a `unstable_cache` wrapper: same key, same tags, same
- * revalidate, same catch, moved unchanged from `visa-service.ts`.
+ * Every function here is a `cached` wrapper, which is `unstable_cache` plus
+ * single-flight: same key, same tags, same revalidate, same catch, moved
+ * unchanged from `visa-service.ts`.
  */
 
 import {
@@ -16,8 +17,8 @@ import {
   visaEligibility,
   visaEligibilityI18n,
 } from "@repo/database";
-import { unstable_cache } from "next/cache";
 
+import { cached } from "@/lib/cache/cached";
 import { cacheEntry } from "@/lib/cache/keys";
 import { isVisaRecordVerified } from "@/lib/utils/visa-verification";
 
@@ -83,7 +84,7 @@ export async function checkVisaEligibility(
     return null;
   }
 
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<VisaEligibilityInfo | null> => {
       try {
         const db = getDb();
@@ -276,7 +277,7 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
   // on the index today) to return ~195 codes. The set only moves when the
   // eligibility data moves, so it is cached under the same `visas` tag the
   // ingest path already revalidates.
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> =>
       mapPassportCodesWithEligibility(
         await queryPassportCodesWithEligibility()
@@ -306,7 +307,7 @@ export async function getPassportMobility(
     return null;
   }
 
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<PassportMobilitySummary | null> => {
       try {
         return mapPassportMobility(
@@ -338,7 +339,7 @@ export async function getPassportMobility(
  * Returns plain rows: `unstable_cache` stores its value serialized, so a Map
  * would come back empty.
  */
-const getPassportIndexStats = unstable_cache(
+const getPassportIndexStats = cached(
   async (): Promise<PassportIndexStat[]> =>
     mapPassportIndexStats(await queryPassportIndexStats()),
   ...cacheEntry.passportIndexStats()
@@ -349,7 +350,7 @@ const getPassportIndexStats = unstable_cache(
  * Cached per locale because only the names change with the locale. Returns
  * plain rows for the same serialization reason as getPassportIndexStats.
  */
-const getActiveCountryNames = unstable_cache(
+const getActiveCountryNames = cached(
   async (locale: string): Promise<{ code: string; name: string }[]> =>
     mapActiveCountryNames(await queryActiveCountryNames(locale)),
   ...cacheEntry.activeCountryNames()
@@ -368,7 +369,7 @@ const getActiveCountryNames = unstable_cache(
 export async function getPassportIndex(
   locale: string
 ): Promise<PassportIndexEntry[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<PassportIndexEntry[]> => {
       const [stats, activeCountries] = await Promise.all([
         getPassportIndexStats(),
@@ -414,7 +415,7 @@ export async function getVisaRequirements(
   destinationCode: string,
   locale: string
 ): Promise<VisaRequirements | null> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<VisaRequirements | null> => {
       try {
         const db = getDb();
@@ -579,7 +580,7 @@ export async function getRandomVisaTypes(
   locale: string,
   limit = 6
 ): Promise<VisaTypeWithI18n[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<VisaTypeWithI18n[]> => {
       try {
         return mapRandomVisaTypes(await queryRandomVisaTypes(locale, limit));
@@ -605,7 +606,7 @@ export async function getVisaTypesByDestination(
   destinationCode: string,
   locale: string
 ): Promise<VisaTypeWithI18n[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<VisaTypeWithI18n[]> => {
       try {
         return mapVisaTypesByDestination(
@@ -632,7 +633,7 @@ export async function getVisaTypesByDestination(
 export async function getAllVisaTypes(
   locale: string
 ): Promise<VisaTypeWithI18n[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<VisaTypeWithI18n[]> => {
       try {
         return mapAllVisaTypes(await queryAllVisaTypes(locale));
@@ -658,7 +659,7 @@ export async function getVisaTypeById(
   visaTypeId: number,
   locale: string
 ): Promise<VisaTypeWithI18n | null> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<VisaTypeWithI18n | null> => {
       try {
         return mapVisaTypeById(await queryVisaTypeById(visaTypeId, locale));
@@ -683,7 +684,7 @@ export async function getVisaTypeById(
 export async function getAffiliatePartnersForVisaType(
   visaTypeId: number
 ): Promise<AffiliateRoutingResult> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<AffiliateRoutingResult> => {
       try {
         return mapAffiliatePartnersForVisaType(

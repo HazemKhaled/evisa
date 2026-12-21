@@ -22,8 +22,8 @@ import {
   visaTypes,
   visaTypesI18n,
 } from "@repo/database";
-import { unstable_cache } from "next/cache";
 
+import { cached } from "@/lib/cache/cached";
 import { cacheEntry } from "@/lib/cache/keys";
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
 
@@ -49,7 +49,7 @@ import type {
 export async function getAllCountries(
   locale: string
 ): Promise<CountryWithI18n[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<CountryWithI18n[]> => {
       try {
         const db = getDb();
@@ -103,7 +103,7 @@ export async function getDestinationsListWithMetadata(
   const validatedLimit = validateLimit(limit);
   const validatedSortBy = validateSortBy(sortBy);
 
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<DestinationMetadata[]> =>
       queryDestinationsList(locale, validatedLimit, validatedSortBy, continent),
     ...cacheEntry.destinations(
@@ -143,7 +143,7 @@ export const CATALOG_SAFETY_VALVE = 10_000;
 export async function getCatalogDestinations(
   locale: string
 ): Promise<DestinationMetadata[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<DestinationMetadata[]> => {
       const destinations = await queryDestinationsList(
         locale,
@@ -193,7 +193,7 @@ export async function getDestinationsListWithMetadataPaginated(
   const validatedOffset = Math.max(0, Math.floor(offset));
   const validatedSortBy = validateSortBy(sortBy || "popular");
 
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<PaginatedDestinationsResponse> => {
       {
         const db = getDb();
@@ -391,7 +391,7 @@ export async function getDestinationsListWithMetadataPaginated(
  * @param locale - Language locale (not used but kept for consistency)
  * @returns Promise<string[]> - Array of unique continent names
  */
-export const getDestinationContinents = unstable_cache(
+export const getDestinationContinents = cached(
   async (_locale?: string): Promise<string[]> => {
     try {
       const db = getDb();
@@ -468,7 +468,7 @@ export async function getDestinationDetails(
   locale: string,
   passportCode?: string
 ): Promise<DestinationWithVisaTypes | null> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<DestinationWithVisaTypes | null> => {
       // Input validation and sanitization
       const validatedDestinationCode = validateCountryCode(destinationCode);
@@ -649,7 +649,7 @@ export async function getCountriesByCodes(
   // runs of 151 rows today, for a list that changes only when a country does.
   // The key is sorted so two pages showing the same countries share an entry;
   // the response is re-ordered to the caller's array below.
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<CountryWithI18n[]> => {
       const db = getDb();
 
@@ -722,7 +722,7 @@ export async function getCountriesByCodes(
  * @returns Promise<string[]> - Array of destination country codes
  */
 export async function getDestinationsForSitemap(): Promise<string[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<string[]> => {
       try {
         const db = getDb();
