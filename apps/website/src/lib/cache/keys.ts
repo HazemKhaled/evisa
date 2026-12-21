@@ -46,6 +46,17 @@
  */
 const PASSPORT_AGGREGATE_CACHE_SECONDS = 604800;
 
+/**
+ * Cache life for a lookup keyed by the codes a page happens to show.
+ *
+ * Country pills ask for the same handful of codes on every destination page,
+ * and the answer only changes when somebody edits a country, which purges the
+ * `countries` tag. A day was short enough that the pills query ran 48,066 times
+ * today for 151 rows a call; the key set is bounded by destinations times
+ * locales, so a week of life is a small cache rather than a large one.
+ */
+const COUNTRY_LOOKUP_CACHE_SECONDS = 604800;
+
 /** Options `unstable_cache` accepts, restricted to what this site uses. */
 export interface CacheEntryOptions {
   tags: string[];
@@ -148,6 +159,13 @@ export const cacheEntry = {
     {
       tags: [T.visas, T.countries],
       revalidate: PASSPORT_AGGREGATE_CACHE_SECONDS,
+    },
+  ],
+  countriesByCodes: (codesKey: string, locale: string): CacheEntry => [
+    ["countries-by-codes", codesKey, locale],
+    {
+      tags: [T.countries, `${P.countries}${locale}`],
+      revalidate: COUNTRY_LOOKUP_CACHE_SECONDS,
     },
   ],
   activeCountryNames: (): CacheEntry => [

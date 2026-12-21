@@ -69,6 +69,13 @@ const CASES: Case[] = [
     revalidate: 604800,
   },
   {
+    name: "countriesByCodes",
+    args: ["DE,FR", locale],
+    keyParts: ["countries-by-codes", "DE,FR", locale],
+    tags: ["countries", `countries-${locale}`],
+    revalidate: 604800,
+  },
+  {
     name: "activeCountryNames",
     args: [],
     keyParts: ["active-country-names"],
