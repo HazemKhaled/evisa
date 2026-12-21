@@ -101,6 +101,11 @@ export const visaEligibility = {
   isActive: "isActive",
   deletedAt: "deletedAt",
 };
+export const visaEligibilityI18n = {
+  visaEligibilityId: "visaEligibilityId",
+  locale: "locale",
+  notes: "notes",
+};
 export const blogPosts = { id: "id", slug: "slug" };
 export const blogPostsI18n = { postId: "postId", locale: "locale" };
 export const blogPostTags = { postId: "postId", tagId: "tagId" };

@@ -34,6 +34,12 @@ interface PassportHubHeroProps {
   imageAlt: string;
   mobilityScore: number;
   mobilityScoreLabel: string;
+  /** What the score counts, stated beside the number. */
+  scoreDefinition: string;
+  /** ISO date of the newest eligibility row behind the number, or null. */
+  dataAsOf?: string | null;
+  /** Localized "Data last updated {{date}}" line; rendered only with a date. */
+  dataAsOfLabel: string;
   statusCounts: Record<PassportDestinationStatus, number>;
   statusLabels: Record<PassportDestinationStatus, string>;
   breadcrumbLabels: {
@@ -59,6 +65,9 @@ export function PassportHubHero({
   imageAlt,
   mobilityScore,
   mobilityScoreLabel,
+  scoreDefinition,
+  dataAsOf,
+  dataAsOfLabel,
   statusCounts,
   statusLabels,
   breadcrumbLabels,
@@ -138,6 +147,23 @@ export function PassportHubHero({
             <div className="mt-1 text-4xl font-bold text-white">
               {mobilityScore}
             </div>
+            {/* The number carries its definition and its date. Without them a
+                visitor cannot tell what it counts or how old it is, and every
+                comparison with another index becomes a guess. */}
+            <p
+              data-testid="passport-hub-score-definition"
+              className="mt-2 text-xs leading-relaxed text-white/70"
+            >
+              {scoreDefinition}
+            </p>
+            {dataAsOf && (
+              <p
+                data-testid="passport-hub-score-as-of"
+                className="mt-1 text-xs text-white/60"
+              >
+                {dataAsOfLabel}
+              </p>
+            )}
           </div>
 
           <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

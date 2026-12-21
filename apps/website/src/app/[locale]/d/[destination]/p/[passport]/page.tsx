@@ -35,6 +35,7 @@ import {
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
+import { getVisaFeeDisplayState } from "@/lib/utils/visa-verification";
 
 export const revalidate = 86400; // Revalidate every 24 hours
 
@@ -242,49 +243,73 @@ export default async function PassportDestinationPage({
   const processingRange = visaRequirements?.processingTimeRange;
   const destinationFeeRange = visaRequirements?.feeRange;
 
-  const primaryVisaType: VisaTypeInfo = matchingVisaTypes[0] ?? {
-    id: 0,
-    type: eligibilityInfo.eligibilityStatus,
-    name: statusLabel,
-    duration: eligibilityInfo.maxStayDays ?? 30,
-    fee: destinationFeeRange?.min ?? 0,
-    currency: destinationFeeRange?.currency ?? "USD",
-    processingTime:
-      processingRange && processingRange.max > 0 ? processingRange.min : 30, // Default fallback duration
-    requiresInterview: false,
-    isMultiEntry: false,
-    documents: null,
-    requirements: null,
-  };
+  // The pair's own visa type when the eligibility path returned one. Without
+  // it there is no per-passport fee or processing time, and the destination-wide
+  // ranges below are the only numbers we can honestly stand behind.
+  const eligibilityVisaType = eligibilityInfo.visaTypes?.[0];
+
+  // Nothing below falls back to a literal. A number we do not hold stays null
+  // and its tile is not rendered: "30 days" and "free" used to be invented
+  // here for pairs with no sourced record, which put them on pages that also
+  // said we had no visa information.
+  const processingSummary = (() => {
+    const own = eligibilityVisaType?.processingTime;
+    if (typeof own === "number" && own > 0) {
+      return `${own} ${t("visaCard.days")}`;
+    }
+    if (processingRange && processingRange.max > 0) {
+      return processingRange.min === processingRange.max
+        ? `${processingRange.min} ${t("visaCard.days")}`
+        : `${processingRange.min}-${processingRange.max} ${t("visaCard.days")}`;
+    }
+    return null;
+  })();
+
+  const feeSummary = (() => {
+    if (eligibilityInfo.eligibilityStatus === "visa_free") {
+      return t("visaCard.free");
+    }
+    if (destinationFeeRange && destinationFeeRange.max > 0) {
+      return destinationFeeRange.min === destinationFeeRange.max
+        ? `${destinationFeeRange.min} ${destinationFeeRange.currency}`
+        : `${destinationFeeRange.min}-${destinationFeeRange.max} ${destinationFeeRange.currency}`;
+    }
+    if (eligibilityVisaType) {
+      const state = getVisaFeeDisplayState(eligibilityVisaType);
+      if (state.kind === "free") return t("visaCard.free");
+      if (state.kind === "amount") return `${state.fee} ${state.currency}`;
+    }
+    return null;
+  })();
+
+  // Required documents read documents/requirements only, so a pair without a
+  // visa type gets an empty one rather than a fabricated duration or fee.
+  const primaryVisaType: VisaTypeInfo = eligibilityVisaType ??
+    matchingVisaTypes[0] ?? {
+      id: 0,
+      type: eligibilityInfo.eligibilityStatus,
+      name: statusLabel,
+      duration: null,
+      fee: null,
+      currency: "USD",
+      processingTime: null,
+      maxStay: null,
+      requiresInterview: false,
+      isMultiEntry: false,
+      documents: null,
+      requirements: null,
+      isFree: false,
+    };
 
   // Permitted-stay limit: on the eligibility path prefer the matching visa
   // type's maxStay (null = unknown) over duration, which is a validity period,
   // not a permitted stay. The destination-type branch has no maxStay field, so
   // it keeps the existing duration fallback.
-  const eligibilityVisaType = eligibilityInfo.visaTypes?.[0];
   const maxStayDays = eligibilityVisaType
     ? (eligibilityVisaType.maxStay ?? eligibilityInfo.maxStayDays ?? undefined)
     : (eligibilityInfo.maxStayDays ??
       matchingVisaTypes[0]?.duration ??
       undefined);
-
-  const processingSummary =
-    processingRange && processingRange.max > 0
-      ? processingRange.min === processingRange.max
-        ? `${processingRange.min} ${t("visaCard.days")}`
-        : `${processingRange.min}-${processingRange.max} ${t("visaCard.days")}`
-      : `${primaryVisaType.processingTime} ${t("visaCard.days")}`;
-
-  const feeSummary =
-    eligibilityInfo.eligibilityStatus === "visa_free"
-      ? t("visaCard.free")
-      : destinationFeeRange && destinationFeeRange.max > 0
-        ? destinationFeeRange.min === destinationFeeRange.max
-          ? `${destinationFeeRange.min} ${destinationFeeRange.currency}`
-          : `${destinationFeeRange.min}-${destinationFeeRange.max} ${destinationFeeRange.currency}`
-        : primaryVisaType.fee === 0
-          ? t("visaCard.free")
-          : `${primaryVisaType.fee} ${primaryVisaType.currency}`;
 
   const primaryAffiliateUrl = getAffiliateCtaUrl({
     destinationCode,
@@ -368,22 +393,28 @@ export default async function PassportDestinationPage({
             destination: destinationData.localizedName,
           }),
     },
-    {
-      question: t("passportDestinationPage.faq.costQuestion", {
-        passport: eligibilityInfo.passportName,
-        destination: destinationData.localizedName,
-      }),
-      answer:
-        eligibilityInfo.eligibilityStatus === "visa_free"
-          ? t("passportDestinationPage.faq.costVisaFreeAnswer", {
+    // The cost answer needs a fee we hold. Without one we leave the question
+    // out instead of answering it with a default.
+    ...(feeSummary
+      ? [
+          {
+            question: t("passportDestinationPage.faq.costQuestion", {
               passport: eligibilityInfo.passportName,
               destination: destinationData.localizedName,
-            })
-          : t("passportDestinationPage.faq.costRangeAnswer", {
-              destination: destinationData.localizedName,
-              feeSummary,
             }),
-    },
+            answer:
+              eligibilityInfo.eligibilityStatus === "visa_free"
+                ? t("passportDestinationPage.faq.costVisaFreeAnswer", {
+                    passport: eligibilityInfo.passportName,
+                    destination: destinationData.localizedName,
+                  })
+                : t("passportDestinationPage.faq.costRangeAnswer", {
+                    destination: destinationData.localizedName,
+                    feeSummary,
+                  }),
+          },
+        ]
+      : []),
   ];
 
   const faqJsonLd = generateFAQJsonLd(faqItems);
@@ -478,30 +509,34 @@ export default async function PassportDestinationPage({
                     </div>
                   </div>
                 )}
-
-                <div className="rounded-lg bg-white/10 p-4 backdrop-blur-sm">
-                  <div className="text-xs text-white/75">
-                    {t("passportDestinationPage.hero.processingTimeLabel")}
+                {/* A metric we do not hold is not rendered at all: an empty
+                    tile reads as "free"/"30 days" to a visitor skimming. */}
+                {processingSummary && (
+                  <div className="rounded-lg bg-white/10 p-4 backdrop-blur-sm">
+                    <div className="text-xs text-white/75">
+                      {t("passportDestinationPage.hero.processingTimeLabel")}
+                    </div>
+                    <div
+                      data-testid="passport-processing-time"
+                      className="mt-1 text-xl font-bold"
+                    >
+                      {processingSummary}
+                    </div>
                   </div>
-                  <div
-                    data-testid="passport-processing-time"
-                    className="mt-1 text-xl font-bold"
-                  >
-                    {processingSummary}
+                )}
+                {feeSummary && (
+                  <div className="rounded-lg bg-white/10 p-4 backdrop-blur-sm">
+                    <div className="text-xs text-white/75">
+                      {t("passportDestinationPage.hero.feeSummaryLabel")}
+                    </div>
+                    <div
+                      data-testid="passport-fee-summary"
+                      className="mt-1 text-xl font-bold"
+                    >
+                      {feeSummary}
+                    </div>
                   </div>
-                </div>
-
-                <div className="rounded-lg bg-white/10 p-4 backdrop-blur-sm">
-                  <div className="text-xs text-white/75">
-                    {t("passportDestinationPage.hero.feeSummaryLabel")}
-                  </div>
-                  <div
-                    data-testid="passport-fee-summary"
-                    className="mt-1 text-xl font-bold"
-                  >
-                    {feeSummary}
-                  </div>
-                </div>
+                )}{" "}
               </div>
 
               {/* Primary Affiliate CTA */}

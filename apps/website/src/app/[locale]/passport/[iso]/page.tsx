@@ -238,10 +238,15 @@ export default async function PassportHubPage({
       total: mobility.destinations.length,
     }),
     url: pageUrl,
-    items: mobility.destinations.map(destination => ({
-      name: `${destination.destinationName} — ${statusLabels[destination.eligibilityStatus]}`,
-      url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/p/${passportCode}`,
-    })),
+    // Only destinations with a sourced record have a page to point at; a pair
+    // we hold no row for answers 404, so it must not be advertised in the
+    // ItemList either.
+    items: mobility.destinations
+      .filter(destination => destination.eligibilityStatus !== "unknown")
+      .map(destination => ({
+        name: `${destination.destinationName} — ${statusLabels[destination.eligibilityStatus]}`,
+        url: `${env.baseUrl}/${locale}/d/${destination.destinationCode}/p/${passportCode}`,
+      })),
   });
 
   const faqJsonLd = generateFAQJsonLd([
@@ -301,6 +306,11 @@ export default async function PassportHubPage({
         })}
         mobilityScore={mobility.mobilityScore}
         mobilityScoreLabel={t("passportHubPage.hero.mobilityScoreLabel")}
+        scoreDefinition={t("passportHubPage.hero.scoreDefinition")}
+        dataAsOf={mobility.dataAsOf}
+        dataAsOfLabel={t("passportHubPage.hero.dataAsOf", {
+          date: mobility.dataAsOf ?? "",
+        })}
         statusCounts={mobility.statusCounts}
         statusLabels={statusLabels}
         breadcrumbLabels={{

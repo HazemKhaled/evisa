@@ -25,12 +25,18 @@ jest.mock("@/app/i18n/settings", () => ({
 const mockGetBlogPostsForSitemap = jest.fn();
 const mockGetActiveVisaTypesForSitemap = jest.fn();
 const mockGetDestinationsForSitemap = jest.fn();
+const mockGetSourcedEligibilityPairs = jest.fn();
 
 jest.mock("../loaders", () => ({
   getBlogPostsForSitemap: (...args: unknown[]) =>
     mockGetBlogPostsForSitemap(...args),
   getActiveVisaTypesForSitemap: (...args: unknown[]) =>
     mockGetActiveVisaTypesForSitemap(...args),
+}));
+
+jest.mock("@/lib/services/visa-service", () => ({
+  getSourcedEligibilityPairs: (...args: unknown[]) =>
+    mockGetSourcedEligibilityPairs(...args),
 }));
 
 jest.mock("@/lib/services/country-service", () => ({
@@ -72,6 +78,7 @@ function post(
 describe("sitemap builders", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetSourcedEligibilityPairs.mockResolvedValue(new Set());
   });
 
   describe("buildBlogSitemapEntries", () => {
@@ -221,6 +228,16 @@ describe("sitemap builders", () => {
       mockGetDestinationsForSitemap.mockResolvedValue(["AE", "US"]);
       mockGetActiveVisaTypesForSitemap.mockResolvedValue([]);
       mockGetBlogPostsForSitemap.mockResolvedValue([]);
+      // Every pair in this fixture has a sourced eligibility row.
+      mockGetSourcedEligibilityPairs.mockResolvedValue(
+        new Set(
+          ["AE", "US"].flatMap(destination =>
+            HIGH_PRIORITY_PASSPORTS.filter(
+              passport => passport !== destination
+            ).map(passport => `${destination}:${passport}`)
+          )
+        )
+      );
 
       const entries = await buildDestinationSitemapEntries("en");
 
@@ -237,6 +254,16 @@ describe("sitemap builders", () => {
       // Should not generate self-pair (ae -> ae or us -> us)
       const selfPair = entries.find(e => e.loc.endsWith("/en/d/AE/p/AE"));
       expect(selfPair).toBeUndefined();
+
+      // A pair with no sourced eligibility row is not published, so it must not
+      // be advertised here either.
+      const unsourced = await (async () => {
+        mockGetSourcedEligibilityPairs.mockResolvedValue(new Set(["AE:US"]));
+        const narrowed = await buildDestinationSitemapEntries("en");
+        return narrowed.map(entry => entry.loc);
+      })();
+      expect(unsourced).toContain(`${mockBaseUrl}/en/d/AE/p/US`);
+      expect(unsourced).not.toContain(`${mockBaseUrl}/en/d/AE/p/GB`);
 
       // The canonical form is uppercase; a lowercase path 301s, so the sitemap
       // must not list one.

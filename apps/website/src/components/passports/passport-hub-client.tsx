@@ -218,46 +218,70 @@ export function PassportHubClient({
         >
           {visibleDestinations.map(destination => {
             const href = `/${locale}/d/${destination.destinationCode}/p/${passportCode}`;
-            return (
-              <li key={destination.destinationCode}>
-                <Link
-                  href={href}
-                  data-testid="passport-hub-destination-card"
-                  data-destination={destination.destinationCode}
-                  className="hover:border-primary/50 block h-full rounded-xl border p-4 transition-all hover:shadow-md"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 font-semibold">
-                      <CountryFlag code={destination.destinationCode} />
-                      {destination.destinationName}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={
-                        PASSPORT_HUB_STATUS_STYLES[
-                          destination.eligibilityStatus
-                        ]
-                      }
-                    >
-                      {translations.statusLabels[destination.eligibilityStatus]}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    {/* This slot answers "how long can I stay". A region here
-                        read as a duration ("Max stay: Asia"), so when there is
-                        no permitted stay we leave the slot empty rather than
-                        fill it with something else. */}
-                    <span className="text-muted-foreground">
-                      {destination.maxStayDays
-                        ? `${translations.maxStayLabel}: ${translations.daysTemplate.replace("{{days}}", String(destination.maxStayDays))}`
-                        : null}
-                    </span>
+            // A destination we hold no eligibility row for has no page to open:
+            // its pair URL is not published, so the card must not link there.
+            // It stays in the list because "we have no data" is the honest
+            // answer, and it keeps the counts on this hub reconcilable.
+            const hasSourcedRecord =
+              destination.eligibilityStatus !== "unknown";
+
+            const card = (
+              <>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-semibold">
+                    <CountryFlag code={destination.destinationCode} />
+                    {destination.destinationName}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={
+                      PASSPORT_HUB_STATUS_STYLES[destination.eligibilityStatus]
+                    }
+                  >
+                    {translations.statusLabels[destination.eligibilityStatus]}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  {/* This slot answers "how long can I stay". A region here
+                      read as a duration ("Max stay: Asia"), so when there is
+                      no permitted stay we leave the slot empty rather than
+                      fill it with something else. */}
+                  <span className="text-muted-foreground">
+                    {destination.maxStayDays
+                      ? `${translations.maxStayLabel}: ${translations.daysTemplate.replace("{{days}}", String(destination.maxStayDays))}`
+                      : null}
+                  </span>
+                  {hasSourcedRecord && (
                     <span className="text-primary inline-flex items-center gap-1 text-sm font-medium">
                       {translations.viewDetails}
                       <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
                     </span>
+                  )}
+                </div>
+              </>
+            );
+
+            return (
+              <li key={destination.destinationCode}>
+                {hasSourcedRecord ? (
+                  <Link
+                    href={href}
+                    data-testid="passport-hub-destination-card"
+                    data-destination={destination.destinationCode}
+                    className="hover:border-primary/50 block h-full rounded-xl border p-4 transition-all hover:shadow-md"
+                  >
+                    {card}
+                  </Link>
+                ) : (
+                  <div
+                    data-testid="passport-hub-destination-card"
+                    data-destination={destination.destinationCode}
+                    data-sourced="false"
+                    className="block h-full rounded-xl border border-dashed p-4"
+                  >
+                    {card}
                   </div>
-                </Link>
+                )}
               </li>
             );
           })}

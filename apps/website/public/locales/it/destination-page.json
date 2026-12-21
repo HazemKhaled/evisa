@@ -10,6 +10,8 @@
       "heading": "Dove possono viaggiare i cittadini di {{passport}}?",
       "subheading": "Requisiti di visto aggiornati per i titolari di passaporto {{passport}} in {{total}} destinazioni.",
       "mobilityScoreLabel": "Indice di mobilità",
+      "scoreDefinition": "Conta solo le destinazioni per cui abbiamo un dato di visto con fonte: senza visto, visto all'arrivo e visto elettronico.",
+      "dataAsOf": "Dati aggiornati al {{date}}",
       "imageAlt": "Un passaporto sul davanzale del finestrino di un aereo"
     },
     "tabs": {
@@ -276,7 +278,13 @@
       "costRangeAnswer": "Le tariffe del visto per {{destination}} variano da {{feeSummary}} a seconda del tipo di visto."
     },
     "allDestinationsForPassport": "Tutte le destinazioni del passaporto {{passport}}",
-    "passportHubLink": "Scopri dove ti porta il tuo passaporto"
+    "passportHubLink": "Scopri dove ti porta il tuo passaporto",
+    "notAvailable": {
+      "title": "Nessuna informazione sul visto per questo passaporto",
+      "description": "Non abbiamo un dato di visto con fonte per questo passaporto e questa destinazione, quindi non pubblichiamo una pagina. Meglio non mostrare nulla che un numero che non possiamo sostenere.",
+      "destinationCta": "Vedi i visti di questa destinazione",
+      "passportCta": "Vedi dove può viaggiare questo passaporto"
+    }
   },
   "passportHubLink": {
     "title": "Controlla i requisiti per passaporto",

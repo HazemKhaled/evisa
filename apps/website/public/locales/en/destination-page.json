@@ -10,6 +10,8 @@
       "heading": "Where Can {{passport}} Citizens Travel?",
       "subheading": "Live visa requirements for {{passport}} passport holders across {{total}} destinations.",
       "mobilityScoreLabel": "Mobility Score",
+      "scoreDefinition": "Counts only destinations we hold a sourced visa record for: visa-free, visa on arrival and e-Visa combined.",
+      "dataAsOf": "Data last updated {{date}}",
       "imageAlt": "A passport on an airplane window ledge"
     },
     "tabs": {
@@ -272,7 +274,13 @@
       "costRangeAnswer": "Visa fees for {{destination}} range from {{feeSummary}} depending on the visa type and processing speed."
     },
     "allDestinationsForPassport": "All {{passport}} passport destinations",
-    "passportHubLink": "See where your passport takes you"
+    "passportHubLink": "See where your passport takes you",
+    "notAvailable": {
+      "title": "No visa information for this passport",
+      "description": "We don't hold a sourced visa record for this passport and destination, so we don't publish a page for it. We would rather show nothing than a number we cannot back.",
+      "destinationCta": "See this destination's visa options",
+      "passportCta": "See where this passport can go"
+    }
   },
   "breadcrumb": {
     "home": "Home",
