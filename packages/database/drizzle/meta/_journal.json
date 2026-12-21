@@ -134,6 +134,13 @@
       "when": 1797827000000,
       "tag": "0022_visa_type_names_for_new_types",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797827100000,
+      "tag": "0023_verified_batch_7_windows",
+      "breakpoints": true
     }
   ]
 }
