@@ -217,7 +217,6 @@ export function DestinationHeroBadge({
           locale
         )}
         locale={locale}
-        alwaysOpen
         tone="photo"
         className="mt-1.5"
       />

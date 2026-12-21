@@ -500,7 +500,6 @@ export default async function PassportDestinationPage({
                   locale
                 )}
                 locale={locale}
-                alwaysOpen
                 tone="photo"
                 className="mb-4"
               />
