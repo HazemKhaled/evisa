@@ -72,6 +72,23 @@ describe("DestinationHeroBadge", () => {
     );
   });
 
+  it("does not print a stay beside a status that grants none", async () => {
+    window.history.pushState({}, "", "/en/d/AG?passport=sa");
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        passportName: "Saudi Arabia",
+        eligibilityStatus: "required",
+        maxStayDays: 30,
+      }),
+    });
+
+    render(<DestinationHeroBadge destinationCode="AG" locale="en" />);
+
+    expect(await screen.findByText("visaRequiredStatus")).toBeInTheDocument();
+    expect(screen.queryByText(/maxStayDays/)).not.toBeInTheDocument();
+  });
+
   it("uses the raw eligibility status when the API omits a known label and name", async () => {
     window.history.pushState({}, "", "/en/d/AG?passport=us");
     fetchMock.mockResolvedValue({

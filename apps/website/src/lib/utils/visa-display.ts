@@ -47,3 +47,15 @@ export function formatVisaDaysLabel(
 export function visaVerifiedFromRecord(visa: VisaVerificationInput): boolean {
   return isVisaRecordVerified(visa);
 }
+
+/**
+ * Whether a permitted stay belongs on a row at all.
+ *
+ * A stay length answers "how long may I stay", and only a status that admits a
+ * visitor can answer it. A required or not-allowed row carrying a number is a leftover
+ * from a source that has since been contradicted, and printing it beside "Visa
+ * required" reads as though a stay had been granted.
+ */
+export function stayAppliesTo(status: string | null | undefined): boolean {
+  return status === "visa_free" || status === "eta" || status === "on_arrival";
+}
