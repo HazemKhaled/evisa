@@ -9,8 +9,7 @@ import {
   generateBreadcrumbListJsonLd,
   generateWebPageJsonLd,
 } from "@/lib/json-ld";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
-import { generateAlternatesMetadata } from "@/lib/utils";
+import { generateStaticPageMetadata } from "@/lib/metadata/static-page-metadata";
 
 /**
  * Where the visa eligibility data comes from and under what licence.
@@ -31,27 +30,14 @@ const LICENCE_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
 
 export async function generateMetadata({
   params,
-}: DataSourcesPageProps): Promise<Metadata> {
-  const { locale } = await params;
-  const [{ t }, { t: tCommon }] = await Promise.all([
-    getTranslation(locale, "pages"),
-    getTranslation(locale, "common"),
-  ]);
-  const alternates = generateAlternatesMetadata(
-    env.baseUrl,
-    "data-sources",
-    locale
-  );
-
-  return {
-    title: t("dataSources.title"),
-    description: t("dataSources.subtitle"),
-    alternates,
-    openGraph: {
-      url: alternates.canonical,
-      images: defaultOpenGraphImages(tCommon("site.name")),
-    },
-  };
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  return generateStaticPageMetadata({
+    params,
+    path: "data-sources",
+    copy: "dataSources",
+  });
 }
 
 export default async function DataSourcesPage({
