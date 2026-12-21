@@ -1,4 +1,8 @@
-import { humanizeKey, translateWithFallback } from "../humanize-key";
+import {
+  humanizeKey,
+  labelOrSentence,
+  translateWithFallback,
+} from "../humanize-key";
 import { formatVisaTypeLabel } from "../visa-type-utils";
 
 describe("humanizeKey", () => {
@@ -34,5 +38,28 @@ describe("formatVisaTypeLabel", () => {
   it("capitalizes visa type slugs", () => {
     expect(formatVisaTypeLabel("tourist")).toBe("Tourist");
     expect(formatVisaTypeLabel("work_permit")).toBe("Work Permit");
+  });
+});
+
+describe("labelOrSentence", () => {
+  it("keeps a short label in title case", () => {
+    expect(labelOrSentence("valid passport")).toBe("Valid Passport");
+  });
+
+  it("renders a sentence as written", () => {
+    const sentence =
+      "A Schengen visa does not allow entry to New Caledonia. You need a French overseas visa.";
+    expect(labelOrSentence(sentence)).toBe(sentence);
+  });
+
+  it("renders anything long as written", () => {
+    const long =
+      "Visa-free only for diplomatic passport holders and holders of an ordinary passport carrying a French multiple-entry visa";
+    expect(labelOrSentence(long)).toBe(long);
+  });
+
+  it("never touches Arabic", () => {
+    const arabic = "تأشيرة شنغن لا تسمح بالدخول إلى كاليدونيا الجديدة";
+    expect(labelOrSentence(arabic)).toBe(arabic);
   });
 });

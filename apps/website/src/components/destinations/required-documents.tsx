@@ -3,7 +3,10 @@ import { cn } from "@repo/utils";
 import { getTranslation } from "@/app/i18n";
 import { generateAffiliateUrl } from "@/lib/services/affiliate-url";
 import type { VisaTypeInfo } from "@/lib/services/country-service";
-import { translateWithFallback } from "@/lib/utils/humanize-key";
+import {
+  labelOrSentence,
+  translateWithFallback,
+} from "@/lib/utils/humanize-key";
 
 interface RequiredDocumentsProps {
   visaType: VisaTypeInfo;
@@ -48,7 +51,7 @@ export async function RequiredDocuments({
         <div className="text-muted-foreground">
           {t("commonRequirements")}:{" "}
           {documents
-            .map(key => translateWithFallback(t, key))
+            .map(key => translateWithFallback(t, key, labelOrSentence(key)))
             .slice(0, 3)
             .join(", ")}
           {documents.length > 3 && (
@@ -78,7 +81,11 @@ export async function RequiredDocuments({
             linkKeyMap[documentKey] || "generalDescription";
 
           // Get translated display name for the document
-          const documentDisplay = translateWithFallback(t, documentKey);
+          const documentDisplay = translateWithFallback(
+            t,
+            documentKey,
+            labelOrSentence(documentKey)
+          );
 
           // Get description for the document
           const documentDescription = getDocumentDescription(documentKey, t);
