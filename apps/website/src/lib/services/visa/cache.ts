@@ -150,6 +150,10 @@ export async function checkVisaEligibility(
             maxStayDays: visaEligibility.maxStayDays,
             notes: visaEligibilityI18n.notes,
             visaTypeId: visaEligibility.visaTypeId,
+            sourceKind: visaEligibility.sourceKind,
+            sourceUrls: visaEligibility.sourceUrls,
+            lastVerifiedAt: visaEligibility.lastVerifiedAt,
+            lastUpdated: visaEligibility.lastUpdated,
           })
           .from(visaEligibility)
           .leftJoin(
@@ -237,6 +241,10 @@ export async function checkVisaEligibility(
           maxStayDays: primaryEligibility.maxStayDays || undefined,
           notes: primaryEligibility.notes || undefined,
           visaTypes: visaTypesWithEligibility,
+          sourceKind: primaryEligibility.sourceKind ?? null,
+          sourceUrls: primaryEligibility.sourceUrls ?? null,
+          lastVerifiedAt: primaryEligibility.lastVerifiedAt ?? null,
+          lastUpdated: primaryEligibility.lastUpdated ?? null,
         };
       } catch (error) {
         console.error(
@@ -335,6 +343,9 @@ export async function getPassportMobility(
               eligibilityStatus: visaEligibility.eligibilityStatus,
               maxStayDays: visaEligibility.maxStayDays,
               lastUpdated: visaEligibility.lastUpdated,
+              sourceKind: visaEligibility.sourceKind,
+              sourceUrls: visaEligibility.sourceUrls,
+              lastVerifiedAt: visaEligibility.lastVerifiedAt,
             })
             .from(countries)
             .leftJoin(
@@ -393,6 +404,10 @@ export async function getPassportMobility(
             continent: string | null;
             status: PassportDestinationStatus;
             maxStayDays: number | null;
+            sourceKind: string | null;
+            sourceUrls: string[] | null;
+            lastVerifiedAt: Date | string | null;
+            lastUpdated: Date | string | null;
           }
         >();
 
@@ -429,6 +444,10 @@ export async function getPassportMobility(
               continent: row.continent,
               status: rowStatus ?? "unknown",
               maxStayDays: rowStatus ? row.maxStayDays : null,
+              sourceKind: rowStatus ? row.sourceKind : null,
+              sourceUrls: rowStatus ? row.sourceUrls : null,
+              lastVerifiedAt: rowStatus ? row.lastVerifiedAt : null,
+              lastUpdated: rowStatus ? row.lastUpdated : null,
             });
             continue;
           }
@@ -440,6 +459,10 @@ export async function getPassportMobility(
           ) {
             existing.status = rowStatus;
             existing.maxStayDays = row.maxStayDays;
+            existing.sourceKind = row.sourceKind;
+            existing.sourceUrls = row.sourceUrls;
+            existing.lastVerifiedAt = row.lastVerifiedAt;
+            existing.lastUpdated = row.lastUpdated;
           }
         }
 
@@ -464,6 +487,10 @@ export async function getPassportMobility(
           continent: info.continent,
           eligibilityStatus: info.status,
           ...(info.maxStayDays ? { maxStayDays: info.maxStayDays } : {}),
+          sourceKind: info.sourceKind ?? null,
+          sourceUrls: info.sourceUrls ?? null,
+          lastVerifiedAt: info.lastVerifiedAt ?? null,
+          lastUpdated: info.lastUpdated ?? null,
         }));
 
         destinations.sort(
