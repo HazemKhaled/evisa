@@ -9,6 +9,7 @@ import {
   exists,
   getDb,
   inArray,
+  isNotNull,
   isNull,
   sql,
   visaEligibility,
@@ -457,7 +458,47 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
 }
 
 /**
- * Pairs that hold at least one active eligibility row, keyed `DEST:PASSPORT`.
+ * Hosts that are a dataset or a personal page, not a government answer. A pair
+ * whose sources are only these has no source for our purposes.
+ */
+export const AGGREGATOR_SOURCE_HOSTS = [
+  "passportindex.org",
+  "travelnow.info",
+  "riedel-david.github.io",
+  "github.com",
+] as const;
+
+/**
+ * A source counts only when it can answer for the destination: a government
+ * page for some other country is not a source for this one. The German MFA
+ * page is the case we have today, and it is a source for Germany alone.
+ */
+export function sourceAnswersForDestination(
+  url: string,
+  destinationCode: string
+): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (
+    (AGGREGATOR_SOURCE_HOSTS as readonly string[]).some(
+      aggregator => host === aggregator || host.endsWith(`.${aggregator}`)
+    )
+  ) {
+    return false;
+  }
+  if (host === "auswaertiges-amt.de" || host.endsWith(".auswaertiges-amt.de")) {
+    return destinationCode === "DE";
+  }
+  return true;
+}
+
+/**
+ * Pairs that hold at least one active eligibility row with a source that
+ * answers for the destination, keyed `DEST:PASSPORT`.
  *
  * The destination sitemap lists passport pages for a fixed set of passports;
  * this lets it skip the pairs we have no record for, so a URL that would answer
@@ -486,6 +527,7 @@ export async function getSourcedEligibilityPairs(
     .selectDistinct({
       destinationCode: visaEligibility.destinationCode,
       passportCode: visaEligibility.passportCode,
+      sourceUrls: visaEligibility.sourceUrls,
     })
     .from(visaEligibility)
     .innerJoin(
@@ -500,18 +542,27 @@ export async function getSourcedEligibilityPairs(
       and(
         inArray(visaEligibility.passportCode, normalized),
         eq(visaEligibility.isActive, true),
-        isNull(visaEligibility.deletedAt)
+        isNull(visaEligibility.deletedAt),
+        // Sourced means a row that carries at least one URL. A row without a
+        // source is a fallback: it stays out of the sitemap until the
+        // provenance audit finds a government page for it, because a sitemap
+        // entry is a promise that the page can answer for its claim.
+        isNotNull(visaEligibility.sourceKind),
+        sql`${visaEligibility.sourceUrls} is not null and ${visaEligibility.sourceUrls}::text <> '[]'`
       )
     );
 
-  return new Set(
-    rows
-      .filter(row => row.destinationCode && row.passportCode)
-      .map(
-        row =>
-          `${row.destinationCode.trim().toUpperCase()}:${row.passportCode.trim().toUpperCase()}`
-      )
-  );
+  const sourced = new Set<string>();
+  for (const row of rows) {
+    if (!row.destinationCode || !row.passportCode) continue;
+    const destination = row.destinationCode.trim().toUpperCase();
+    const urls = Array.isArray(row.sourceUrls) ? row.sourceUrls : [];
+    if (!urls.some(url => sourceAnswersForDestination(url, destination))) {
+      continue;
+    }
+    sourced.add(`${destination}:${row.passportCode.trim().toUpperCase()}`);
+  }
+  return sourced;
 }
 
 /**
