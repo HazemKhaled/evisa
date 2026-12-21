@@ -71,6 +71,13 @@
       "when": 1797712107342,
       "tag": "0013_country_translation_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797712108342,
+      "tag": "0014_restore_kiribati",
+      "breakpoints": true
     }
   ]
 }
