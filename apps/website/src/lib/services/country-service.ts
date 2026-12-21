@@ -1027,56 +1027,68 @@ export async function getDestinationDetails(
 
         const destination = destinationResults[0];
 
-        const [visaTypeResults, eligibilityResults] = await Promise.all([
-          db
-            .select({
-              id: visaTypes.id,
-              type: visaTypes.type,
-              name: visaTypesI18n.name,
-              duration: visaTypes.duration,
-              fee: visaTypes.fee,
-              currency: visaTypes.currency,
-              processingTime: visaTypes.processingTime,
-              maxStay: visaTypes.maxStay,
-              requiresInterview: visaTypes.requiresInterview,
-              isMultiEntry: visaTypes.isMultiEntry,
-              documents: visaTypes.documents,
-              requirements: visaTypes.requirements,
-              isFree: visaTypes.isFree,
-            })
-            .from(visaTypes)
-            .leftJoin(
-              visaTypesI18n,
-              and(
-                eq(visaTypes.id, visaTypesI18n.visaTypeId),
-                eq(visaTypesI18n.locale, locale)
+        const [visaTypeResults, visaFreeEntry, visaOnArrivalEntry] =
+          await Promise.all([
+            db
+              .select({
+                id: visaTypes.id,
+                type: visaTypes.type,
+                name: visaTypesI18n.name,
+                duration: visaTypes.duration,
+                fee: visaTypes.fee,
+                currency: visaTypes.currency,
+                processingTime: visaTypes.processingTime,
+                maxStay: visaTypes.maxStay,
+                requiresInterview: visaTypes.requiresInterview,
+                isMultiEntry: visaTypes.isMultiEntry,
+                documents: visaTypes.documents,
+                requirements: visaTypes.requirements,
+                isFree: visaTypes.isFree,
+              })
+              .from(visaTypes)
+              .leftJoin(
+                visaTypesI18n,
+                and(
+                  eq(visaTypes.id, visaTypesI18n.visaTypeId),
+                  eq(visaTypesI18n.locale, locale)
+                )
               )
-            )
-            .where(
-              and(
-                eq(visaTypes.destinationCode, destination.code),
-                eq(visaTypes.isActive, true),
-                isNull(visaTypes.deletedAt)
+              .where(
+                and(
+                  eq(visaTypes.destinationCode, destination.code),
+                  eq(visaTypes.isActive, true),
+                  isNull(visaTypes.deletedAt)
+                )
+              ),
+            // Two booleans is all this page needs from the eligibility
+            // table, so it asks two questions that stop at the first row
+            // instead of reading the destination's whole passport list: 95
+            // rows a call, 33,759 calls a day, for two yes/no answers.
+            db
+              .select({ one: sql`1` })
+              .from(visaEligibility)
+              .where(
+                and(
+                  eq(visaEligibility.destinationCode, destination.code),
+                  eq(visaEligibility.eligibilityStatus, "visa_free"),
+                  eq(visaEligibility.isActive, true),
+                  isNull(visaEligibility.deletedAt)
+                )
               )
-            ),
-          db
-            .select({
-              eligibilityStatus: visaEligibility.eligibilityStatus,
-              maxStayDays: visaEligibility.maxStayDays,
-            })
-            .from(visaEligibility)
-            .where(
-              and(
-                eq(visaEligibility.destinationCode, destination.code),
-                inArray(visaEligibility.eligibilityStatus, [
-                  "visa_free",
-                  "on_arrival",
-                ]),
-                eq(visaEligibility.isActive, true),
-                isNull(visaEligibility.deletedAt)
+              .limit(1),
+            db
+              .select({ one: sql`1` })
+              .from(visaEligibility)
+              .where(
+                and(
+                  eq(visaEligibility.destinationCode, destination.code),
+                  eq(visaEligibility.eligibilityStatus, "on_arrival"),
+                  eq(visaEligibility.isActive, true),
+                  isNull(visaEligibility.deletedAt)
+                )
               )
-            ),
-        ]);
+              .limit(1),
+          ]);
 
         const destinationVisaTypes: VisaTypeInfo[] = visaTypeResults.map(
           vt => ({
@@ -1102,12 +1114,8 @@ export async function getDestinationDetails(
           name: destination.name,
           visaTypes: destinationVisaTypes,
           totalVisaTypes: destinationVisaTypes.length,
-          hasVisaFreeEntry: eligibilityResults.some(
-            er => er.eligibilityStatus === "visa_free"
-          ),
-          hasVisaOnArrival: eligibilityResults.some(
-            er => er.eligibilityStatus === "on_arrival"
-          ),
+          hasVisaFreeEntry: visaFreeEntry.length > 0,
+          hasVisaOnArrival: visaOnArrivalEntry.length > 0,
         };
       } catch (error) {
         console.error(
