@@ -1,6 +1,7 @@
 import {
   formatVisaDaysLabel,
   formatVisaFeeLabel,
+  stayAppliesTo,
   visaVerifiedFromRecord,
 } from "../visa-display";
 
@@ -42,6 +43,21 @@ describe("formatVisaDaysLabel", () => {
     expect(formatVisaDaysLabel(null, true, t)).toBe("labels.notYetVerified");
     expect(formatVisaDaysLabel(1, true, t)).toBe("1 labels.day");
     expect(formatVisaDaysLabel(14, true, t)).toBe("14 labels.days");
+  });
+});
+
+describe("stayAppliesTo", () => {
+  it("allows a stay only where a status grants one", () => {
+    expect(stayAppliesTo("visa_free")).toBe(true);
+    expect(stayAppliesTo("eta")).toBe(true);
+    expect(stayAppliesTo("on_arrival")).toBe(true);
+  });
+
+  it("refuses a stay on a status that grants none", () => {
+    expect(stayAppliesTo("required")).toBe(false);
+    expect(stayAppliesTo("not_allowed")).toBe(false);
+    expect(stayAppliesTo(null)).toBe(false);
+    expect(stayAppliesTo(undefined)).toBe(false);
   });
 });
 

@@ -4,6 +4,7 @@ import { cn } from "@repo/utils";
 import { useEffect, useState } from "react";
 
 import { useTranslation } from "@/app/i18n/client";
+import { stayAppliesTo } from "@/lib/utils/visa-display";
 
 interface DestinationHeroBadgeProps {
   destinationCode: string;
@@ -182,7 +183,7 @@ export function DestinationHeroBadge({
           {badge.passportName}
         </span>
         <span className="text-xs font-semibold">{statusLabel}</span>
-        {badge.maxStayDays ? (
+        {badge.maxStayDays && stayAppliesTo(badge.eligibilityStatus) ? (
           <span className="ms-2 text-xs opacity-80">
             ({t("maxStayDays", { days: badge.maxStayDays })})
           </span>

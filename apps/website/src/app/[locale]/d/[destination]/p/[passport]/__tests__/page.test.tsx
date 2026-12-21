@@ -270,7 +270,7 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
 
   describe("Page rendering, JSON-LD, Affiliate CTAs, and 8-locale/RTL support (AC 1, 3)", () => {
     it.each(languages)(
-      "renders localized direct-answer summary, stay duration, affiliate CTAs, and JSON-LD in locale '%s'",
+      "renders localized direct-answer summary, affiliate CTAs, and JSON-LD in locale '%s'",
       async locale => {
         const element = await PassportDestinationPage({
           params: Promise.resolve({
@@ -291,10 +291,11 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
           `${locale}`
         );
 
-        // Stay duration rendered
-        expect(screen.getByTestId("passport-max-stay")).toHaveTextContent(
-          "30 days"
-        );
+        // No stay tile: this fixture is "required", and a stay is only printed
+        // where the status grants one.
+        expect(
+          screen.queryByTestId("passport-max-stay")
+        ).not.toBeInTheDocument();
 
         // Primary affiliate CTA pre-populated with destination_code=AE & passport_code=EG
         const primaryCta = screen.getByTestId("passport-primary-affiliate-cta");
@@ -326,6 +327,26 @@ describe("/[locale]/d/[destination]/p/[passport] page", () => {
         unmount();
       }
     );
+
+    it("prints the stay when the status grants one", async () => {
+      mockCheckVisaEligibility.mockResolvedValueOnce({
+        ...sampleEligibility,
+        eligibilityStatus: "visa_free",
+      });
+
+      const element = await PassportDestinationPage({
+        params: Promise.resolve({
+          locale: "en",
+          destination: "ae",
+          passport: "eg",
+        }),
+      });
+      render(element);
+
+      expect(screen.getByTestId("passport-max-stay")).toHaveTextContent(
+        "30 days"
+      );
+    });
 
     it("wires RequiredDocuments affiliate links with destination_code and passport_code", async () => {
       const element = await RequiredDocuments({

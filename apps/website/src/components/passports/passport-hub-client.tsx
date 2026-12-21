@@ -19,6 +19,7 @@ import type {
   PassportDestinationEntry,
   PassportDestinationStatus,
 } from "@/lib/services/visa-service";
+import { stayAppliesTo } from "@/lib/utils/visa-display";
 
 import { CountryFlag } from "../ui/country-flag";
 
@@ -247,7 +248,8 @@ export function PassportHubClient({
                       no permitted stay we leave the slot empty rather than
                       fill it with something else. */}
                   <span className="text-muted-foreground">
-                    {destination.maxStayDays
+                    {destination.maxStayDays &&
+                    stayAppliesTo(destination.eligibilityStatus)
                       ? `${translations.maxStayLabel}: ${translations.daysTemplate.replace("{{days}}", String(destination.maxStayDays))}`
                       : null}
                   </span>

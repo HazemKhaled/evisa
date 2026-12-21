@@ -34,6 +34,7 @@ import {
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
+import { stayAppliesTo } from "@/lib/utils/visa-display";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 import { getVisaFeeDisplayState } from "@/lib/utils/visa-verification";
 
@@ -311,6 +312,13 @@ export default async function PassportDestinationPage({
       matchingVisaTypes[0]?.duration ??
       undefined);
 
+  // A stay length answers "how long may I stay", which only a status that admits a
+  // visitor can raise. A required row keeps whatever number it was given, but nothing
+  // reads it out: printing it beside "Visa required" reads as a granted stay.
+  const permittedStayDays = stayAppliesTo(eligibilityInfo.eligibilityStatus)
+    ? maxStayDays
+    : undefined;
+
   const primaryAffiliateUrl = getAffiliateCtaUrl({
     destinationCode,
     passportCode,
@@ -360,7 +368,7 @@ export default async function PassportDestinationPage({
     passportName: eligibilityInfo.passportName,
     passportCode,
     eligibilityStatus: eligibilityInfo.eligibilityStatus,
-    maxStayDays,
+    maxStayDays: permittedStayDays,
     processingTimeRange: visaRequirements?.processingTimeRange,
     feeRange: visaRequirements?.feeRange,
     providerName: tJsonLd("organization.name", {
@@ -382,11 +390,11 @@ export default async function PassportDestinationPage({
         passport: eligibilityInfo.passportName,
         destination: destinationData.localizedName,
       }),
-      answer: maxStayDays
+      answer: permittedStayDays
         ? t("passportDestinationPage.faq.maxStayAnswer", {
             passport: eligibilityInfo.passportName,
             destination: destinationData.localizedName,
-            days: maxStayDays,
+            days: permittedStayDays,
           })
         : t("passportDestinationPage.faq.maxStayFallbackAnswer", {
             passport: eligibilityInfo.passportName,
@@ -496,7 +504,7 @@ export default async function PassportDestinationPage({
 
               {/* Key Eligibility Metrics */}
               <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {maxStayDays && (
+                {permittedStayDays && (
                   <div className="rounded-lg bg-white/10 p-4 backdrop-blur-sm">
                     <div className="text-xs text-white/75">
                       {t("passportDestinationPage.hero.maxStayLabel")}
@@ -505,7 +513,7 @@ export default async function PassportDestinationPage({
                       data-testid="passport-max-stay"
                       className="mt-1 text-xl font-bold"
                     >
-                      {t("meta.maxStayDays", { days: maxStayDays })}
+                      {t("meta.maxStayDays", { days: permittedStayDays })}
                     </div>
                   </div>
                 )}
