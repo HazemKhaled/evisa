@@ -121,37 +121,22 @@ async function getVisaStatsForDestinations(
         )
         .groupBy(visaTypes.destinationCode)
     ),
-    // "Does this destination have a visa-free option at all?" — one question
-    // per code, so it is asked as one EXISTS probe per code. The previous
-    // GROUP BY shape had to walk every matching eligibility row for the whole
-    // chunk (7,429 rows for 80 codes) to answer the same boolean, because the
-    // partial index entry it reads is the proof and it read all of them.
-    // An EXISTS probe stops at the first entry it finds: 370 rows for 80 codes.
     selectInChunks(destCodes, chunk =>
       db
-        .select({ destinationCode: countries.code })
-        .from(countries)
+        .select({ destinationCode: visaEligibility.destinationCode })
+        .from(visaEligibility)
         .where(
           and(
-            inArray(countries.code, chunk),
-            exists(
-              db
-                .select({ one: sql`1` })
-                .from(visaEligibility)
-                .where(
-                  and(
-                    eq(visaEligibility.destinationCode, countries.code),
-                    inArray(visaEligibility.eligibilityStatus, [
-                      "visa_free",
-                      "on_arrival",
-                    ]),
-                    eq(visaEligibility.isActive, true),
-                    isNull(visaEligibility.deletedAt)
-                  )
-                )
-            )
+            inArray(visaEligibility.destinationCode, chunk),
+            inArray(visaEligibility.eligibilityStatus, [
+              "visa_free",
+              "on_arrival",
+            ]),
+            eq(visaEligibility.isActive, true),
+            isNull(visaEligibility.deletedAt)
           )
         )
+        .groupBy(visaEligibility.destinationCode)
     ),
   ]);
 
