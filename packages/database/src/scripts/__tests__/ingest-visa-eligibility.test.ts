@@ -464,6 +464,62 @@ describe("buildIngestPlan", () => {
     expect(plan.skippedInactiveRule).toBe(2);
   });
 
+  it("leaves a row an editor verified against a government page alone", () => {
+    const plan = planFor(
+      observations([["GB", "DE", "visa_free", 180]]),
+      observations([["GB", "DE", "visa_free", 180]]),
+      [
+        existingRow({
+          eligibilityStatus: "eta",
+          sourceUrl: "https://www.gov.uk/guidance/immigration-rules",
+          sourceKind: "authority",
+        }),
+      ]
+    );
+    expect(plan.toApply).toHaveLength(0);
+    expect(plan.skippedAuthority).toBe(1);
+  });
+
+  it("does not queue a proposal for a verified row the two sources disagree on", () => {
+    const plan = planFor(
+      observations([["GB", "DE", "visa_free", 180]]),
+      observations([["GB", "DE", "required", null]]),
+      [
+        existingRow({
+          sourceUrl: "https://www.gov.uk/guidance/immigration-rules",
+          sourceKind: "authority",
+        }),
+      ]
+    );
+    expect(plan.proposals).toHaveLength(0);
+    expect(plan.skippedAuthority).toBe(1);
+  });
+
+  it("treats a row carrying only a source URL as verified", () => {
+    const plan = planFor(
+      observations([["GB", "DE", "eta", 180]]),
+      observations([["GB", "DE", "eta", 180]]),
+      [
+        existingRow({
+          sourceUrl: "https://www.gov.uk/",
+          eligibilityStatus: "visa_free",
+        }),
+      ]
+    );
+    expect(plan.toApply).toHaveLength(0);
+    expect(plan.skippedAuthority).toBe(1);
+  });
+
+  it("still applies over a row the ingest wrote itself", () => {
+    const plan = planFor(
+      observations([["GB", "DE", "eta", 180]]),
+      observations([["GB", "DE", "eta", 180]]),
+      [existingRow({ sourceKind: "aggregate", eligibilityStatus: "visa_free" })]
+    );
+    expect(plan.toApply).toHaveLength(1);
+    expect(plan.skippedAuthority).toBe(0);
+  });
+
   it("skips pairs with no tourist visa type for the destination", () => {
     const plan = buildIngestPlan({
       travelnow: observations([["ZZ", "DE", "eta", 180]]),
