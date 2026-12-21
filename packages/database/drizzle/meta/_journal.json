@@ -113,6 +113,27 @@
       "when": 1797826700000,
       "tag": "0019_verified_batch_5_qa_ge_az_ru_jo",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797826800000,
+      "tag": "0020_verified_batch_6_kw_om_bh_vn",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797826900000,
+      "tag": "0021_visa_eligibility_validity_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797827000000,
+      "tag": "0022_visa_type_names_for_new_types",
+      "breakpoints": true
     }
   ]
 }

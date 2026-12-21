@@ -33,6 +33,11 @@ export const visaEligibility = sqliteTable(
     // Null means dataset-sourced, which is what most rows still are.
     sourceUrl: text("source_url"),
     lastVerifiedAt: integer("last_verified_at", { mode: "timestamp" }),
+    // A dated rule: the status holds only between these two. Null means the rule
+    // is not time-limited as far as we know. A row past valid_until must not keep
+    // asserting its status; the ingest is meant to queue it for re-verification.
+    validFrom: integer("valid_from", { mode: "timestamp" }),
+    validUntil: integer("valid_until", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
