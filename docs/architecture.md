@@ -665,12 +665,12 @@ tests/
 
 ## 📚 Related Documentation
 
-- **Implementation Details**: `docs/current/implemented-features.md`
-- **Service APIs**: `docs/current/service-layer-api.md`
-- **Database Schema**: `docs/current/database-schema.md`
-- **Deployment Guide**: `docs/current/deployment-guide.md`
-- **Admin Panel**: `docs/current/admin-panel.md`
-- **Testing Strategy**: `docs/current/testing-strategy.md`
+- **Implementation Details**: `docs/implemented-features.md`
+- **Service APIs**: `docs/service-layer-api.md`
+- **Database Schema**: `docs/database-schema.md`
+- **Deployment Guide**: `docs/deployment-guide.md`
+- **Admin Panel**: `docs/admin-panel.md`
+- **Testing Strategy**: `docs/testing-strategy.md`
 - **Project Brief**: `docs/brief.md`
 - **PRD**: `docs/prd.md`
 - **Frontend Spec**: `docs/front-end-spec.md`

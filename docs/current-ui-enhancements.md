@@ -460,7 +460,7 @@ interface UserContext {
 ## Related Documentation
 
 - **Frontend Specification**: `docs/front-end-spec.md` (complete UI/UX spec)
-- **Implemented Features**: `docs/current/implemented-features.md` (feature inventory)
-- **Architecture Overview**: `docs/current/architecture-overview.md` (system context)
-- **Testing Strategy**: `docs/current/testing-strategy.md` (test coverage plans)
-- **Deployment Guide**: `docs/current/deployment-guide.md` (release process)
+- **Implemented Features**: `docs/implemented-features.md` (feature inventory)
+- **Architecture Overview**: `docs/architecture-overview.md` (system context)
+- **Testing Strategy**: `docs/testing-strategy.md` (test coverage plans)
+- **Deployment Guide**: `docs/deployment-guide.md` (release process)

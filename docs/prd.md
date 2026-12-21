@@ -32,7 +32,7 @@
 
 ### Available Documentation Analysis
 
-**Current Implementation Documentation** (in `docs/current/`):
+**Current Implementation Documentation** (in `docs/`):
 ✓ **Implemented Features** - Complete feature inventory with implementation details
 ✓ **Architecture Overview** - Current monorepo structure and system architecture
 ✓ **Service Layer API** - Documented country, visa, and blog service functions
@@ -271,13 +271,13 @@ The core MVP (destination catalog, visa eligibility, travel blog, SEO/sitemaps, 
 
 ## 9. Appendix: Related Documentation
 
-- **Implementation Details**: `docs/current/implemented-features.md`
-- **Architecture**: `docs/current/architecture-overview.md`
-- **Service APIs**: `docs/current/service-layer-api.md`
-- **Database**: `docs/current/database-schema.md`
-- **Deployment**: `docs/current/deployment-guide.md`
-- **Admin Panel**: `docs/current/admin-panel.md`
-- **Testing**: `docs/current/testing-strategy.md`
+- **Implementation Details**: `docs/implemented-features.md`
+- **Architecture**: `docs/architecture-overview.md`
+- **Service APIs**: `docs/service-layer-api.md`
+- **Database**: `docs/database-schema.md`
+- **Deployment**: `docs/deployment-guide.md`
+- **Admin Panel**: `docs/admin-panel.md`
+- **Testing**: `docs/testing-strategy.md`
 - **Project Brief**: `docs/brief.md`
 - **Competitor Analysis**: `docs/competitor-analysis.md`
 - **Frontend Spec**: `docs/front-end-spec.md`

@@ -26,7 +26,7 @@ This document summarizes all currently implemented features in the GetTravelVisa
 
 ### ✅ Visa Detail Pages (`/d/{DESTINATION}/v/{VISA}`)
 
-- **Location**: `apps/website/src/app/[locale]/d/[destination]/v/[visa]/page.tsx`
+- **Location**: `apps/website/src/app/[locale]/d/[destination]/v/[visaType]/page.tsx`
 - **Features**:
   - Complete visa requirements and application information
   - Processing times, fees, validity, stay duration
@@ -58,10 +58,10 @@ This document summarizes all currently implemented features in the GetTravelVisa
 
 ### ✅ Destination-Specific Sitemaps
 
-- **Location**: `apps/website/src/app/[locale]/d/sitemap.xml/route.ts` and `apps/website/src/app/[locale]/d/[destination]/sitemap.xml/route.ts`
+- **Location**: `apps/website/src/app/[locale]/d/sitemap.xml/route.ts`, built by `apps/website/src/lib/sitemap/build-destination-sitemap.ts`
 - **Features**:
   - Main sitemap index at `/sitemap-index.xml`
-  - Destination sitemaps at `/d/{COUNTRY}/sitemap.xml`
+  - One destination sitemap per locale at `/d/sitemap.xml`, covering every destination, visa and passport page for that locale
   - Includes all visa pages, passport pages, and blog posts per destination
   - Proper hreflang alternates for all 8 languages
 
@@ -129,7 +129,7 @@ This document summarizes all currently implemented features in the GetTravelVisa
 
 ### ✅ Search Form
 
-- **Location**: `apps/website/src/components/destinations/search-form.tsx`
+- **Location**: `apps/website/src/components/search-form.tsx`
 - **Features**:
   - Country selector dropdowns populated from database
   - Real-time validation
