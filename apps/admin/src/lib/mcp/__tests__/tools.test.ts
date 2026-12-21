@@ -968,6 +968,7 @@ describe("MCP direct-write tools", () => {
         ctx
       );
       expect(result.ok).toBe(true);
+      expect(invalidatePublicVisaTypes).toHaveBeenCalled();
       expect(logMcpAudit).toHaveBeenCalledWith(
         expect.objectContaining({
           tool: "create_eligibility",
@@ -993,6 +994,7 @@ describe("MCP direct-write tools", () => {
       );
       expect(result.ok).toBe(true);
       expect(updateSet).toHaveBeenCalled();
+      expect(invalidatePublicVisaTypes).toHaveBeenCalled();
     });
 
     it("get_eligibility returns row", async () => {
