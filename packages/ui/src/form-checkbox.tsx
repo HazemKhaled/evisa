@@ -14,60 +14,52 @@ export interface FormCheckboxProps {
   id?: string;
   name?: string;
   className?: string;
+  ref?: React.Ref<React.ComponentRef<typeof Checkbox>>;
 }
 
-const FormCheckbox = React.forwardRef<
-  React.ElementRef<typeof Checkbox>,
-  FormCheckboxProps
->(
-  (
-    {
-      label,
-      error,
-      checked,
-      onCheckedChange,
-      disabled,
-      id,
-      className,
-      ...props
-    },
-    ref
-  ) => {
-    // Generate a unique id unconditionally (React Hooks rule)
-    const generatedId = React.useId();
-    const checkboxId = id ?? generatedId;
+function FormCheckbox({
+  label,
+  error,
+  checked,
+  onCheckedChange,
+  disabled,
+  id,
+  className,
+  ref,
+  ...props
+}: FormCheckboxProps) {
+  // Generate a unique id unconditionally (React Hooks rule)
+  const generatedId = React.useId();
+  const checkboxId = id ?? generatedId;
 
-    return (
-      <div className="space-y-2">
-        <div className="flex items-center space-x-2">
-          <Checkbox
-            ref={ref}
-            id={checkboxId}
-            checked={checked}
-            onCheckedChange={onCheckedChange}
-            disabled={disabled}
-            className={className}
-            {...props}
-          />
-          {label ? (
-            <Label
-              htmlFor={checkboxId}
-              className="cursor-pointer leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-            >
-              {label}
-            </Label>
-          ) : null}
-        </div>
-        {error ? (
-          <p className="text-sm text-red-500" role="alert">
-            {error}
-          </p>
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center space-x-2">
+        <Checkbox
+          ref={ref}
+          id={checkboxId}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          disabled={disabled}
+          className={className}
+          {...props}
+        />
+        {label ? (
+          <Label
+            htmlFor={checkboxId}
+            className="cursor-pointer leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+          >
+            {label}
+          </Label>
         ) : null}
       </div>
-    );
-  }
-);
-
-FormCheckbox.displayName = "FormCheckbox";
+      {error ? (
+        <p className="text-sm text-red-500" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export { FormCheckbox };
