@@ -19,6 +19,7 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { cacheEntry } from "@/lib/cache/keys";
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
 import { isVisaRecordVerified } from "@/lib/utils/visa-verification";
 
@@ -319,15 +320,11 @@ export async function checkVisaEligibility(
         throw error;
       }
     },
-    ["visa-eligibility", normalizedPassport, normalizedDestination, locale],
-    {
-      tags: [
-        "visas",
-        `visa-eligibility-${normalizedPassport}-${normalizedDestination}`,
-        `visas-${locale}`,
-      ],
-      revalidate: 86400,
-    }
+    ...cacheEntry.visaEligibility(
+      normalizedPassport,
+      normalizedDestination,
+      locale
+    )
   );
 
   return cachedFn();
@@ -431,8 +428,7 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
         )
         .sort();
     },
-    ["passport-codes-with-eligibility"],
-    { tags: ["visas", "countries"], revalidate: 86400 }
+    ...cacheEntry.passportCodesWithEligibility()
   );
 
   return cachedFn();
@@ -703,16 +699,7 @@ export async function getPassportMobility(
         throw error;
       }
     },
-    ["passport-mobility", normalizedPassport, locale],
-    {
-      tags: [
-        "visas",
-        "countries",
-        `passport-mobility-${normalizedPassport}`,
-        `visas-${locale}`,
-      ],
-      revalidate: 86400,
-    }
+    ...cacheEntry.passportMobility(normalizedPassport, locale)
   );
 
   return cachedFn();
@@ -792,8 +779,7 @@ const getPassportIndexStats = unstable_cache(
       mobilityScore: Number(row.mobilityScore) || 0,
     }));
   },
-  ["passport-index-stats"],
-  { tags: ["visas", "countries"], revalidate: 86400 }
+  ...cacheEntry.passportIndexStats()
 );
 
 /**
@@ -821,8 +807,7 @@ const getActiveCountryNames = unstable_cache(
       name: row.name ?? "",
     }));
   },
-  ["active-country-names"],
-  { tags: ["countries"], revalidate: 86400 }
+  ...cacheEntry.activeCountryNames()
 );
 
 /**
@@ -865,11 +850,7 @@ export async function getPassportIndex(
         }))
         .sort((a, b) => a.passportName.localeCompare(b.passportName, locale));
     },
-    ["passport-index", locale],
-    {
-      tags: ["visas", "countries", `passport-index-${locale}`],
-      revalidate: 86400,
-    }
+    ...cacheEntry.passportIndex(locale)
   );
 
   return cachedFn();
@@ -1059,15 +1040,7 @@ export async function getVisaRequirements(
         throw error;
       }
     },
-    ["visa-requirements", destinationCode, locale],
-    {
-      tags: [
-        "visas",
-        `visa-requirements-${destinationCode}`,
-        `visas-${locale}`,
-      ],
-      revalidate: 86400,
-    }
+    ...cacheEntry.visaRequirements(destinationCode, locale)
   );
 
   return cachedFn();
@@ -1169,8 +1142,7 @@ export async function getRandomVisaTypes(
         throw error;
       }
     },
-    ["random-visa-types", locale, limit.toString()],
-    { tags: ["visas", `visas-${locale}`], revalidate: 86400 }
+    ...cacheEntry.randomVisaTypes(locale, limit.toString())
   );
 
   return cachedFn();
@@ -1268,11 +1240,7 @@ export async function getVisaTypesByDestination(
         throw error;
       }
     },
-    ["visa-types-destination", destinationCode, locale],
-    {
-      tags: ["visas", `visa-types-${destinationCode}`, `visas-${locale}`],
-      revalidate: 86400,
-    }
+    ...cacheEntry.visaTypesDestination(destinationCode, locale)
   );
 
   return cachedFn();
@@ -1368,8 +1336,7 @@ export async function getAllVisaTypes(
         throw error;
       }
     },
-    ["all-visa-types", locale],
-    { tags: ["visas", `visas-${locale}`], revalidate: 86400 }
+    ...cacheEntry.allVisaTypes(locale)
   );
 
   return cachedFn();
@@ -1469,11 +1436,7 @@ export async function getVisaTypeById(
         throw error;
       }
     },
-    ["visa-type-by-id", visaTypeId.toString(), locale],
-    {
-      tags: ["visas", `visa-type-${visaTypeId}`, `visas-${locale}`],
-      revalidate: 86400,
-    }
+    ...cacheEntry.visaTypeById(visaTypeId.toString(), locale)
   );
 
   return cachedFn();
@@ -1637,8 +1600,7 @@ export async function getAffiliatePartnersForVisaType(
         throw error;
       }
     },
-    ["affiliate-partners-visa-type", visaTypeId.toString()],
-    { tags: ["affiliate-partners"], revalidate: 86400 }
+    ...cacheEntry.affiliatePartnersVisaType(visaTypeId.toString())
   );
 
   return cachedFn();

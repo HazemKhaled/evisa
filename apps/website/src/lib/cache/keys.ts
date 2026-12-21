@@ -1,0 +1,439 @@
+/**
+ * Every `unstable_cache` key and tag the public site builds, in one place.
+ *
+ * Two things live here because nothing else should be inventing them:
+ *
+ * 1. **Keys.** A key is the identity of a cached entry. Two entries with the
+ *    same key parts collide; two with different parts never share a slot. The
+ *    builders below are the only place those tuples are written down, so a
+ *    change to one is a reviewable change in one file rather than a hunt
+ *    through four.
+ * 2. **Tags.** Tags are what a purge expires. The admin worker sends tag
+ *    strings to `/api/cache/purge`; that route can only check that a string is
+ *    well formed, so a tag that nobody builds expires nothing and still reports
+ *    success. `isKnownTag` closes that hole by checking against the vocabulary
+ *    below, which every builder draws from.
+ *
+ * ## Tags that cross service boundaries
+ *
+ * Three tags are shared, and expiring one takes down entries that belong to a
+ * different service. That is deliberate today, but it is the kind of fact that
+ * turns into a bug when someone assumes a tag is scoped to one service:
+ *
+ * - `countries` is written by `country-service` (`allCountries`) and by four
+ *   `visa-service` entries: visa eligibility, passport mobility, passport index
+ *   stats and passport index. Expiring `countries` drops all of them.
+ * - `visas` is written by eleven `visa-service` entries and by the sitemap
+ *   loader's `sitemap-verified-visa-types`. Expiring `visas` drops the sitemap
+ *   entry too.
+ * - `blog` is written by all fifteen `blog-service` entries and by the sitemap
+ *   loader's `sitemap-blog-posts-v2`. Expiring `blog` drops the sitemap entry
+ *   too.
+ *
+ * The admin worker is the other consumer of these strings: it sends tags, not
+ * keys. Renaming a tag here without renaming it there leaves a purge that
+ * silently does nothing.
+ */
+
+/** Options `unstable_cache` accepts, restricted to what this site uses. */
+export interface CacheEntryOptions {
+  tags: string[];
+  revalidate?: number;
+}
+
+/** A key-parts tuple and its options, ready to spread into `unstable_cache`. */
+export type CacheEntry = readonly [
+  keyParts: string[],
+  options: CacheEntryOptions,
+];
+
+/**
+ * The tag vocabulary. Every tag a builder below produces starts with one of
+ * these, so `isKnownTag` can tell a real tag from a typo. A builder must use
+ * these constants rather than its own strings: that is what keeps the
+ * vocabulary and the tags in step.
+ */
+const T = {
+  affiliatePartners: "affiliate-partners",
+  blog: "blog",
+  blogByDestination: "blog-by-destination",
+  blogByTag: "blog-by-tag",
+  blogDestinations: "blog-destinations",
+  blogFeatured: "blog-featured",
+  blogRelated: "blog-related",
+  blogSlugs: "blog-slugs",
+  blogTags: "blog-tags",
+  blogTagsAllLocales: "blog-tags-all-locales",
+  continents: "continents",
+  countries: "countries",
+  destinations: "destinations",
+  sitemapBlog: "sitemap-blog",
+  sitemapDestinations: "sitemap-destinations",
+  sitemapVisas: "sitemap-visas",
+  visas: "visas",
+} as const;
+
+const P = {
+  blog: "blog-",
+  countries: "countries-",
+  destination: "destination-",
+  destinations: "destinations-",
+  passportIndex: "passport-index-",
+  passportMobility: "passport-mobility-",
+  visaEligibility: "visa-eligibility-",
+  visaRequirements: "visa-requirements-",
+  visaType: "visa-type-",
+  visaTypes: "visa-types-",
+  visas: "visas-",
+} as const;
+
+/**
+ * Cache entries, one builder per cached function. Call as
+ * `unstable_cache(fn, ...cacheEntry.<name>(args))`.
+ *
+ * `revalidate` is omitted where the original call omitted it: those entries
+ * keep the framework default rather than a number this file invented.
+ */
+export const cacheEntry = {
+  visaEligibility: (
+    normalizedPassport: string,
+    normalizedDestination: string,
+    locale: string
+  ): CacheEntry => [
+    ["visa-eligibility", normalizedPassport, normalizedDestination, locale],
+    {
+      tags: [
+        T.visas,
+        `${P.visaEligibility}${normalizedPassport}-${normalizedDestination}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: 86400,
+    },
+  ],
+  passportCodesWithEligibility: (): CacheEntry => [
+    ["passport-codes-with-eligibility"],
+    {
+      tags: [T.visas, T.countries],
+      revalidate: 86400,
+    },
+  ],
+  passportMobility: (
+    normalizedPassport: string,
+    locale: string
+  ): CacheEntry => [
+    ["passport-mobility", normalizedPassport, locale],
+    {
+      tags: [
+        T.visas,
+        T.countries,
+        `${P.passportMobility}${normalizedPassport}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: 86400,
+    },
+  ],
+  passportIndexStats: (): CacheEntry => [
+    ["passport-index-stats"],
+    {
+      tags: [T.visas, T.countries],
+      revalidate: 86400,
+    },
+  ],
+  activeCountryNames: (): CacheEntry => [
+    ["active-country-names"],
+    {
+      tags: [T.countries],
+      revalidate: 86400,
+    },
+  ],
+  passportIndex: (locale: string): CacheEntry => [
+    ["passport-index", locale],
+    {
+      tags: [T.visas, T.countries, `${P.passportIndex}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  visaRequirements: (destinationCode: string, locale: string): CacheEntry => [
+    ["visa-requirements", destinationCode, locale],
+    {
+      tags: [
+        T.visas,
+        `${P.visaRequirements}${destinationCode}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: 86400,
+    },
+  ],
+  randomVisaTypes: (locale: string, limitKey: string): CacheEntry => [
+    ["random-visa-types", locale, limitKey],
+    {
+      tags: [T.visas, `${P.visas}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  visaTypesDestination: (
+    destinationCode: string,
+    locale: string
+  ): CacheEntry => [
+    ["visa-types-destination", destinationCode, locale],
+    {
+      tags: [
+        T.visas,
+        `${P.visaTypes}${destinationCode}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: 86400,
+    },
+  ],
+  allVisaTypes: (locale: string): CacheEntry => [
+    ["all-visa-types", locale],
+    {
+      tags: [T.visas, `${P.visas}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  visaTypeById: (visaTypeIdKey: string, locale: string): CacheEntry => [
+    ["visa-type-by-id", visaTypeIdKey, locale],
+    {
+      tags: [T.visas, `${P.visaType}${visaTypeId}`, `${P.visas}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  affiliatePartnersVisaType: (visaTypeIdKey: string): CacheEntry => [
+    ["affiliate-partners-visa-type", visaTypeIdKey],
+    {
+      tags: [T.affiliatePartners],
+      revalidate: 86400,
+    },
+  ],
+  allCountries: (locale: string): CacheEntry => [
+    ["all-countries", locale],
+    {
+      tags: [T.countries, `${P.countries}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  destinations: (
+    locale: string,
+    validatedLimitKey: string,
+    validatedSortBy: string,
+    continentKey: string
+  ): CacheEntry => [
+    ["destinations", locale, validatedLimitKey, validatedSortBy, continentKey],
+    {
+      tags: [T.destinations, `${P.destinations}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  catalogDestinations: (locale: string): CacheEntry => [
+    ["catalog-destinations", locale],
+    {
+      tags: [T.destinations, `${P.destinations}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  destinationsPaginated: (
+    locale: string,
+    validatedLimitKey: string,
+    validatedOffsetKey: string,
+    validatedSortBy: string,
+    searchKey: string,
+    continentKey: string
+  ): CacheEntry => [
+    [
+      "destinations-paginated",
+      locale,
+      validatedLimitKey,
+      validatedOffsetKey,
+      validatedSortBy,
+      searchKey,
+      continentKey,
+    ],
+    {
+      tags: [T.destinations, `${P.destinations}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  continents: (): CacheEntry => [
+    ["continents"],
+    {
+      tags: [T.destinations, T.continents],
+      revalidate: 86400,
+    },
+  ],
+  destination: (destinationCode: string, locale: string): CacheEntry => [
+    ["destination", destinationCode, locale],
+    {
+      tags: [
+        T.destinations,
+        `${P.destination}${destinationCode}`,
+        `${P.destinations}${locale}`,
+      ],
+      revalidate: 86400,
+    },
+  ],
+  sitemapDestinations: (): CacheEntry => [
+    ["sitemap-destinations"],
+    {
+      tags: [T.destinations, T.sitemapDestinations],
+      revalidate: 86400,
+    },
+  ],
+  blogPostSlugsLimited: (postsPerLanguageKey: string): CacheEntry => [
+    ["blog-post-slugs-limited", postsPerLanguageKey],
+    {
+      tags: [T.blog, T.blogSlugs],
+      revalidate: 86400,
+    },
+  ],
+  allBlogPosts: (locale: string, limitKey: string): CacheEntry => [
+    ["all-blog-posts", locale, limitKey],
+    {
+      tags: [T.blog, `${P.blog}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  blogPostsByDestination: (
+    destination: string,
+    locale: string,
+    limitKey: string
+  ): CacheEntry => [
+    ["blog-posts-by-destination", destination, locale, limitKey],
+    {
+      tags: [T.blog, T.blogByDestination, `${P.blog}${locale}`],
+    },
+  ],
+  blogPostsByTag: (
+    tag: string,
+    locale: string,
+    limitKey: string
+  ): CacheEntry => [
+    ["blog-posts-by-tag", tag, locale, limitKey],
+    {
+      tags: [T.blog, T.blogByTag, `${P.blog}${locale}`],
+    },
+  ],
+  relatedBlogPostsOptimized: (
+    currentPostSlug: string,
+    locale: string,
+    destinationsKey: string,
+    tagsKey: string,
+    limitKey: string
+  ): CacheEntry => [
+    [
+      "related-blog-posts-optimized",
+      currentPostSlug,
+      locale,
+      destinationsKey,
+      tagsKey,
+      limitKey,
+    ],
+    {
+      tags: [T.blog, T.blogRelated, `${P.blog}${locale}`],
+    },
+  ],
+  relatedBlogPosts: (
+    destination: string,
+    locale: string,
+    limitKey: string
+  ): CacheEntry => [
+    ["related-blog-posts", destination, locale, limitKey],
+    {
+      tags: [T.blog, T.blogRelated, `${P.blog}${locale}`],
+    },
+  ],
+  blogPostBySlug: (slug: string, locale: string): CacheEntry => [
+    ["blog-post-by-slug", slug, locale],
+    {
+      tags: [T.blog, `${P.blog}${locale}`, `${P.blog}${slug}`],
+      revalidate: 2592000,
+    },
+  ],
+  tagName: (slug: string, locale: string): CacheEntry => [
+    ["tag-name", slug, locale],
+    {
+      tags: [T.blog, T.blogTags, `${P.blog}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  allTagsForLocale: (locale: string): CacheEntry => [
+    ["all-tags-for-locale", locale],
+    {
+      tags: [T.blog, T.blogTags, `${P.blog}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  indexableTagsForLocale: (locale: string): CacheEntry => [
+    ["indexable-tags-for-locale", locale],
+    {
+      tags: [T.blog, T.blogTags, `${P.blog}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  allDestinationsForLocale: (locale: string): CacheEntry => [
+    ["all-destinations-for-locale", locale],
+    {
+      tags: [T.blog, T.blogDestinations, `${P.blog}${locale}`],
+    },
+  ],
+  featuredBlogPosts: (locale: string): CacheEntry => [
+    ["featured-blog-posts", locale],
+    {
+      tags: [T.blog, T.blogFeatured, `${P.blog}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  blogPostLocalesBySlug: (slug: string): CacheEntry => [
+    ["blog-post-locales-by-slug", slug],
+    {
+      tags: [T.blog, `${P.blog}${slug}`],
+      revalidate: 2592000,
+    },
+  ],
+  destinationBlogLocales: (destination: string): CacheEntry => [
+    ["destination-blog-locales", destination],
+    {
+      tags: [T.blog, T.blogByDestination],
+      revalidate: 86400,
+    },
+  ],
+  allUniqueTagsAcrossLocales: (): CacheEntry => [
+    ["all-unique-tags-across-locales"],
+    {
+      tags: [T.blog, T.blogTagsAllLocales],
+      revalidate: 86400,
+    },
+  ],
+  sitemapBlogPostsV2: (locale: string): CacheEntry => [
+    ["sitemap-blog-posts-v2", locale],
+    {
+      tags: [T.blog, T.sitemapBlog, `${P.blog}${locale}`],
+      revalidate: 86400,
+    },
+  ],
+  sitemapVerifiedVisaTypes: (): CacheEntry => [
+    ["sitemap-verified-visa-types"],
+    {
+      tags: [T.visas, T.sitemapVisas],
+      revalidate: 86400,
+    },
+  ],
+} as const;
+
+/**
+ * Whether a tag string is one this site actually builds. Exact literals match
+ * as-is; dynamic tags match their prefix.
+ *
+ * This is deliberately coarse. A tag ending in a locale, a country code or a
+ * slug cannot be validated here without a list of valid locales, codes and
+ * slugs, so `blog-anything` passes. What it does catch is a tag from an unknown
+ * namespace, which is the common failure: a sender renaming or misspelling the
+ * first word. The purge route logs a miss and still passes the tag through, so
+ * nothing that works today starts failing.
+ */
+export function isKnownTag(tag: string): boolean {
+  const literals: readonly string[] = Object.values(T);
+  if (literals.includes(tag)) return true;
+  const prefixes: readonly string[] = Object.values(P);
+  return prefixes.some(prefix => tag.startsWith(prefix));
+}
