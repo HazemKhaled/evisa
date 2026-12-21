@@ -41,6 +41,7 @@ export const MCP_TOOL_NAMES = [
   "create_tag",
   "update_tag",
   "revalidate_paths",
+  "revalidate_public_paths",
   "flush_all_caches",
 ] as const;
 
@@ -591,6 +592,32 @@ export const MCP_TOOLS = [
         paths: { type: "array", items: { type: "string" } },
       },
       anyOf: [{ required: ["postId"] }, { required: ["paths"] }],
+    },
+  },
+  {
+    name: "revalidate_public_paths",
+    description:
+      "Expire pages on the public site itself. Sends the paths to the website worker's POST /api/cache/purge, which deletes the OpenNext incremental-cache entry for each path under the website's own build id and, for any tags given, expires them in that worker. Use this when a page has to change: revalidate_paths runs in this worker, so its tag rows land under the admin build id and the website never reads them. Returns the website's per-path and per-tag results. Does not touch the Cloudflare CDN.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        paths: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            'Absolute paths on this site, for example ["/en/passport/TR"]. Each one is a single page: a locale prefix is part of the path, so expiring a page in all 8 locales means passing all 8 paths.',
+          minItems: 1,
+          maxItems: 50,
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            'Optional cache tags to expire in the website worker, for example ["visas"]. A tag the site does not build expires nothing and is reported as such.',
+          maxItems: 50,
+        },
+      },
+      required: ["paths"],
     },
   },
   {

@@ -34,6 +34,7 @@ import {
   invalidatePublicDestinations,
   invalidatePublicVisaTypes,
   purgeBlogPostIncrementalCache,
+  purgePublicSiteIncrementalCache,
 } from "@/lib/public-site-cache";
 import {
   approveProposal,
@@ -2411,6 +2412,190 @@ async function revalidatePaths(
   });
 }
 
+/**
+ * The website refuses more than 200 paths per purge and paths over 2048
+ * characters; these stay well inside that so the tool's own limits are the
+ * ones a caller meets, with a message that says which path was wrong.
+ */
+const MAX_PUBLIC_PURGE_PATHS = 50;
+const MAX_PUBLIC_PATH_LENGTH = 2048;
+const MAX_PUBLIC_TAG_LENGTH = 200;
+const PUBLIC_SITE_TAG_PATTERN = /^[A-Za-z0-9._:-]+$/;
+
+/**
+ * A purge target has to be a path on this site. A URL with a scheme, a
+ * protocol-relative `//host` or a traversal segment names something else, so it
+ * is refused here instead of being sent to the website.
+ */
+function parsePublicSitePath(
+  value: unknown
+): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof value !== "string") {
+    return { ok: false, error: "paths[] must contain only strings" };
+  }
+  const path = value.trim();
+  if (!path) {
+    return { ok: false, error: "paths[] must not contain an empty path" };
+  }
+  if (path.length > MAX_PUBLIC_PATH_LENGTH) {
+    return {
+      ok: false,
+      error: `paths must be at most ${MAX_PUBLIC_PATH_LENGTH} characters`,
+    };
+  }
+  if (!path.startsWith("/") || path.startsWith("//")) {
+    return {
+      ok: false,
+      error: `"${path}" is not a path on this site: it must start with a single /`,
+    };
+  }
+  if (path.includes("://") || path.includes("\\")) {
+    return {
+      ok: false,
+      error: `"${path}" is not a path on this site: it must not name a scheme or a host`,
+    };
+  }
+  if (/[\s\u0000-\u001f\u007f]/.test(path)) {
+    return {
+      ok: false,
+      error: `"${path}" is not a path on this site: it must not contain whitespace or control characters`,
+    };
+  }
+  if (path.split("/").some(segment => segment === "." || segment === "..")) {
+    return {
+      ok: false,
+      error: `"${path}" is not a path on this site: it must not contain . or .. segments`,
+    };
+  }
+  return { ok: true, value: path };
+}
+
+function parsePublicSiteTags(
+  value: unknown
+): { ok: true; value: string[] } | { ok: false; error: string } {
+  if (value === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(value)) {
+    return {
+      ok: false,
+      error: "tags must be an array of cache tag identifiers",
+    };
+  }
+  const tags: string[] = [];
+  for (const raw of value) {
+    if (typeof raw !== "string") {
+      return { ok: false, error: "tags[] must contain only strings" };
+    }
+    const tag = raw.trim();
+    if (!tag || tag.length > MAX_PUBLIC_TAG_LENGTH) {
+      return {
+        ok: false,
+        error: `tags must be 1-${MAX_PUBLIC_TAG_LENGTH} characters`,
+      };
+    }
+    if (!PUBLIC_SITE_TAG_PATTERN.test(tag)) {
+      return {
+        ok: false,
+        error: `"${tag}" is not a cache tag identifier`,
+      };
+    }
+    tags.push(tag);
+  }
+  return { ok: true, value: tags };
+}
+
+/**
+ * Expire pages on the public site from this worker.
+ *
+ * `revalidate_paths` runs `revalidatePath`/`revalidateTag` here, so the tag
+ * rows it writes carry the admin build id and the website, which reads under
+ * its own build id, never sees them; the page keeps serving its cached entry.
+ * This tool asks the website's `/api/cache/purge` to delete the
+ * incremental-cache entry and expire the tags in the worker that owns them.
+ * The shared secret is read from this worker's environment and never reaches
+ * the caller.
+ */
+async function revalidatePublicPaths(
+  ctx: ToolCallContext,
+  args: Record<string, unknown>
+): Promise<ToolCallResult> {
+  const rawPaths = args.paths;
+  if (!Array.isArray(rawPaths) || rawPaths.length === 0) {
+    return audit(ctx, "revalidate_public_paths", "cache", null, {
+      ok: false,
+      error: "paths[] is required: at least one path to expire",
+    });
+  }
+  if (rawPaths.length > MAX_PUBLIC_PURGE_PATHS) {
+    return audit(ctx, "revalidate_public_paths", "cache", null, {
+      ok: false,
+      error: `at most ${MAX_PUBLIC_PURGE_PATHS} paths may be expired in one call`,
+    });
+  }
+
+  const paths: string[] = [];
+  for (const raw of rawPaths) {
+    const parsed = parsePublicSitePath(raw);
+    if (!parsed.ok) {
+      return audit(ctx, "revalidate_public_paths", "cache", null, {
+        ok: false,
+        error: parsed.error,
+      });
+    }
+    paths.push(parsed.value);
+  }
+
+  const parsedTags = parsePublicSiteTags(args.tags);
+  if (!parsedTags.ok) {
+    return audit(ctx, "revalidate_public_paths", "cache", null, {
+      ok: false,
+      error: parsedTags.error,
+    });
+  }
+
+  const result = await purgePublicSiteIncrementalCache(
+    paths,
+    ["page"],
+    parsedTags.value
+  );
+
+  if (!result.success) {
+    return audit(ctx, "revalidate_public_paths", "cache", null, {
+      ok: false,
+      error: result.error ?? "the website did not confirm the purge",
+    });
+  }
+
+  // The website reports per path and per tag; a false in either is a page that
+  // will not move, so it fails the call instead of hiding behind `success`.
+  const failedPaths = Object.entries(result.results)
+    .filter(([, deleted]) => Object.values(deleted).some(ok => ok === false))
+    .map(([path]) => path);
+  const revalidatedTags = result.revalidatedTags ?? {};
+  const failedTags = Object.entries(revalidatedTags)
+    .filter(([, ok]) => ok === false)
+    .map(([tag]) => tag);
+
+  const data = {
+    paths,
+    tags: parsedTags.value,
+    results: result.results,
+    revalidatedTags,
+  };
+
+  if (failedPaths.length > 0 || failedTags.length > 0) {
+    return audit(ctx, "revalidate_public_paths", "cache", null, {
+      ok: false,
+      error: `the website reported ${failedPaths.length} path(s) and ${failedTags.length} tag(s) it could not expire`,
+      data,
+    });
+  }
+
+  return audit(ctx, "revalidate_public_paths", "cache", null, {
+    ok: true,
+    data,
+  });
+}
+
 async function flushAllCaches(ctx: ToolCallContext): Promise<ToolCallResult> {
   const db = getDb();
 
@@ -2681,6 +2866,8 @@ export async function callMcpTool(
       return updateTag(ctx, args);
     case "revalidate_paths":
       return revalidatePaths(ctx, args);
+    case "revalidate_public_paths":
+      return revalidatePublicPaths(ctx, args);
     case "flush_all_caches":
       return flushAllCaches(ctx);
     default:

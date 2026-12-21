@@ -100,6 +100,7 @@ const invalidatePublicBlog = jest.fn();
 const invalidatePublicDestinations = jest.fn();
 const invalidatePublicVisaTypes = jest.fn();
 const purgeBlogPostIncrementalCache = jest.fn();
+const purgePublicSiteIncrementalCache = jest.fn();
 jest.mock("../../public-site-cache", () => ({
   invalidatePublicBlog: (...args: unknown[]) => invalidatePublicBlog(...args),
   invalidatePublicDestinations: (...args: unknown[]) =>
@@ -108,6 +109,8 @@ jest.mock("../../public-site-cache", () => ({
     invalidatePublicVisaTypes(...args),
   purgeBlogPostIncrementalCache: (...args: unknown[]) =>
     purgeBlogPostIncrementalCache(...args),
+  purgePublicSiteIncrementalCache: (...args: unknown[]) =>
+    purgePublicSiteIncrementalCache(...args),
 }));
 
 describe("MCP direct-write tools", () => {
@@ -1849,6 +1852,139 @@ describe("MCP direct-write tools", () => {
 
       expect(result.ok).toBe(false);
       expect(insertValues).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("revalidate_public_paths", () => {
+    it("expires the paths through the website and returns what it reported", async () => {
+      const siteResults = {
+        "/en/passport/TR": {
+          "incremental-cache/BUILD/hash.page": true,
+        },
+      };
+      purgePublicSiteIncrementalCache.mockResolvedValue({
+        success: true,
+        results: siteResults,
+        revalidatedTags: { visas: true },
+      });
+
+      const result = await callMcpTool(
+        "revalidate_public_paths",
+        { paths: ["/en/passport/TR"], tags: ["visas"] },
+        ctx
+      );
+
+      expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
+        ["/en/passport/TR"],
+        ["page"],
+        ["visas"]
+      );
+      expect(result.ok).toBe(true);
+      expect(result.data).toEqual({
+        paths: ["/en/passport/TR"],
+        tags: ["visas"],
+        results: siteResults,
+        revalidatedTags: { visas: true },
+      });
+    });
+
+    it("sends no tags when the caller gives none", async () => {
+      purgePublicSiteIncrementalCache.mockResolvedValue({
+        success: true,
+        results: { "/en": { key: true } },
+        revalidatedTags: {},
+      });
+
+      await callMcpTool("revalidate_public_paths", { paths: ["/en"] }, ctx);
+
+      expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
+        ["/en"],
+        ["page"],
+        []
+      );
+    });
+
+    it("refuses anything that is not a path on this site", async () => {
+      const rejected = [
+        "https://example.com/en",
+        "//example.com/en",
+        "en/passport/TR",
+        "/en/../admin",
+        "/en/./passport",
+        "/en/passport TR",
+        "",
+      ];
+
+      for (const path of rejected) {
+        const result = await callMcpTool(
+          "revalidate_public_paths",
+          { paths: [path] },
+          ctx
+        );
+        expect(result.ok).toBe(false);
+      }
+
+      expect(purgePublicSiteIncrementalCache).not.toHaveBeenCalled();
+    });
+
+    it("refuses a tag that is not an identifier", async () => {
+      const result = await callMcpTool(
+        "revalidate_public_paths",
+        { paths: ["/en"], tags: ["blog OR *"] },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(purgePublicSiteIncrementalCache).not.toHaveBeenCalled();
+    });
+
+    it("caps the number of paths in one call", async () => {
+      const paths = Array.from({ length: 51 }, (_, i) => `/en/p${i}`);
+
+      const result = await callMcpTool(
+        "revalidate_public_paths",
+        { paths },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/at most 50/);
+      expect(purgePublicSiteIncrementalCache).not.toHaveBeenCalled();
+    });
+
+    it("reports the purge failure instead of a bare success", async () => {
+      purgePublicSiteIncrementalCache.mockResolvedValue({
+        success: false,
+        results: {},
+        error: "cache purge returned 503",
+      });
+
+      const result = await callMcpTool(
+        "revalidate_public_paths",
+        { paths: ["/en"] },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toBe("cache purge returned 503");
+    });
+
+    it("fails the call when the website reports a path it could not delete", async () => {
+      purgePublicSiteIncrementalCache.mockResolvedValue({
+        success: true,
+        results: { "/en": { key: false }, "/es": { key: true } },
+        revalidatedTags: {},
+      });
+
+      const result = await callMcpTool(
+        "revalidate_public_paths",
+        { paths: ["/en", "/es"] },
+        ctx
+      );
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/1 path/);
+      expect(result.data).toMatchObject({ paths: ["/en", "/es"] });
     });
   });
 

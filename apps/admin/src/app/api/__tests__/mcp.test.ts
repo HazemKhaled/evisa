@@ -141,6 +141,7 @@ describe("admin MCP API route", () => {
       expect(names).toContain("publish_blog_post");
       expect(names).toContain("unpublish_blog_post");
       expect(names).toContain("create_tag");
+      expect(names).toContain("revalidate_public_paths");
       expect(names).toContain("delete_country");
       expect(names).toContain("delete_visa_type");
       expect(names).toContain("bulk_create_eligibility");
