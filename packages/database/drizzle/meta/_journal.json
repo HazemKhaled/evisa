@@ -141,6 +141,20 @@
       "when": 1797827100000,
       "tag": "0023_verified_batch_7_windows",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797827200000,
+      "tag": "0024_verified_batch_8_ma_tn_dz_ke_lk",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797827300000,
+      "tag": "0025_verified_batch_9_hk_kr_au_nz_lb",
+      "breakpoints": true
     }
   ]
 }
