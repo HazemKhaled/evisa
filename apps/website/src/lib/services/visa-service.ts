@@ -453,7 +453,9 @@ export async function getSourcedEligibilityPairs(
     ...new Set(
       passportCodes
         .map(code => code?.trim().toUpperCase())
-        .filter((code): code is string => Boolean(code) && /^[A-Z]{2}$/.test(code))
+        .filter(
+          (code): code is string => Boolean(code) && /^[A-Z]{2}$/.test(code)
+        )
     ),
   ];
 

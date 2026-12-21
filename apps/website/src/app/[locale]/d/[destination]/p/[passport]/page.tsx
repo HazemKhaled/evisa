@@ -34,8 +34,8 @@ import {
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
-import { getVisaFeeDisplayState } from "@/lib/utils/visa-verification";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
+import { getVisaFeeDisplayState } from "@/lib/utils/visa-verification";
 
 export const revalidate = 86400; // Revalidate every 24 hours
 
@@ -284,8 +284,7 @@ export default async function PassportDestinationPage({
 
   // Required documents read documents/requirements only, so a pair without a
   // visa type gets an empty one rather than a fabricated duration or fee.
-  const primaryVisaType: VisaTypeInfo =
-    eligibilityVisaType ??
+  const primaryVisaType: VisaTypeInfo = eligibilityVisaType ??
     matchingVisaTypes[0] ?? {
       id: 0,
       type: eligibilityInfo.eligibilityStatus,
@@ -510,7 +509,6 @@ export default async function PassportDestinationPage({
                     </div>
                   </div>
                 )}
-
                 {/* A metric we do not hold is not rendered at all: an empty
                     tile reads as "free"/"30 days" to a visitor skimming. */}
                 {processingSummary && (
@@ -526,7 +524,6 @@ export default async function PassportDestinationPage({
                     </div>
                   </div>
                 )}
-
                 {feeSummary && (
                   <div className="rounded-lg bg-white/10 p-4 backdrop-blur-sm">
                     <div className="text-xs text-white/75">
@@ -539,7 +536,8 @@ export default async function PassportDestinationPage({
                       {feeSummary}
                     </div>
                   </div>
-                )}              </div>
+                )}{" "}
+              </div>
 
               {/* Primary Affiliate CTA */}
               <div className="flex flex-wrap items-center gap-4">
