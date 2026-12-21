@@ -598,6 +598,46 @@ describe("runVisaEligibilityIngest", () => {
     expect(store.proposed.flat()).toHaveLength(1);
   });
 
+  it("logs the source statuses it cannot map instead of only counting them", async () => {
+    const store = fakeStore();
+    const errors: unknown[][] = [];
+    const logger = {
+      info: (): void => undefined,
+      warn: (): void => undefined,
+      error: (...args: unknown[]): void => {
+        errors.push(args);
+      },
+    };
+
+    const summary = await runVisaEligibilityIngest({
+      store,
+      fetchFn: fetchStub({
+        matrix: travelnowCsv([["KI", "AE", "vf", "30"]]),
+        sources: FRESH_SOURCES,
+        riedel: riedelJson([
+          { passport: "KI", destination: "AE", status: "permit_required" },
+          { passport: "KI", destination: "AF", status: "special" },
+        ]),
+        status: FRESH_STATUS,
+      }),
+      now: NOW,
+      logger,
+    });
+
+    expect(summary.riedelUnknownStatuses).toEqual([
+      "permit_required (1)",
+      "special (1)",
+    ]);
+    // The run does not fail on it, but it says so: a status with no mapping
+    // drops every pair that carries it, which is how 1,676 rows went missing.
+    expect(errors).toHaveLength(1);
+    expect(errors[0][0]).toBe("riedel published statuses with no mapping");
+    expect(errors[0][1]).toEqual({
+      statuses: ["permit_required (1)", "special (1)"],
+      rows: 2,
+    });
+  });
+
   it("never hands a disagreement to the apply path", async () => {
     const store = fakeStore();
 
