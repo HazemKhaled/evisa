@@ -29,9 +29,11 @@ describe(".well-known Routes", () => {
       );
       expect(body.capabilities.tools).toBe(true);
       expect(body.tools).toBeDefined();
-      expect(body.tools.length).toBe(2);
+      expect(body.tools.length).toBe(4);
       expect(body.tools[0].name).toBe("check_visa_eligibility");
       expect(body.tools[1].name).toBe("search_destinations");
+      expect(body.tools[2].name).toBe("get_visa_free_destinations");
+      expect(body.tools[3].name).toBe("get_passport_mobility_score");
     });
   });
 });

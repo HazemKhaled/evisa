@@ -3,7 +3,11 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { fallbackLng } from "@/app/i18n/settings";
 import { searchCountries } from "@/lib/services/country-service";
-import { checkVisaEligibility } from "@/lib/services/visa-service";
+import {
+  checkVisaEligibility,
+  getPassportMobility,
+  type PassportDestinationEntry,
+} from "@/lib/services/visa-service";
 
 export function GET() {
   return NextResponse.json({
@@ -131,6 +135,50 @@ export async function POST(request: NextRequest) {
                   required: ["query"],
                 },
               },
+              {
+                name: "get_visa_free_destinations",
+                description:
+                  "Get the visa-free, on-arrival, and eTA destinations for a passport, with maxStayDays, lastUpdated, and canonical GetTravelVisa.com URLs.",
+                inputSchema: {
+                  type: "object",
+                  properties: {
+                    passportCountry: {
+                      type: "string",
+                      pattern: "^[a-zA-Z]{2}$",
+                      description:
+                        "The ISO 2-letter country code of the passport holder's country",
+                    },
+                    locale: {
+                      type: "string",
+                      description:
+                        "The language locale for localized content (optional, e.g. en, es, ar)",
+                    },
+                  },
+                  required: ["passportCountry"],
+                },
+              },
+              {
+                name: "get_passport_mobility_score",
+                description:
+                  "Get the passport mobility score (visa-free + on-arrival + eTA destinations), counts by eligibility status, lastUpdated, and the canonical passport hub URL.",
+                inputSchema: {
+                  type: "object",
+                  properties: {
+                    passportCountry: {
+                      type: "string",
+                      pattern: "^[a-zA-Z]{2}$",
+                      description:
+                        "The ISO 2-letter country code of the passport holder's country",
+                    },
+                    locale: {
+                      type: "string",
+                      description:
+                        "The language locale for localized content (optional, e.g. en, es, ar)",
+                    },
+                  },
+                  required: ["passportCountry"],
+                },
+              },
             ],
           },
         });
@@ -212,7 +260,16 @@ export async function POST(request: NextRequest) {
               content: [
                 {
                   type: "text",
-                  text: JSON.stringify(result, null, 2),
+                  text: JSON.stringify(
+                    {
+                      ...result,
+                      canonicalUrl: `${request.nextUrl.origin}/${locale}/d/${destination}/p/${passport}`,
+                      lastUpdated:
+                        result.lastUpdated ?? result.lastVerifiedAt ?? null,
+                    },
+                    null,
+                    2
+                  ),
                 },
               ],
             },
@@ -233,6 +290,12 @@ export async function POST(request: NextRequest) {
           }
 
           const results = await searchCountries(query, locale, 10);
+          const origin = request.nextUrl.origin;
+          const payload = results.map(country => ({
+            ...country,
+            canonicalUrl: `${origin}/${locale}/d/${country.code}`,
+            lastUpdated: country.updatedAt ?? null,
+          }));
           return NextResponse.json({
             jsonrpc: "2.0",
             id,
@@ -240,7 +303,145 @@ export async function POST(request: NextRequest) {
               content: [
                 {
                   type: "text",
-                  text: JSON.stringify(results, null, 2),
+                  text: JSON.stringify(payload, null, 2),
+                },
+              ],
+            },
+          });
+        }
+
+        if (name === "get_visa_free_destinations") {
+          const passport = String(args?.passportCountry || "")
+            .toUpperCase()
+            .trim();
+          if (!passport) {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              error: {
+                code: -32602,
+                message: "The passportCountry argument is required",
+              },
+            });
+          }
+
+          const summary = await getPassportMobility(passport, locale);
+          if (!summary) {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: `No destination data found for passport '${passport}'.`,
+                  },
+                ],
+                isError: true,
+              },
+            });
+          }
+
+          const origin = request.nextUrl.origin;
+          const toEntry = (destination: PassportDestinationEntry) => ({
+            destinationCode: destination.destinationCode,
+            destinationName: destination.destinationName,
+            eligibilityStatus: destination.eligibilityStatus,
+            ...(destination.maxStayDays !== undefined
+              ? { maxStayDays: destination.maxStayDays }
+              : {}),
+            ...(destination.lastUpdated
+              ? { lastUpdated: destination.lastUpdated }
+              : {}),
+            canonicalUrl: `${origin}/${locale}/d/${destination.destinationCode}/p/${passport}`,
+          });
+          const inBucket = (
+            status: PassportDestinationEntry["eligibilityStatus"]
+          ) =>
+            summary.destinations
+              .filter(destination => destination.eligibilityStatus === status)
+              .map(toEntry);
+
+          return NextResponse.json({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify(
+                    {
+                      passportCountry: summary.passportCode,
+                      passportName: summary.passportName,
+                      locale,
+                      lastUpdated: summary.dataAsOf,
+                      hubUrl: `${origin}/${locale}/passport/${summary.passportCode}`,
+                      visaFree: inBucket("visa_free"),
+                      onArrival: inBucket("on_arrival"),
+                      eta: inBucket("eta"),
+                    },
+                    null,
+                    2
+                  ),
+                },
+              ],
+            },
+          });
+        }
+
+        if (name === "get_passport_mobility_score") {
+          const passport = String(args?.passportCountry || "")
+            .toUpperCase()
+            .trim();
+          if (!passport) {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              error: {
+                code: -32602,
+                message: "The passportCountry argument is required",
+              },
+            });
+          }
+
+          const summary = await getPassportMobility(passport, locale);
+          if (!summary) {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: `No mobility data found for passport '${passport}'.`,
+                  },
+                ],
+                isError: true,
+              },
+            });
+          }
+
+          return NextResponse.json({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify(
+                    {
+                      passportCountry: summary.passportCode,
+                      passportName: summary.passportName,
+                      locale,
+                      mobilityScore: summary.mobilityScore,
+                      statusCounts: summary.statusCounts,
+                      sourcedDestinationCount: summary.sourcedDestinationCount,
+                      lastUpdated: summary.dataAsOf,
+                      canonicalUrl: `${request.nextUrl.origin}/${locale}/passport/${summary.passportCode}`,
+                    },
+                    null,
+                    2
+                  ),
                 },
               ],
             },
