@@ -120,6 +120,13 @@
       "when": 1797830002000,
       "tag": "0020_visa_eligibility_source_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797831000000,
+      "tag": "0021_visa_types_allow_unknown_amounts",
+      "breakpoints": true
     }
   ]
 }
