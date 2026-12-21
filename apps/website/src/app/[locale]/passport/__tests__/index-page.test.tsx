@@ -19,6 +19,11 @@ jest.mock("@/lib/services/visa-service", () => ({
   getPassportIndex: (...args: unknown[]) => mockGetPassportIndex(...args),
 }));
 
+jest.mock("@/lib/database-render", () => ({
+  requireDatabaseBackedRender: jest.fn(),
+  rethrowIfDatabaseConfigured: jest.fn(),
+}));
+
 jest.mock("@/app/i18n", () => ({
   getTranslation: jest.fn(
     async (
@@ -138,6 +143,15 @@ describe("PassportIndexPage", () => {
       );
     }
   );
+
+  it("asks for a per-request render so the build cannot bake an empty index", async () => {
+    const { requireDatabaseBackedRender } = require("@/lib/database-render");
+    requireDatabaseBackedRender.mockClear();
+
+    await PassportIndexPage(makeParams("en"));
+
+    expect(requireDatabaseBackedRender).toHaveBeenCalledTimes(1);
+  });
 
   it("renders an empty state when no passport has data", async () => {
     mockGetPassportIndex.mockResolvedValue([]);
