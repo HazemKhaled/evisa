@@ -40,13 +40,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Run from the website package so the migrations land in the same local D1
+      # that `wrangler dev` binds: its wrangler.jsonc points DB at gtv-db with
+      # migrations_dir set to the database package.
       - name: Apply migrations to a local D1
-        working-directory: packages/database
-        run: pnpm exec wrangler d1 migrations apply DB --local --config wrangler.migrations.production.jsonc
+        working-directory: apps/website
+        run: pnpm exec wrangler d1 migrations apply DB --local
 
       - name: Seed the fixture
-        working-directory: packages/database
-        run: pnpm exec wrangler d1 execute DB --local --config wrangler.migrations.production.jsonc --file ../../.github/d1-fixtures/seed.sql
+        working-directory: apps/website
+        run: pnpm exec wrangler d1 execute DB --local --file ../../.github/d1-fixtures/seed.sql
 
       - name: Build website (OpenNext)
         run: pnpm --filter @repo/website exec opennextjs-cloudflare build
