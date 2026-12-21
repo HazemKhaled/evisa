@@ -11,6 +11,11 @@ export interface CountryWithI18n extends Country {
   localizedName: string;
   heroImage: string | null;
   about: string | null;
+  /**
+   * When the destination's catalog row was last modified, so consumers (e.g.
+   * the MCP endpoint) can expose a `lastUpdated` value.
+   */
+  updatedAt?: Date | string | null;
 }
 
 /**

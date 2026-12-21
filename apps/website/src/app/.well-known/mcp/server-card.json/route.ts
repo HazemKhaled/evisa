@@ -12,7 +12,7 @@ export function GET(request: NextRequest) {
       name: "GetTravelVisa Agent Tools",
       version: "1.0.0",
       description:
-        "Exposes visa catalog tools to retrieve visa requirements and eligibility statuses.",
+        "Exposes visa catalog tools to retrieve visa requirements, eligibility statuses, and passport mobility data.",
     },
     transport: {
       type: "streamable-http",
@@ -43,6 +43,11 @@ export function GET(request: NextRequest) {
               description:
                 "The ISO 2-letter country code of the destination country",
             },
+            locale: {
+              type: "string",
+              description:
+                "The language locale for localized content (optional, e.g. en, es, ar)",
+            },
           },
           required: ["passportCountry", "destinationCountry"],
         },
@@ -58,8 +63,57 @@ export function GET(request: NextRequest) {
               type: "string",
               description: "The country name or query string to search for",
             },
+            locale: {
+              type: "string",
+              description:
+                "The language locale for localized content (optional, e.g. en, es, ar)",
+            },
           },
           required: ["query"],
+        },
+      },
+      {
+        name: "get_visa_free_destinations",
+        description:
+          "Get the visa-free, on-arrival, and eTA destinations for a passport, with maxStayDays, lastUpdated, and canonical GetTravelVisa.com URLs.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            passportCountry: {
+              type: "string",
+              pattern: "^[a-zA-Z]{2}$",
+              description:
+                "The ISO 2-letter country code of the passport holder's country",
+            },
+            locale: {
+              type: "string",
+              description:
+                "The language locale for localized content (optional, e.g. en, es, ar)",
+            },
+          },
+          required: ["passportCountry"],
+        },
+      },
+      {
+        name: "get_passport_mobility_score",
+        description:
+          "Get the passport mobility score (visa-free + on-arrival + eTA destinations), counts by eligibility status, lastUpdated, and the canonical passport hub URL.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            passportCountry: {
+              type: "string",
+              pattern: "^[a-zA-Z]{2}$",
+              description:
+                "The ISO 2-letter country code of the passport holder's country",
+            },
+            locale: {
+              type: "string",
+              description:
+                "The language locale for localized content (optional, e.g. en, es, ar)",
+            },
+          },
+          required: ["passportCountry"],
         },
       },
     ],

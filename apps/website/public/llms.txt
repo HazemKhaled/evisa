@@ -11,6 +11,14 @@
 - [OpenAPI Spec](https://gettravelvisa.com/openapi.json) - Standard OpenAPI 3.0 descriptor file.
 - [MCP Server Card](https://gettravelvisa.com/.well-known/mcp/server-card.json) - Model Context Protocol capability descriptor.
 - [Agent Skills Discovery](https://gettravelvisa.com/.well-known/agent-skills/index.json) - Manifest describing task-specific skills available.
+- MCP Tools (POST /api/mcp, JSON-RPC `tools/list` / `tools/call`):
+  - `check_visa_eligibility` - Visa requirements and eligibility between a passport country and a destination country.
+  - `search_destinations` - Search the visa catalog for destination countries.
+  - `get_visa_free_destinations` - Visa-free, on-arrival, and eTA destinations for a passport, with `maxStayDays`, `lastUpdated`, and canonical URLs.
+  - `get_passport_mobility_score` - Passport mobility score with counts by eligibility status, `lastUpdated`, and the canonical passport hub URL.
+- MCP Endpoint Routes:
+  - POST /api/mcp - MCP JSON-RPC endpoint (`initialize`, `tools/list`, `tools/call`).
+  - GET /api/mcp - MCP endpoint health/status check.
 
 ## Content & Documents
 - [llms-full.txt](https://gettravelvisa.com/llms-full.txt) - The full consolidated document set for AI training context.
@@ -23,7 +31,9 @@
 | `/{locale}` | Home page (en, es, ar, pt, ru, de, fr, it) |
 | `/{locale}/d` | Destination catalog (all countries with visa requirements) |
 | `/{locale}/d/page/{n}` | Destination catalog, page n |
-| `/{locale}/d/{CC}` | Destination-specific visa requirements (CC = ISO 3166-1 alpha-2 code) |
+| `/{locale}/d/{CC}` | Destination-specific visa requirements (CC = ISO 3166-1 alpha-2 code, uppercase) |
+| `/{locale}/d/{CC}/p/{CC}` | Destination visa requirements for a specific passport (destination CC and passport CC, both uppercase) |
+| `/{locale}/passport/{CC}` | Passport hub: mobility score and per-destination status for one passport (CC uppercase) |
 | `/{locale}/d/{CC}/v/{type}` | Visa type details for destination CC |
 | `/{locale}/d/{CC}/blog` | Travel guides and blog posts for destination CC |
 | `/{locale}/blog` | All travel blog posts |

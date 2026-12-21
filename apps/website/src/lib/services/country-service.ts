@@ -152,6 +152,7 @@ export async function searchCountries(
         heroImage: countries.heroImage,
         localizedName: countriesI18n.name,
         about: countriesI18n.about,
+        updatedAt: countries.updatedAt,
       })
       .from(countries)
       .leftJoin(
@@ -178,6 +179,7 @@ export async function searchCountries(
       heroImage: result.heroImage,
       localizedName: result.localizedName || result.name,
       about: result.about,
+      updatedAt: result.updatedAt,
     }));
   } catch (error) {
     console.warn(`Failed to search countries with query "${query}":`, error);
