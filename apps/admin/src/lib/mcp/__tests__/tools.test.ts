@@ -1708,6 +1708,27 @@ describe("MCP direct-write tools", () => {
       expect(purgeBlogPostIncrementalCache).toHaveBeenCalledWith("japan-visa");
     });
 
+    it("delete_blog_post says so when the cache purge failed", async () => {
+      resetChain([{ id: 7, slug: "japan-visa" }]);
+      purgeBlogPostIncrementalCache.mockResolvedValueOnce({
+        success: false,
+        results: {},
+        error: "cache purge returned 502",
+      });
+
+      const result = await callMcpTool("delete_blog_post", { id: 7 }, ctx);
+
+      // The write landed, so the call still succeeds; the field is what tells
+      // the calling agent the public site has not caught up.
+      expect(result.ok).toBe(true);
+      expect(result.data).toEqual(
+        expect.objectContaining({
+          cachePurgeFailed: true,
+          cachePurgeError: "cache purge returned 502",
+        })
+      );
+    });
+
     it("delete_blog_post refuses a post that is unknown or already retired", async () => {
       resetChain([]);
       const result = await callMcpTool("delete_blog_post", { id: 7 }, ctx);

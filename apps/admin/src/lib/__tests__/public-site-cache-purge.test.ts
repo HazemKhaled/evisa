@@ -88,6 +88,19 @@ describe("public site incremental cache purge", () => {
     expect(result.results).toEqual({});
   });
 
+  it("retries once before reporting a failed purge", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "Internal server error" }),
+    });
+
+    const result = await purgePublicSiteIncrementalCache(["/en/blog"]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("Internal server error");
+  });
+
   it("skips the request when the website URL or the secret is missing", async () => {
     delete process.env.CACHE_PURGE_SECRET;
 

@@ -149,50 +149,82 @@ export function invalidatePublicVisaTypes(): void {
  * @param paths - Array of paths to purge (e.g., ["/en/blog/my-post", "/es/blog/mi-post"])
  * @param cacheTypes - Types of cache to purge (default: ["page"])
  */
+export interface CachePurgeResult {
+  success: boolean;
+  results: Record<string, Record<string, boolean>>;
+  /**
+   * Set when the purge did not happen. The write itself succeeded, so the
+   * caller still reports success; this is the part that says the public site
+   * may keep serving the previous page until a later purge lands.
+   */
+  error?: string;
+}
+
+/**
+ * A purge that fails once is retried before it is reported: the endpoint is a
+ * single worker call, and the cost of a second attempt is far below the cost of
+ * telling a caller its change is not visible when it could have been.
+ */
+const PURGE_ATTEMPTS = 2;
+
 export async function purgePublicSiteIncrementalCache(
   paths: string[],
   cacheTypes: string[] = ["page"],
   tags: string[] = []
-): Promise<{
-  success: boolean;
-  results: Record<string, Record<string, boolean>>;
-}> {
+): Promise<CachePurgeResult> {
   const websiteUrl = process.env.NEXT_PUBLIC_WEBSITE_URL;
   const purgeSecret = process.env.CACHE_PURGE_SECRET;
 
   if (!websiteUrl || !purgeSecret) {
-    console.warn(
-      "Cache purge not configured: missing NEXT_PUBLIC_WEBSITE_URL or CACHE_PURGE_SECRET"
-    );
-    return { success: false, results: {} };
+    const error =
+      "cache purge is not configured: missing NEXT_PUBLIC_WEBSITE_URL or CACHE_PURGE_SECRET";
+    console.warn(error);
+    return { success: false, results: {}, error };
   }
 
-  try {
-    const response = await fetch(`${websiteUrl}/api/cache/purge`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${purgeSecret}`,
-      },
-      body: JSON.stringify({ paths, cacheTypes, tags }),
-    });
+  let lastError = "cache purge failed";
 
-    if (!response.ok) {
-      const error = await response
-        .json()
-        .catch(() => ({ error: "Unknown error" }));
-      console.error("Cache purge failed:", error);
-      return { success: false, results: {} };
+  for (let attempt = 1; attempt <= PURGE_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(`${websiteUrl}/api/cache/purge`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${purgeSecret}`,
+        },
+        body: JSON.stringify({ paths, cacheTypes, tags }),
+      });
+
+      if (!response.ok) {
+        const body = (await response
+          .json()
+          .catch(() => ({ error: "Unknown error" }))) as { error?: unknown };
+        lastError =
+          typeof body.error === "string"
+            ? body.error
+            : `cache purge returned ${response.status}`;
+        console.warn(
+          `Cache purge attempt ${attempt} of ${PURGE_ATTEMPTS} failed:`,
+          lastError
+        );
+        continue;
+      }
+
+      const data = (await response.json()) as {
+        results?: Record<string, Record<string, boolean>>;
+      };
+      return { success: true, results: data.results || {} };
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      console.warn(
+        `Cache purge attempt ${attempt} of ${PURGE_ATTEMPTS} failed:`,
+        lastError
+      );
     }
-
-    const data = (await response.json()) as {
-      results?: Record<string, Record<string, boolean>>;
-    };
-    return { success: true, results: data.results || {} };
-  } catch (error) {
-    console.error("Cache purge request failed:", error);
-    return { success: false, results: {} };
   }
+
+  console.error("Cache purge failed:", lastError);
+  return { success: false, results: {}, error: lastError };
 }
 
 /**
@@ -209,12 +241,12 @@ export async function purgePublicSiteIncrementalCache(
 export async function purgeBlogPostIncrementalCache(
   slug: string,
   locales: readonly string[] = LOCALES
-): Promise<void> {
+): Promise<CachePurgeResult> {
   const paths = locales.flatMap(locale => [
     `/${locale}/blog/${slug}`,
     `/${locale}/blog`,
     `/${locale}`,
   ]);
   const tags = [...PUBLIC_SITE_BLOG_TAGS, ...PUBLIC_SITE_BLOG_LOCALE_TAGS];
-  await purgePublicSiteIncrementalCache(paths, ["page"], tags);
+  return purgePublicSiteIncrementalCache(paths, ["page"], tags);
 }
