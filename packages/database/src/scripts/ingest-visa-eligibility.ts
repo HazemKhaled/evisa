@@ -59,7 +59,11 @@ const TRAVELNOW_STATUS_MAP: Record<string, EligibilityStatus> = {
   vf: ELIGIBILITY_STATUSES.VISA_FREE,
   voa: ELIGIBILITY_STATUSES.ON_ARRIVAL,
   eta: ELIGIBILITY_STATUSES.ETA,
-  ev: ELIGIBILITY_STATUSES.REQUIRED,
+  // An e-visa is applied for online before travel and granted before the flight,
+  // which is the same shape as an ETA. Filing it as required made every passport
+  // it covers look weaker than it is, and it is why our passport-power numbers
+  // read well under the published ones.
+  ev: ELIGIBILITY_STATUSES.ETA,
   vr: ELIGIBILITY_STATUSES.REQUIRED,
   ban: ELIGIBILITY_STATUSES.NOT_ALLOWED,
   idc: ELIGIBILITY_STATUSES.VISA_FREE,
@@ -69,7 +73,9 @@ const RIEDEL_STATUS_MAP: Record<string, EligibilityStatus> = {
   visa_free: ELIGIBILITY_STATUSES.VISA_FREE,
   visa_on_arrival: ELIGIBILITY_STATUSES.ON_ARRIVAL,
   eta: ELIGIBILITY_STATUSES.ETA,
-  evisa: ELIGIBILITY_STATUSES.REQUIRED,
+  // Same reasoning as travelnow's "ev": an e-visa is an online grant before
+  // travel, not an application at a consulate.
+  evisa: ELIGIBILITY_STATUSES.ETA,
   visa_required: ELIGIBILITY_STATUSES.REQUIRED,
   // "Admission refused" is what not_allowed means: the traveller is not
   // admitted. The dataset carries 53 of these (AM to AZ, BD to LY, BD to SD).
