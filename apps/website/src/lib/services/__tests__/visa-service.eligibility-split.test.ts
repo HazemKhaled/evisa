@@ -1,12 +1,8 @@
 /**
- * Covers the eligibility scan in getVisaRequirements: one query per
- * destination returning the (passport, status) pairs that apply, grouped into
- * the four requirement lists. The db and the cache are mocked; nothing here
- * touches D1.
- *
- * HAZ-231 originally ran one query per status (four scans of the same
- * destination's rows). The status now travels with the passport code, so a
- * single scan answers all four lists — see the PR for the EXPLAIN before/after.
+ * Covers the HAZ-231 split eligibility query in getVisaRequirements:
+ * four per-status queries against the partial index, each validating the
+ * passport against countries with EXISTS, then grouping into the requirement
+ * lists. The db and the cache are mocked; nothing here touches D1.
  */
 import { getVisaRequirements } from "../visa-service";
 
@@ -52,7 +48,7 @@ jest.mock("@repo/database", () => {
 
 jest.mock("../visa-service-internals", () => ({}), { virtual: true });
 
-describe("getVisaRequirements eligibility scan", () => {
+describe("getVisaRequirements eligibility split", () => {
   beforeEach(() => {
     selectOrder.length = 0;
     for (const key of Object.keys(selectResults)) {
@@ -60,17 +56,17 @@ describe("getVisaRequirements eligibility scan", () => {
     }
   });
 
-  it("buckets each status into the matching requirement list", async () => {
+  it("groups each status query into the matching requirement list", async () => {
     selectResults.destination = [{ code: "AZ", name: "Azerbaijan" }];
-    selectResults["statuses"] = [
-      { passportCode: "SG", eligibilityStatus: "visa_free" },
-      { passportCode: "MY", eligibilityStatus: "visa_free" },
-      { passportCode: "GB", eligibilityStatus: "on_arrival" },
-      { passportCode: "US", eligibilityStatus: "eta" },
-      { passportCode: "KP", eligibilityStatus: "not_allowed" },
+    selectResults["visa_free"] = [
+      { passportCode: "SG" },
+      { passportCode: "MY" },
     ];
+    selectResults["on_arrival"] = [{ passportCode: "GB" }];
+    selectResults["eta"] = [{ passportCode: "US" }];
+    selectResults["not_allowed"] = [{ passportCode: "KP" }];
     selectResults["visa_types"] = [];
-    selectOrder.push("statuses");
+    selectOrder.push("visa_free", "on_arrival", "eta", "not_allowed");
 
     const requirements = await getVisaRequirements("AZ", "en");
 
@@ -78,22 +74,5 @@ describe("getVisaRequirements eligibility scan", () => {
     expect(requirements?.visaOnArrivalCountries).toEqual(["GB"]);
     expect(requirements?.etaCountries).toEqual(["US"]);
     expect(requirements?.notAllowedCountries).toEqual(["KP"]);
-  });
-
-  it("ignores a status that has no requirement list", async () => {
-    selectResults.destination = [{ code: "AZ", name: "Azerbaijan" }];
-    selectResults["statuses"] = [
-      { passportCode: "SA", eligibilityStatus: "required" },
-      { passportCode: "GB", eligibilityStatus: "on_arrival" },
-    ];
-    selectResults["visa_types"] = [];
-    selectOrder.push("statuses");
-
-    const requirements = await getVisaRequirements("AZ", "en");
-
-    expect(requirements?.visaFreeCountries).toEqual([]);
-    expect(requirements?.visaOnArrivalCountries).toEqual(["GB"]);
-    expect(requirements?.etaCountries).toEqual([]);
-    expect(requirements?.notAllowedCountries).toEqual([]);
   });
 });
