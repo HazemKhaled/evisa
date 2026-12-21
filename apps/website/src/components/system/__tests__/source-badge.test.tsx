@@ -17,7 +17,7 @@ import { describeProvenance, SourceBadge } from "../source-badge";
  *  1. No date, no claim. An authority row with a source_url but no
  *     last_verified_at is unverified, not verified.
  *  2. An aggregate row can never print a verification date. It has an update,
- *     not a verification, and the sentence says "dated".
+ *     not a verification, and the sentence says "updated".
  *  3. Unverified renders nothing at all: no icon, no dot, no dash.
  *  4. The words are gone from the row but not from the accessible name, so a
  *     screen reader still hears the provenance.
@@ -135,17 +135,24 @@ describe("describeProvenance", () => {
     );
   });
 
-  it("says information from multiple sources, dated", () => {
-    expect(describeProvenance(aggregateMany, false)).toBe(
-      "Information from multiple sources, dated Mar 2026"
+  it("says the same thing whether the row rests on one dataset or two", () => {
+    const many = describeProvenance(aggregateMany, false);
+    expect(many).toBe(
+      "Compiled from aggregated datasets, not checked against a government source, updated Mar 2026"
     );
+    // one dataset and two are the same state: neither is verified
+    expect(describeProvenance(aggregateOne, false)).toBe(many);
+    expect(many).not.toMatch(/multiple|verified/i);
   });
 
-  it("names the single source instead of saying multiple", () => {
-    expect(describeProvenance(aggregateOne, false)).toBe(
-      "Information from passportindex.org, dated Mar 2026"
+  it("drops the update clause when the row holds no update date", () => {
+    const undated = resolveProvenance(
+      { sourceKind: "aggregate", sourceUrls: ["https://a.gov"] },
+      "en"
     );
-    expect(describeProvenance(aggregateOne, false)).not.toMatch(/multiple/i);
+    expect(describeProvenance(undated, false)).toBe(
+      "Compiled from aggregated datasets, not checked against a government source"
+    );
   });
 
   it("has no sentence at all for an unverified row", () => {
@@ -174,7 +181,7 @@ describe("describeProvenance", () => {
       "ar"
     );
     expect(describeProvenance(arMany, true)).toBe(
-      "معلومة من مصادر متعددة بتاريخ مارس 2026"
+      "معلومة من بيانات مجمّعة، لم نتحقق منها من جهة حكومية، آخر تحديث مارس 2026"
     );
   });
 });

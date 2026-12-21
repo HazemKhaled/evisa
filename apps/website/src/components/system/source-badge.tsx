@@ -117,6 +117,12 @@ export function SourceBadge({
 /**
  * One sentence, used for the tooltip and for the accessible name.
  *
+ * Two states below authority is one too many: whether the row rests on one
+ * dataset or two is a detail that helps nobody reading a visa page, and two
+ * tiers of "not verified" invite the reader to think one of them is better.
+ * The label says the true thing once, and the date it carries is an update,
+ * never a verification.
+ *
  * Named `describeProvenance`, not `describe`: a helper called `describe` in a
  * repo full of tests shadows Jest's global and silently registers no suites.
  */
@@ -129,14 +135,8 @@ export function describeProvenance(p: Provenance, ar: boolean): string {
       ? `تم التحقق من طرفنا مع الجهات الحكومية${date ? ` بتاريخ ${date}` : ""}`
       : `Verified by us against government sources${date ? ` on ${date}` : ""}`;
   }
-  // Aggregate: name the one source rather than claiming a plural.
-  if (p.count === 1) {
-    const one = p.authorities[0] ?? "";
-    return ar
-      ? `معلومة من ${one}${date ? ` بتاريخ ${date}` : ""}`
-      : `Information from ${one}${date ? `, dated ${date}` : ""}`;
-  }
+  // Everything that is not authority says so, whatever it rests on.
   return ar
-    ? `معلومة من مصادر متعددة${date ? ` بتاريخ ${date}` : ""}`
-    : `Information from multiple sources${date ? `, dated ${date}` : ""}`;
+    ? `معلومة من بيانات مجمّعة، لم نتحقق منها من جهة حكومية${date ? `، آخر تحديث ${date}` : ""}`
+    : `Compiled from aggregated datasets, not checked against a government source${date ? `, updated ${date}` : ""}`;
 }
