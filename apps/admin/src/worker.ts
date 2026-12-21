@@ -27,6 +27,57 @@ interface ScheduledContextLike {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+/**
+ * The site caches the passport aggregates for a week. That is only safe because
+ * this purge runs whenever the ingest writes something: without it a week-old
+ * visa status could outlive the rows it describes.
+ *
+ * The tags have to be sent to the website worker rather than expired here: a
+ * `revalidateTag` in this worker writes tag rows under this build's id, and the
+ * public site reads its own.
+ */
+const PUBLIC_SITE_VISA_TAGS = ["visas"];
+
+interface PublicSitePurgeEnv {
+  NEXT_PUBLIC_WEBSITE_URL?: string;
+  CACHE_PURGE_SECRET?: string;
+}
+
+async function purgePublicSiteVisaCaches(
+  env: CloudflareEnv
+): Promise<boolean> {
+  const { NEXT_PUBLIC_WEBSITE_URL: baseUrl, CACHE_PURGE_SECRET: secret } =
+    env as unknown as PublicSitePurgeEnv;
+
+  if (!baseUrl || !secret) {
+    console.warn(
+      "cache purge not configured: NEXT_PUBLIC_WEBSITE_URL or CACHE_PURGE_SECRET is missing, so the site keeps its cached visa data"
+    );
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${baseUrl}/api/cache/purge`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${secret}`,
+      },
+      body: JSON.stringify({ tags: PUBLIC_SITE_VISA_TAGS }),
+    });
+
+    if (!response.ok) {
+      console.error(`cache purge failed with ${response.status}`);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("cache purge request failed:", error);
+    return false;
+  }
+}
+
 const worker = {
   fetch: handler.fetch,
 
@@ -43,6 +94,12 @@ const worker = {
       `visa eligibility ingest (${controller.cron})`,
       JSON.stringify(summary)
     );
+
+    // A run that changed nothing leaves the cache alone: purging it would make
+    // the next visitor pay for a rebuild that cannot differ.
+    if (summary.applied > 0 || summary.proposalsQueued > 0) {
+      await purgePublicSiteVisaCaches(env);
+    }
   },
 };
 

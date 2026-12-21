@@ -35,6 +35,17 @@
  * silently does nothing.
  */
 
+/**
+ * Cache life for the passport aggregates: every active passport crossed with
+ * every active destination, which is a read over the whole eligibility table.
+ * They change only when the ingest or the admin writes eligibility rows, and
+ * both purge the `visas` tag when they do, so the TTL is a backstop rather than
+ * the mechanism that keeps them correct. A day was too short to survive the
+ * traffic a cold entry attracts: one deploy made the index query run thirty
+ * times in an hour.
+ */
+const PASSPORT_AGGREGATE_CACHE_SECONDS = 604800;
+
 /** Options `unstable_cache` accepts, restricted to what this site uses. */
 export interface CacheEntryOptions {
   tags: string[];
@@ -114,7 +125,7 @@ export const cacheEntry = {
     ["passport-codes-with-eligibility"],
     {
       tags: [T.visas, T.countries],
-      revalidate: 86400,
+      revalidate: PASSPORT_AGGREGATE_CACHE_SECONDS,
     },
   ],
   passportMobility: (
@@ -129,14 +140,14 @@ export const cacheEntry = {
         `${P.passportMobility}${normalizedPassport}`,
         `${P.visas}${locale}`,
       ],
-      revalidate: 86400,
+      revalidate: PASSPORT_AGGREGATE_CACHE_SECONDS,
     },
   ],
   passportIndexStats: (): CacheEntry => [
     ["passport-index-stats"],
     {
       tags: [T.visas, T.countries],
-      revalidate: 86400,
+      revalidate: PASSPORT_AGGREGATE_CACHE_SECONDS,
     },
   ],
   activeCountryNames: (): CacheEntry => [
@@ -150,7 +161,7 @@ export const cacheEntry = {
     ["passport-index", locale],
     {
       tags: [T.visas, T.countries, `${P.passportIndex}${locale}`],
-      revalidate: 86400,
+      revalidate: PASSPORT_AGGREGATE_CACHE_SECONDS,
     },
   ],
   visaRequirements: (destinationCode: string, locale: string): CacheEntry => [

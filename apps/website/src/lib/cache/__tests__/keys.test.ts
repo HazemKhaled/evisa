@@ -47,7 +47,7 @@ const CASES: Case[] = [
     args: [],
     keyParts: ["passport-codes-with-eligibility"],
     tags: ["visas", "countries"],
-    revalidate: 86400,
+    revalidate: 604800,
   },
   {
     name: "passportMobility",
@@ -59,14 +59,14 @@ const CASES: Case[] = [
       `passport-mobility-${passport}`,
       `visas-${locale}`,
     ],
-    revalidate: 86400,
+    revalidate: 604800,
   },
   {
     name: "passportIndexStats",
     args: [],
     keyParts: ["passport-index-stats"],
     tags: ["visas", "countries"],
-    revalidate: 86400,
+    revalidate: 604800,
   },
   {
     name: "activeCountryNames",
@@ -80,7 +80,7 @@ const CASES: Case[] = [
     args: [locale],
     keyParts: ["passport-index", locale],
     tags: ["visas", "countries", `passport-index-${locale}`],
-    revalidate: 86400,
+    revalidate: 604800,
   },
   {
     name: "visaRequirements",
