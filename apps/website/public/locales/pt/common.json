@@ -181,10 +181,10 @@
     "western-europe": "Europa Ocidental"
   },
   "provenance": {
-    "verified": "Verificado por nós junto de fontes oficiais",
-    "verifiedWithDate": "Verificado por nós junto de fontes oficiais em {{date}}",
-    "compiled": "Compilado a partir de conjuntos de dados agregados, sem verificação junto de uma fonte oficial",
-    "compiledWithDate": "Compilado a partir de conjuntos de dados agregados, sem verificação junto de uma fonte oficial, atualizado em {{date}}"
+    "verified": "Verificado por nós junto de fontes governamentais",
+    "verifiedWithDate": "Verificado por nós junto de fontes governamentais em {{date}}",
+    "compiled": "Compilado a partir de conjuntos de dados agregados, sem verificação junto de uma fonte governamental",
+    "compiledWithDate": "Compilado a partir de conjuntos de dados agregados, sem verificação junto de uma fonte governamental, atualizado em {{date}}"
   },
   "notFound": {
     "title": "Página não encontrada"
