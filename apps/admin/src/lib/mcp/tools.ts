@@ -44,6 +44,10 @@ import {
 } from "@/lib/visa-proposals";
 
 import { logMcpAudit } from "./audit";
+import {
+  findEnglishSectionHeadings,
+  logEnglishSectionHeadings,
+} from "./content-warnings";
 import { type McpToolName } from "./tool-defs";
 
 /**
@@ -215,6 +219,30 @@ function audit(
     error: result.error,
   });
   return result;
+}
+
+/**
+ * Records English section headings written into a non-English locale. The write
+ * is not changed: this only makes the next run of the caller visible in the
+ * audit log, with the tool, the post, the locale and the headings found.
+ */
+function warnOnEnglishHeadings(
+  ctx: ToolCallContext,
+  tool: McpToolName,
+  postId: number,
+  items: { locale: string; content: string }[]
+): void {
+  for (const item of items) {
+    const headings = findEnglishSectionHeadings(item.content, item.locale);
+    if (headings.length === 0) continue;
+    logEnglishSectionHeadings({
+      actor: ctx.actor,
+      tool,
+      postId,
+      locale: item.locale,
+      headings,
+    });
+  }
 }
 
 function parseCountryI18n(value: unknown):
@@ -1663,6 +1691,7 @@ async function createBlogPost(
           : "Failed to create blog post translations",
     });
   }
+  warnOnEnglishHeadings(ctx, "create_blog_post", created.id, i18n.items);
   if (Array.isArray(args.tagIds) && args.tagIds.length > 0) {
     const tagIds = [
       ...new Set(
@@ -1823,6 +1852,10 @@ async function upsertBlogPostLocale(
     });
   }
 
+  warnOnEnglishHeadings(ctx, "upsert_blog_post_locale", postId, [
+    { locale, content },
+  ]);
+
   // Invalidate cache for this locale's routes
   invalidatePublicBlog();
 
@@ -1918,6 +1951,7 @@ async function updateBlogPost(
         metaKeywords: item.metaKeywords ?? null,
       }))
     );
+    warnOnEnglishHeadings(ctx, "update_blog_post", id, i18n.items);
   }
 
   if (args.tagIds !== undefined) {
