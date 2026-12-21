@@ -19,3 +19,4 @@ minimumReleaseAgeExclude:
   - "@opennextjs/cloudflare@1.21.2"
   - i18next-browser-languagedetector@8.3.2
   - react-hook-form@7.94.0
+  - i18next@27.2.16
