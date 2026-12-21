@@ -12,13 +12,19 @@
 --
 -- Every statement is guarded by the value the row held when it was read, so a
 -- re-run is a no-op, and every statement stamps source_url and last_verified_at
--- from the batch's own URL and read date. The two visa types whose fee the page
--- does not state (AE, SA) carry fee = NULL rather than the unsourced figure the
--- September seed left there.
+-- from the batch's own URL and read date.
 --
--- The three statements below the eligibility block create or update the visa type
--- records: GB's ETA (GBP 20, 180 days), and the UAE and Saudi tourist visas as
--- multiple-entry with a 90-day stay per entry.
+-- The two statements below the eligibility block update the UAE and Saudi tourist
+-- visa records as multiple-entry with a 90-day stay per entry. Neither page states
+-- the fee, and visa_types.fee is NOT NULL in production, so these updates leave the
+-- stored fee alone: overwriting it with NULL is impossible, and a zero would read
+-- as "free", which neither page says.
+--
+-- GB's ETA record (GBP 20, valid 180 days) is not created here. The gov.uk page
+-- states the fee but not the processing time, visa_types.processing_time is NOT
+-- NULL, and writing 0 would publish a number the page never gave. The fee, the
+-- validity and the URL stay in batch-1-ae-sa-us-gb-de.csv until the column can
+-- hold "unknown".
 
 UPDATE visa_eligibility
 SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visa-waiver-program.html', last_verified_at = strftime('%s', '2026-12-21')
@@ -552,21 +558,14 @@ WHERE destination_code = 'GB' AND passport_code = 'KI'
   AND eligibility_status = 'required' AND max_stay_days IS NULL
   AND is_active = 1 AND deleted_at IS NULL;
 
-INSERT INTO visa_types (destination_code, type, duration, processing_time, fee, currency, requires_interview, is_multi_entry, is_active, source_url, last_verified_at, created_at, updated_at)
-VALUES ('GB', 'eta', 180, NULL, 20, 'GBP', 0, 0, 1, 'https://www.gov.uk/guidance/apply-for-an-electronic-travel-authorisation-eta', strftime('%s', '2026-12-21'), strftime('%s','now'), strftime('%s','now'))
-ON CONFLICT (destination_code, type) DO UPDATE SET
-  duration = excluded.duration, fee = excluded.fee, currency = excluded.currency,
-  source_url = excluded.source_url, last_verified_at = excluded.last_verified_at,
-  updated_at = strftime('%s','now');
-
 UPDATE visa_types
-SET duration = 90, is_multi_entry = 1, fee = NULL,
+SET duration = 90, is_multi_entry = 1,
     source_url = 'https://u.ae/en/information-and-services/visa-and-emirates-id/types-of-visas/tourist-visa',
     last_verified_at = strftime('%s', '2026-12-21'), updated_at = strftime('%s','now')
 WHERE destination_code = 'AE' AND type = 'tourist';
 
 UPDATE visa_types
-SET duration = 90, is_multi_entry = 1, fee = NULL,
+SET duration = 90, is_multi_entry = 1,
     source_url = 'https://my.gov.sa/en/content/tourism',
     last_verified_at = strftime('%s', '2026-12-21'), updated_at = strftime('%s','now')
 WHERE destination_code = 'SA' AND type = 'tourist';

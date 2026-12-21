@@ -10,9 +10,12 @@
 -- the rows will need revisiting when the decrees lapse. Storing the window needs
 -- its own schema decision.
 --
--- The RU e-visa record is single entry, 120 days validity, 4 calendar days of
--- processing, fee unknown (the page does not state one), and an application
--- window of 86 to 4 days before entry that has no column.
+-- The RU e-visa is single entry, 120 days validity, 4 calendar days of processing,
+-- fee unknown (the page does not state one), and an application window of 86 to 4
+-- days before entry that has no column. No RU e-visa record is created here:
+-- visa_types.fee is NOT NULL in production and the page states no fee, so a row
+-- would have to invent one - 0 would read as "free". The facts stay in
+-- batch-5-qa-ge-az-ru-jo.csv until the column can hold "unknown".
 --
 -- Georgia stays partial on purpose: 85 rows match Ordinance No 255 and 17 do not
 -- because the decree names states in long form or groups territories. Those 17
@@ -34,9 +37,3 @@ WHERE destination_code = 'AZ' AND passport_code = 'JP'
   AND eligibility_status = 'on_arrival'
   AND is_active = 1 AND deleted_at IS NULL;
 
-INSERT INTO visa_types (destination_code, type, duration, processing_time, fee, currency, requires_interview, is_multi_entry, is_active, source_url, last_verified_at, created_at, updated_at)
-VALUES ('RU', 'evisa', 120, 4, NULL, 'USD', 0, 0, 1, 'https://electronic-visa.kdmid.ru/', strftime('%s', '2026-12-21'), strftime('%s','now'), strftime('%s','now'))
-ON CONFLICT (destination_code, type) DO UPDATE SET
-  duration = excluded.duration, processing_time = excluded.processing_time,
-  is_multi_entry = excluded.is_multi_entry, source_url = excluded.source_url,
-  last_verified_at = excluded.last_verified_at, updated_at = strftime('%s','now');

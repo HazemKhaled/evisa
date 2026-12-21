@@ -15,10 +15,12 @@
 -- Kenya: 38 status corrections and 3 stay corrections against the 2025 amendment
 -- rules - 16 rows that said visa_free become eta, 19 that said eta become visa_free
 -- for 90 days, and BI, CD and SS are East African Partner States at 180 days, not
--- 90. The KE eta type records the fee schedule the page states: 30 USD standard,
--- 20 transit, 300 one-year multi-entry, 185 five-year multi-entry for US nationals.
--- Only the standard fee fits the row's single fee column; the rest is in this
--- comment rather than invented into a column.
+-- 90. The KE eTA fee schedule the page states is 30 USD standard, 20 transit, 300
+-- one-year multi-entry and 185 five-year multi-entry for US nationals, and only the
+-- standard fee would fit the row's single fee column. No KE eTA record is created
+-- here: the page states neither the validity nor the processing time, both columns
+-- are NOT NULL in production, and a zero in either would be a published fact the
+-- page never gave.
 --
 -- Morocco: 6 corrections at medium confidence, because the consular page carries a
 -- 2018 footer. They are marked medium in the batch file and they are here because
@@ -372,8 +374,3 @@ WHERE destination_code = 'LK'
   AND eligibility_status = 'eta'
   AND is_active = 1 AND deleted_at IS NULL;
 
-INSERT INTO visa_types (destination_code, type, duration, processing_time, fee, currency, requires_interview, is_multi_entry, is_active, source_url, last_verified_at, created_at, updated_at)
-VALUES ('KE', 'eta', NULL, NULL, 30, 'USD', 0, 0, 1, 'https://etakenya.go.ke/eligibility', strftime('%s', '2026-12-21'), strftime('%s','now'), strftime('%s','now'))
-ON CONFLICT (destination_code, type) DO UPDATE SET
-  fee = excluded.fee, currency = excluded.currency, source_url = excluded.source_url,
-  last_verified_at = excluded.last_verified_at, updated_at = strftime('%s','now');
