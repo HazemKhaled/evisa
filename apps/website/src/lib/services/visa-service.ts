@@ -689,7 +689,12 @@ const getPassportIndexStats = unstable_cache(
       .select({
         passportCode: visaEligibility.passportCode,
         destinationCode: visaEligibility.destinationCode,
-        isMobile: sql<number>`max(case when ${visaEligibility.eligibilityStatus} in ('visa_free', 'on_arrival', 'eta') then 1 else 0 end)`,
+        // `.as()` is required: drizzle refuses to reference a raw SQL field of a
+        // subquery without an alias, and throws while building the outer query.
+        isMobile:
+          sql<number>`max(case when ${visaEligibility.eligibilityStatus} in ('visa_free', 'on_arrival', 'eta') then 1 else 0 end)`.as(
+            "is_mobile"
+          ),
       })
       .from(visaEligibility)
       .where(
