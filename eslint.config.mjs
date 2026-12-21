@@ -100,7 +100,10 @@ const eslintConfig = [
   {
     ignores: [
       "**/node_modules/**",
+      // Dot-directories are tooling output, not source - except .well-known,
+      // which serves real routes (the MCP server card) and needs linting.
       "**/.*/**",
+      "!**/.well-known/**",
       "**/dist/**",
       "**/build/**",
       "**/coverage/**",
