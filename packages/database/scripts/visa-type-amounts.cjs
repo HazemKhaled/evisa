@@ -20,9 +20,7 @@ const MIGRATION_FILE = /^\d{4}[a-z]?_.*\.sql$/;
 
 /** Drop -- line comments and block comments so they cannot trip the patterns. */
 function stripComments(sql) {
-  return sql
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/--[^\n]*/g, " ");
+  return sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
 }
 
 function statementsOf(sql) {
@@ -43,14 +41,19 @@ function migrationFiles(migrationsDir) {
 function parseColumns(statement) {
   const match = /INSERT\s+INTO\s+visa_types\s*\(([^)]*)\)/i.exec(statement);
   if (!match) return null;
-  return match[1]
-    .split(",")
-    .map(column => column.trim().replace(/[`"[\]]/g, "").toLowerCase());
+  return match[1].split(",").map(column =>
+    column
+      .trim()
+      .replace(/[`"[\]]/g, "")
+      .toLowerCase()
+  );
 }
 
 /** One value per column, or null when the statement is not a plain VALUES insert. */
 function parseValues(statement, columnCount) {
-  const match = /VALUES\s*\(([\s\S]*?)\)\s*(?:ON\s+CONFLICT|$)/i.exec(statement);
+  const match = /VALUES\s*\(([\s\S]*?)\)\s*(?:ON\s+CONFLICT|$)/i.exec(
+    statement
+  );
   if (!match) return null;
   const values = [];
   let current = "";
@@ -96,11 +99,6 @@ function setClause(statement) {
   return match ? match[1] : "";
 }
 
-function whereClause(statement) {
-  const match = /\bWHERE\b([\s\S]*)$/i.exec(statement);
-  return match ? match[1] : "";
-}
-
 /**
  * Every statement that writes a zero fee without saying the row is free.
  * Returns { file, statement, reason }.
@@ -118,7 +116,8 @@ function findZeroFeeWrites(migrationsDir) {
         const feeIndex = columns.indexOf("fee");
         if (feeIndex === -1 || !isNumericZero(values[feeIndex])) continue;
         const freeIndex = columns.indexOf("is_free");
-        const isFree = freeIndex === -1 ? false : isTruthyFlag(values[freeIndex]);
+        const isFree =
+          freeIndex === -1 ? false : isTruthyFlag(values[freeIndex]);
         if (!isFree) {
           problems.push({
             file,
@@ -148,24 +147,9 @@ function findZeroFeeWrites(migrationsDir) {
  * The migration that turns placeholder zero fees into nulls. Its guard is the whole
  * point: a zero fee with no free flag and no source is a placeholder, not a price.
  */
-function findZeroFeeCleanup(migrationsDir) {
-  for (const file of migrationFiles(migrationsDir)) {
-    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
-    for (const statement of statementsOf(sql)) {
-      if (!/UPDATE\s+visa_types\b/i.test(statement)) continue;
-      if (!/\bfee\s*=\s*NULL\b/i.test(setClause(statement))) continue;
-      const guard = whereClause(statement);
-      if (/\bfee\s*=\s*0(?:\.0+)?\b/i.test(guard) && /\bis_free\s*=\s*0\b/i.test(guard)) {
-        return { file, statement };
-      }
-    }
-  }
-  return null;
-}
 
 module.exports = {
   findZeroFeeWrites,
-  findZeroFeeCleanup,
   parseColumns,
   parseValues,
   stripComments,

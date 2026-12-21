@@ -88,6 +88,15 @@ const eslintConfig = [
       "import/no-duplicates": "error",
     },
   },
+  // CommonJS helpers under scripts/ import with require by definition: the rule that
+  // bans require exists to keep application code on ESM imports, and a .cjs file has no
+  // other way to load a module. Scoped to .cjs so nothing else inherits it.
+  {
+    files: ["**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
   {
     ignores: [
       "**/node_modules/**",

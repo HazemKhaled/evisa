@@ -31,7 +31,6 @@ describe("visa type amounts", () => {
     expect(findZeroFeeWrites(MIGRATIONS_DIR)).toEqual([]);
   });
 
-
   it("catches an insert that writes a zero fee without the free flag", () => {
     withMigration(
       `INSERT INTO visa_types (destination_code, type, duration, processing_time, fee, currency)
