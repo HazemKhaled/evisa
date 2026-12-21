@@ -30,6 +30,8 @@ interface RowFixture {
   continent: string | null;
   eligibilityStatus: string | null;
   maxStayDays: number | null;
+  sourceKind: string | null;
+  sourceUrls: string[] | null;
 }
 
 const row = (
@@ -42,6 +44,8 @@ const row = (
   continent: overrides.continent ?? "Asia",
   eligibilityStatus,
   maxStayDays: overrides.maxStayDays ?? null,
+  sourceKind: overrides.sourceKind ?? null,
+  sourceUrls: overrides.sourceUrls ?? null,
 });
 
 function mockDb(rows: RowFixture[], passportRows: RowFixture[] = []) {
@@ -115,6 +119,36 @@ describe("getPassportMobility", () => {
     ]);
     // sorted by status permissiveness then name
     expect(r.destinations[0].maxStayDays).toBe(90);
+    // None of these rows carries a source, so the score has no denominator:
+    // the number counts sourced destinations only.
+    expect(r.sourcedDestinationCount).toBe(0);
+    expect(r.unsourcedDestinationCount).toBe(5);
+  });
+
+  it("counts only sourced destinations in the score's denominator", async () => {
+    mockDb([
+      row("AE", "visa_free", {
+        sourceKind: "aggregate",
+        sourceUrls: ["https://www.mfa.gov.ae/en"],
+      }),
+      row("EG", "on_arrival", {
+        sourceKind: "government",
+        sourceUrls: ["https://www.mfa.gov.eg/en"],
+      }),
+      // A row with a status but no source: it counts toward the numerator's
+      // buckets, but it cannot be part of the total the score is out of.
+      row("GB", "required"),
+      // No row at all: a left-join miss, also excluded from the denominator.
+      row("FR", null),
+      [row("US", null, { name: "United States" })],
+    ]);
+
+    const result = await getPassportMobility("US", "en");
+    const r = result as NonNullable<typeof result>;
+
+    expect(r.destinations).toHaveLength(4);
+    expect(r.sourcedDestinationCount).toBe(2);
+    expect(r.unsourcedDestinationCount).toBe(2);
   });
 
   it("keeps the most permissive status when a destination has several rows", async () => {
