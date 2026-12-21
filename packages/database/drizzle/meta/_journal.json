@@ -85,6 +85,13 @@
       "when": 1797826000000,
       "tag": "0015_sri_lanka_tourist_eta",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797827000000,
+      "tag": "0016_reconcile_agreed_eligibility",
+      "breakpoints": true
     }
   ]
 }
