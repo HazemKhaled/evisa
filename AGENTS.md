@@ -6,6 +6,8 @@ size, a shadow or a status treatment: if the system does not cover what you need
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. A multilingual travel visa processing application built with modern web technologies. Always refer to this document when working on the project to maintain consistency and quality.
 
+**Merging pull requests:** follow `.agents/skills/pr-merge/SKILL.md` - pre-merge gates pinned to the head SHA, a summary table posted on the PR, then a post-merge health watch with a rollback-versus-hotfix decision.
+
 ## Project Overview
 
 The GetTravelVisa.com platform helps users travel with minimal visa requirements through a centralized visa processing platform. It features destination-based visa catalogs, and comprehensive SEO optimization.
