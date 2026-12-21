@@ -162,6 +162,22 @@ describe("parseTravelnowMatrix", () => {
     expect(parsed.totalRows).toBe(3);
   });
 
+  it("files an e-visa as eta, not required", () => {
+    const parsed = parseTravelnowMatrix(
+      travelnowCsv([
+        ["US", "SA", "ev", "90"],
+        ["US", "GB", "vr"],
+      ]),
+      NOW
+    );
+
+    expect(parsed.rows.get("SA:US")).toMatchObject({
+      status: "eta",
+      maxStayDays: 90,
+    });
+    expect(parsed.rows.get("GB:US")).toMatchObject({ status: "required" });
+  });
+
   it("skips a passport equal to the destination", () => {
     const parsed = parseTravelnowMatrix(
       travelnowCsv([["DE", "DE", "vf", "90"]]),
@@ -236,6 +252,22 @@ describe("parseRiedelDataset", () => {
       status: "required",
       maxStayDays: null,
     });
+  });
+
+  it("files an e-visa as eta, not required", () => {
+    const parsed = parseRiedelDataset(
+      riedelJson([
+        { passport: "DE", destination: "GB", status: "evisa", days: 30 },
+        { passport: "DE", destination: "US", status: "visa_required" },
+      ]),
+      NOW
+    );
+
+    expect(parsed.rows.get("GB:DE")).toMatchObject({
+      status: "eta",
+      maxStayDays: 30,
+    });
+    expect(parsed.rows.get("US:DE")).toMatchObject({ status: "required" });
   });
 
   it("skips statuses it does not know rather than guessing", () => {
