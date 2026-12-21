@@ -118,6 +118,7 @@
     "processingDays": "أيام المعالجة",
     "feeRange": "نطاق الرسوم ({{currency}})",
     "visaFreeCountries": "دول بدون تأشيرة",
+    "unverifiedCountries": "غير موثّق بعد",
     "visaFreeCountriesTitle": "دخول بدون تأشيرة",
     "visaOnArrivalTitle": "تأشيرة عند الوصول",
     "more": "أكثر",

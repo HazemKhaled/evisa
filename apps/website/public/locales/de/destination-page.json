@@ -118,6 +118,7 @@
     "processingDays": "Bearbeitungstage",
     "feeRange": "Gebührenbereich ({{currency}})",
     "visaFreeCountries": "Visafreie Länder",
+    "unverifiedCountries": "Noch nicht verifiziert",
     "visaFreeCountriesTitle": "Visafreie Einreise",
     "visaOnArrivalTitle": "Visa bei Ankunft",
     "more": "mehr",

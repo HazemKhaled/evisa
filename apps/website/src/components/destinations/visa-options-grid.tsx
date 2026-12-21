@@ -97,6 +97,14 @@ export async function VisaOptionsGrid({
     ? await getLocalizedCountryNames(visaRequirements, locale)
     : new Map<string, string>();
 
+  // Countries we can actually source. When this is zero the count is not
+  // verified yet, which is a different statement from "nobody enters visa-free".
+  const sourcedCountryCount =
+    (visaRequirements?.visaFreeCountries?.length ?? 0) +
+    (visaRequirements?.visaOnArrivalCountries?.length ?? 0) +
+    (visaRequirements?.etaCountries?.length ?? 0) +
+    (visaRequirements?.notAllowedCountries?.length ?? 0);
+
   return (
     <div className={cn("space-y-8", className)}>
       {/* Summary Stats */}
@@ -138,12 +146,23 @@ export async function VisaOptionsGrid({
         )}
 
         <div className="bg-card rounded-lg border p-4 text-center">
-          <div className="text-2xl font-bold text-purple-600">
-            {visaRequirements?.visaFreeCountries.length || 0}
-          </div>
-          <div className="text-muted-foreground text-sm">
-            {t("visaFreeCountries")}
-          </div>
+          {sourcedCountryCount > 0 ? (
+            <>
+              <div className="text-2xl font-bold text-purple-600">
+                {visaRequirements?.visaFreeCountries.length || 0}
+              </div>
+              <div className="text-muted-foreground text-sm">
+                {t("visaFreeCountries")}
+              </div>
+            </>
+          ) : (
+            // A destination can hold rows we cannot source. Printing 0 would
+            // claim we know nobody enters without a visa; the honest statement
+            // is that the count is not verified yet.
+            <div className="text-muted-foreground text-sm">
+              {t("unverifiedCountries")}
+            </div>
+          )}
         </div>
       </div>
 

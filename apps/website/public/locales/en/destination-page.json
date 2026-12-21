@@ -114,6 +114,7 @@
     "processingDays": "Days Processing",
     "feeRange": "Fee Range ({{currency}})",
     "visaFreeCountries": "Visa-Free Countries",
+    "unverifiedCountries": "Not verified yet",
     "visaFreeCountriesTitle": "Visa-Free Entry",
     "visaOnArrivalTitle": "Visa on Arrival",
     "more": "more",

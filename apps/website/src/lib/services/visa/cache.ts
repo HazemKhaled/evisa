@@ -13,7 +13,9 @@ import {
   eq,
   getDb,
   inArray,
+  isNotNull,
   isNull,
+  sql,
   visaEligibility,
   visaEligibilityI18n,
 } from "@repo/database";
@@ -485,7 +487,11 @@ export async function getVisaRequirements(
                   "not_allowed",
                 ]),
                 eq(visaEligibility.isActive, true),
-                isNull(visaEligibility.deletedAt)
+                isNull(visaEligibility.deletedAt),
+                // Same rule as the hub and the pair pages: a row with no
+                // source cannot be counted as a country that may enter.
+                isNotNull(visaEligibility.sourceKind),
+                sql`${visaEligibility.sourceUrls} is not null and ${visaEligibility.sourceUrls} <> '[]'`
               )
             ),
         ]);
