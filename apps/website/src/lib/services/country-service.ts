@@ -1151,43 +1151,59 @@ export async function getCountriesByCodes(
     return [];
   }
 
-  try {
-    const db = getDb();
+  // The same handful of codes comes back on every destination page, so the
+  // answer is cached per code set rather than recomputed per render: 48,066
+  // runs of 151 rows today, for a list that changes only when a country does.
+  // The key is sorted so two pages showing the same countries share an entry;
+  // the response is re-ordered to the caller's array below.
+  const cachedFn = unstable_cache(
+    async (): Promise<CountryWithI18n[]> => {
+      const db = getDb();
 
-    const results = await selectInChunks(countryCodes, chunk =>
-      db
-        .select({
-          code: countries.code,
-          name: countries.code, // Use code as fallback name since countries table doesn't have name field
-          heroImage: countries.heroImage,
-          localizedName: countriesI18n.name,
-          about: countriesI18n.about,
-        })
-        .from(countries)
-        .leftJoin(
-          countriesI18n,
-          and(
-            eq(countries.code, countriesI18n.countryCode),
-            eq(countriesI18n.locale, locale)
+      const results = await selectInChunks(countryCodes, chunk =>
+        db
+          .select({
+            code: countries.code,
+            name: countries.code, // Use code as fallback name since countries table doesn't have name field
+            heroImage: countries.heroImage,
+            localizedName: countriesI18n.name,
+            about: countriesI18n.about,
+          })
+          .from(countries)
+          .leftJoin(
+            countriesI18n,
+            and(
+              eq(countries.code, countriesI18n.countryCode),
+              eq(countriesI18n.locale, locale)
+            )
           )
-        )
-        .where(and(inArray(countries.code, chunk), isNull(countries.deletedAt)))
-    );
+          .where(
+            and(inArray(countries.code, chunk), isNull(countries.deletedAt))
+          )
+      );
 
-    // Maintain order from input array
-    const countryMap = new Map<string, CountryWithI18n>();
-    results.forEach(result => {
-      countryMap.set(result.code, {
+      return results.map(result => ({
         code: result.code,
         name: result.name,
         heroImage: result.heroImage,
         localizedName: result.localizedName || result.name,
         about: result.about,
-      });
-    });
+      }));
+    },
+    ...cacheEntry.countriesByCodes(
+      [...new Set(countryCodes)].sort().join(","),
+      locale
+    )
+  );
 
+  try {
+    const countriesByCode = new Map(
+      (await cachedFn()).map(country => [country.code, country])
+    );
+
+    // Maintain order from input array
     return countryCodes
-      .map(code => countryMap.get(code))
+      .map(code => countriesByCode.get(code))
       .filter((country): country is CountryWithI18n => country !== undefined);
   } catch (error) {
     // Not wrapped in unstable_cache — degrade to [] so secondary UI
