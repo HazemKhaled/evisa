@@ -1,3 +1,8 @@
+import {
+  destinationCountryProperty,
+  localeProperty,
+  passportCountryProperty,
+} from "@/lib/mcp/tool-schema";
 import { type NextRequest, NextResponse } from "next/server";
 
 export function GET(request: NextRequest) {
@@ -31,23 +36,9 @@ export function GET(request: NextRequest) {
         inputSchema: {
           type: "object",
           properties: {
-            passportCountry: {
-              type: "string",
-              pattern: "^[a-zA-Z]{2}$",
-              description:
-                "The ISO 2-letter country code of the passport holder's country",
-            },
-            destinationCountry: {
-              type: "string",
-              pattern: "^[a-zA-Z]{2}$",
-              description:
-                "The ISO 2-letter country code of the destination country",
-            },
-            locale: {
-              type: "string",
-              description:
-                "The language locale for localized content (optional, e.g. en, es, ar)",
-            },
+            passportCountry: passportCountryProperty,
+            destinationCountry: destinationCountryProperty,
+            locale: localeProperty,
           },
           required: ["passportCountry", "destinationCountry"],
         },
@@ -63,11 +54,7 @@ export function GET(request: NextRequest) {
               type: "string",
               description: "The country name or query string to search for",
             },
-            locale: {
-              type: "string",
-              description:
-                "The language locale for localized content (optional, e.g. en, es, ar)",
-            },
+            locale: localeProperty,
           },
           required: ["query"],
         },
@@ -79,17 +66,8 @@ export function GET(request: NextRequest) {
         inputSchema: {
           type: "object",
           properties: {
-            passportCountry: {
-              type: "string",
-              pattern: "^[a-zA-Z]{2}$",
-              description:
-                "The ISO 2-letter country code of the passport holder's country",
-            },
-            locale: {
-              type: "string",
-              description:
-                "The language locale for localized content (optional, e.g. en, es, ar)",
-            },
+            passportCountry: passportCountryProperty,
+            locale: localeProperty,
           },
           required: ["passportCountry"],
         },
@@ -101,17 +79,8 @@ export function GET(request: NextRequest) {
         inputSchema: {
           type: "object",
           properties: {
-            passportCountry: {
-              type: "string",
-              pattern: "^[a-zA-Z]{2}$",
-              description:
-                "The ISO 2-letter country code of the passport holder's country",
-            },
-            locale: {
-              type: "string",
-              description:
-                "The language locale for localized content (optional, e.g. en, es, ar)",
-            },
+            passportCountry: passportCountryProperty,
+            locale: localeProperty,
           },
           required: ["passportCountry"],
         },

@@ -1,7 +1,11 @@
 import { languages } from "@/app/i18n/settings";
 import { isPreview } from "@/lib/consts";
 import { buildBlogSitemapEntries } from "@/lib/sitemap/build-blog-sitemap";
-import { sitemapEntriesToXml, xmlResponse } from "@/lib/sitemap/xml";
+import {
+  sitemapEntriesToXml,
+  sitemapUnavailableResponse,
+  xmlResponse,
+} from "@/lib/sitemap/xml";
 
 export const revalidate = 86400;
 
@@ -23,12 +27,6 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return xmlResponse(sitemapEntriesToXml(entries));
   } catch (error) {
     console.error(`[sitemap blog] failed for locale=${locale}`, error);
-    return new Response("Sitemap unavailable", {
-      status: 500,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
-    });
+    return sitemapUnavailableResponse();
   }
 }
