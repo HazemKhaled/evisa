@@ -31,7 +31,7 @@ WHERE destination_code = 'CA' AND passport_code = 'VA'
   AND is_active = 1 AND deleted_at IS NULL;
 
 UPDATE visa_eligibility
-SET eligibility_status = 'required', source_url = 'https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/entry-requirements-country.html', last_verified_at = strftime('%s', '2026-12-21')
+SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/entry-requirements-country.html', last_verified_at = strftime('%s', '2026-12-21')
 WHERE destination_code = 'CA' AND passport_code = 'SO'
   AND visa_type_id IN (SELECT id FROM visa_types WHERE destination_code = 'CA' AND type = 'tourist')
   AND eligibility_status = 'not_allowed' AND max_stay_days IS NULL

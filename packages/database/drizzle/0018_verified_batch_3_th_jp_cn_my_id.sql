@@ -15,7 +15,7 @@
 -- statements.
 
 UPDATE visa_eligibility
-SET eligibility_status = 'required', source_url = 'https://www.imi.gov.my/index.php/en/main-services/visa/visa-requirement-by-country/', last_verified_at = strftime('%s', '2026-12-21')
+SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://www.imi.gov.my/index.php/en/main-services/visa/visa-requirement-by-country/', last_verified_at = strftime('%s', '2026-12-21')
 WHERE destination_code = 'MY' AND passport_code = 'MM'
   AND visa_type_id IN (SELECT id FROM visa_types WHERE destination_code = 'MY' AND type = 'tourist')
   AND eligibility_status = 'visa_free' AND max_stay_days IS 14

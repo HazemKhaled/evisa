@@ -21,7 +21,7 @@
 -- multiple-entry with a 90-day stay per entry.
 
 UPDATE visa_eligibility
-SET eligibility_status = 'required', source_url = 'https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visa-waiver-program.html', last_verified_at = strftime('%s', '2026-12-21')
+SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visa-waiver-program.html', last_verified_at = strftime('%s', '2026-12-21')
 WHERE destination_code = 'US' AND passport_code = 'BS'
   AND visa_type_id IN (SELECT id FROM visa_types WHERE destination_code = 'US' AND type = 'tourist')
   AND eligibility_status = 'visa_free' AND max_stay_days IS 180
@@ -511,21 +511,21 @@ WHERE destination_code = 'GB' AND passport_code = 'WS'
   AND is_active = 1 AND deleted_at IS NULL;
 
 UPDATE visa_eligibility
-SET eligibility_status = 'required', source_url = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list', last_verified_at = strftime('%s', '2026-12-21')
+SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list', last_verified_at = strftime('%s', '2026-12-21')
 WHERE destination_code = 'GB' AND passport_code = 'HK'
   AND visa_type_id IN (SELECT id FROM visa_types WHERE destination_code = 'GB' AND type = 'tourist')
   AND eligibility_status = 'visa_free' AND max_stay_days IS 180
   AND is_active = 1 AND deleted_at IS NULL;
 
 UPDATE visa_eligibility
-SET eligibility_status = 'required', source_url = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list', last_verified_at = strftime('%s', '2026-12-21')
+SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list', last_verified_at = strftime('%s', '2026-12-21')
 WHERE destination_code = 'GB' AND passport_code = 'MO'
   AND visa_type_id IN (SELECT id FROM visa_types WHERE destination_code = 'GB' AND type = 'tourist')
   AND eligibility_status = 'visa_free' AND max_stay_days IS 180
   AND is_active = 1 AND deleted_at IS NULL;
 
 UPDATE visa_eligibility
-SET eligibility_status = 'required', source_url = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list', last_verified_at = strftime('%s', '2026-12-21')
+SET eligibility_status = 'required', max_stay_days = NULL, source_url = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list', last_verified_at = strftime('%s', '2026-12-21')
 WHERE destination_code = 'GB' AND passport_code = 'TT'
   AND visa_type_id IN (SELECT id FROM visa_types WHERE destination_code = 'GB' AND type = 'tourist')
   AND eligibility_status = 'eta' AND max_stay_days IS NULL
