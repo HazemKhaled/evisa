@@ -27,8 +27,8 @@
     "visaTypes": "أنواع التأشيرة",
     "processingTime": "المعالجة",
     "viewDetails": "عرض التفاصيل",
-    "imageAlt": "{{name}} landscape",
-    "days": "days",
+    "imageAlt": "منظر طبيعي في {{name}}",
+    "days": "أيام",
     "notAvailable": "N/A"
   },
   "empty": {
@@ -37,11 +37,11 @@
     "clearFilters": "مسح جميع المرشحات"
   },
   "aria": {
-    "clearSearch": "Clear search",
-    "removeSearchFilter": "Remove search filter",
-    "removeRegionFilter": "Remove region filter",
-    "destinationsByRegion": "Destinations by region",
-    "destinationsByLetter": "Destinations by letter"
+    "clearSearch": "مسح البحث",
+    "removeSearchFilter": "إزالة عامل تصفية البحث",
+    "removeRegionFilter": "إزالة عامل تصفية المنطقة",
+    "destinationsByRegion": "الوجهات حسب المنطقة",
+    "destinationsByLetter": "الوجهات حسب الحرف"
   },
   "letterIndex": {
     "jumpTo": "الانتقال إلى الوجهات التي تبدأ بـ"
@@ -58,6 +58,6 @@
     "onArrival": "عند الوصول",
     "visa": "تأشيرة"
   },
-  "activeFilters": "Active filters:",
-  "other": "Other"
+  "activeFilters": "عوامل التصفية النشطة:",
+  "other": "أخرى"
 }

@@ -102,8 +102,8 @@
     "visaFreeAvailable": "السفر بدون تأشيرة متاح",
     "visaOnArrivalAvailable": "تأشيرة عند الوصول",
     "viewTravelGuides": "عرض أدلة السفر",
-    "passportBadge": "Your passport eligibility",
-    "imageAlt": "{{name}} landscape"
+    "passportBadge": "أهليتك حسب جواز سفرك",
+    "imageAlt": "منظر طبيعي في {{name}}"
   },
   "visaOptions": {
     "title": "خيارات التأشيرة",

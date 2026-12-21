@@ -29,7 +29,7 @@
     "viewDetails": "Ver Detalhes",
     "days": "dias",
     "notAvailable": "N/A",
-    "imageAlt": "{{name}} landscape"
+    "imageAlt": "Paisagem de {{name}}"
   },
   "empty": {
     "title": "Nenhum Destino Encontrado",
@@ -37,11 +37,11 @@
     "clearFilters": "Limpar Todos os Filtros"
   },
   "aria": {
-    "clearSearch": "Clear search",
-    "removeSearchFilter": "Remove search filter",
-    "removeRegionFilter": "Remove region filter",
-    "destinationsByRegion": "Destinations by region",
-    "destinationsByLetter": "Destinations by letter"
+    "clearSearch": "Limpar busca",
+    "removeSearchFilter": "Remover filtro de busca",
+    "removeRegionFilter": "Remover filtro de região",
+    "destinationsByRegion": "Destinos por região",
+    "destinationsByLetter": "Destinos por letra"
   },
   "letterIndex": {
     "jumpTo": "Pular para destinos que começam com"
@@ -58,6 +58,6 @@
     "onArrival": "Visto à chegada",
     "visa": "visto"
   },
-  "activeFilters": "Active filters:",
-  "other": "Other"
+  "activeFilters": "Filtros ativos:",
+  "other": "Outros"
 }

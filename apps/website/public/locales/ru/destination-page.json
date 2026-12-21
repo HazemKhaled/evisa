@@ -102,8 +102,8 @@
     "visaFreeAvailable": "Безвизовое путешествие доступно",
     "visaOnArrivalAvailable": "Виза по прибытии",
     "viewTravelGuides": "Посмотреть путеводители",
-    "passportBadge": "Your passport eligibility",
-    "imageAlt": "{{name}} landscape"
+    "passportBadge": "Право на въезд по вашему паспорту",
+    "imageAlt": "Пейзаж: {{name}}"
   },
   "visaOptions": {
     "title": "Визовые опции",

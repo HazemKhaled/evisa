@@ -1,24 +1,24 @@
 {
   "contact": {
-    "title": "Contact Us",
-    "subtitle": "Get in touch with our team. We're here to help you with your visa questions and travel planning needs.",
+    "title": "Fale conosco",
+    "subtitle": "Entre em contato com a nossa equipe. Estamos aqui para ajudar com suas dúvidas sobre vistos e com o planejamento da sua viagem.",
     "form": {
-      "title": "Send us a message",
-      "name_label": "Full Name",
-      "name_placeholder": "Enter your full name",
-      "email_label": "Email Address",
-      "email_placeholder": "Enter your email address",
-      "phone_label": "Phone Number",
-      "phone_placeholder": "Enter your phone number (optional)",
-      "reason_label": "Reason for Contact",
-      "reason_question": "General Question",
-      "reason_partnership": "Partnership Inquiry",
-      "reason_other": "Other",
-      "subject_label": "Subject",
-      "subject_placeholder": "Brief description of your inquiry",
-      "message_label": "Message",
-      "message_placeholder": "Please provide details about your inquiry...",
-      "submit": "Send Message",
+      "title": "Envie uma mensagem",
+      "name_label": "Nome completo",
+      "name_placeholder": "Digite seu nome completo",
+      "email_label": "Endereço de e-mail",
+      "email_placeholder": "Digite seu endereço de e-mail",
+      "phone_label": "Número de telefone",
+      "phone_placeholder": "Digite seu número de telefone (opcional)",
+      "reason_label": "Motivo do contato",
+      "reason_question": "Dúvida geral",
+      "reason_partnership": "Proposta de parceria",
+      "reason_other": "Outro",
+      "subject_label": "Assunto",
+      "subject_placeholder": "Breve descrição da sua dúvida",
+      "message_label": "Mensagem",
+      "message_placeholder": "Descreva os detalhes da sua dúvida...",
+      "submit": "Enviar mensagem",
       "toolname": "submit_contact_form",
       "tooldescription": "Enviar detalhes de contato do usuário, solicitações de suporte e mensagens.",
       "toolautosubmit": "true",
@@ -32,7 +32,7 @@
     },
     "info": {
       "title": "Entre em Contato",
-      "email_label": "Email",
+      "email_label": "E-mail",
       "phone_label": "Telefone",
       "address_label": "Endereço",
       "hours_label": "Horários",
@@ -42,12 +42,12 @@
       "hours": "Segunda - Sexta: 9:00 - 18:00 (UTC)"
     },
     "questions": {
-      "title": "Questions About Visa Requirements?",
-      "description": "Our team of visa experts is ready to help you understand the requirements for your destination and guide you through the application process."
+      "title": "Dúvidas sobre requisitos de visto?",
+      "description": "Nossa equipe de especialistas em vistos está pronta para ajudar você a entender os requisitos do seu destino e orientar todo o processo de solicitação."
     },
     "partnerships": {
-      "title": "Partnership Opportunities",
-      "description": "We're always looking to partner with travel agencies, visa service providers, and tourism organizations to better serve travelers worldwide."
+      "title": "Oportunidades de parceria",
+      "description": "Estamos sempre buscando parcerias com agências de viagem, prestadores de serviços de visto e organizações de turismo para atender melhor os viajantes do mundo todo."
     }
   },
   "about": {
@@ -169,7 +169,7 @@
     "contact": {
       "title": "Entre em contato",
       "description": "Se você tem alguma pergunta sobre esta Política de Privacidade, entre em contato conosco:",
-      "email": "Email",
+      "email": "E-mail",
       "address": "Endereço",
       "addressValue": "",
       "emailAddress": "privacy@gettravelvisa.com"
@@ -257,7 +257,7 @@
     "contact": {
       "title": "Informações de Contato",
       "description": "Para perguntas sobre estes Termos de Serviço, entre em contato conosco:",
-      "email": "Email",
+      "email": "E-mail",
       "address": "Endereço",
       "addressValue": "",
       "emailAddress": "legal@gettravelvisa.com"
@@ -294,17 +294,17 @@
     "page_not_found_description": "A página solicitada não foi encontrada."
   },
   "dataSources": {
-    "title": "Data sources",
-    "subtitle": "Where the visa and eligibility information on this site comes from, and under what licence.",
-    "intro": "Visa eligibility on this site is derived from two community-maintained open datasets. Where both sources agree on a rule we publish it; where they disagree, an editor reviews the pair before anything changes.",
-    "sourcesHeading": "The two sources",
-    "travelnowName": "travelnow.info open data",
-    "travelnowDescription": "A daily-updated matrix of visa requirements for 200 passports and 205 destinations, built from Wikipedia.",
-    "riedelName": "Riedel visa requirements dataset",
-    "riedelDescription": "A weekly dataset of visa requirements by passport, parsed from Wikipedia by a published pipeline.",
-    "licenceHeading": "Licence",
-    "licenceBody": "Both datasets are published under Creative Commons Attribution-ShareAlike 4.0. We credit both sources on this page, and the derived data we publish stays under the same licence.",
-    "derivedHeading": "What we change",
-    "derivedBody": "We merge the two datasets, map their status vocabularies onto ours, and compare them pair by pair. Wikipedia is the origin of both, so a mistake in either can reach us; always confirm entry requirements with the destination's embassy or government before you travel."
+    "title": "Fontes de dados",
+    "subtitle": "De onde vêm as informações sobre vistos e elegibilidade deste site, e sob qual licença.",
+    "intro": "A elegibilidade de vistos neste site vem de dois conjuntos de dados abertos mantidos pela comunidade. Quando as duas fontes concordam em uma regra, nós a publicamos; quando discordam, um editor revisa o par antes de qualquer mudança.",
+    "sourcesHeading": "As duas fontes",
+    "travelnowName": "Dados abertos do travelnow.info",
+    "travelnowDescription": "Uma matriz atualizada diariamente com os requisitos de visto para 200 passaportes e 205 destinos, construída a partir da Wikipédia.",
+    "riedelName": "Conjunto de dados Riedel sobre requisitos de visto",
+    "riedelDescription": "Um conjunto de dados semanal de requisitos de visto por passaporte, extraído da Wikipédia por um pipeline publicado.",
+    "licenceHeading": "Licença",
+    "licenceBody": "Os dois conjuntos de dados são publicados sob a licença Creative Commons Atribuição-CompartilhaIgual 4.0. Damos crédito às duas fontes nesta página, e os dados derivados que publicamos permanecem sob a mesma licença.",
+    "derivedHeading": "O que mudamos",
+    "derivedBody": "Unimos os dois conjuntos de dados, mapeamos seus vocabulários de status para o nosso e os comparamos par a par. A Wikipédia é a origem dos dois, então um erro em qualquer um deles pode chegar até nós; confirme sempre os requisitos de entrada com a embaixada ou o governo do destino antes de viajar."
   }
 }

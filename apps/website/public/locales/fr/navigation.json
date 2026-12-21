@@ -22,12 +22,12 @@
     "destinations": "Destinations",
     "travel_blog": "Blog de Voyage",
     "passports": "Passeports",
-    "email": "Email",
+    "email": "E-mail",
     "phone": "Téléphone",
     "address": "Adresse du Bureau",
     "social_media": "Réseaux Sociaux",
     "copyright": "© {{year}} Plateforme GetTravelVisa.com. Tous droits réservés.",
-    "data_sources": "Data sources"
+    "data_sources": "Sources des données"
   },
   "breadcrumb": {
     "home": "Accueil",

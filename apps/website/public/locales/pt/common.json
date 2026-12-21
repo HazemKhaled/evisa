@@ -69,8 +69,8 @@
     "goHome": "Ir para Início",
     "browseDestinations": "Explorar Destinos",
     "helpText": "Se o problema persistir, entre em contato com nossa equipe de suporte.",
-    "errorDetails": "Error Details",
-    "digest": "Digest"
+    "errorDetails": "Detalhes do erro",
+    "digest": "Hash"
   },
   "errors": {
     "generic": {
@@ -81,58 +81,58 @@
       "browseDestinations": "Explorar Destinos",
       "helpText": "Se o problema persistir, entre em contato com a nossa equipe de suporte.",
       "errorDetails": "Detalhes do Erro",
-      "digest": "Digest",
+      "digest": "Hash",
       "messageLabel": "Mensagem:"
     },
     "notFound": {
       "title": "Página não encontrada",
       "description": "A página que você procura não existe ou foi movida.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "Tentar novamente",
+      "goHome": "Ir para o início",
+      "browseDestinations": "Explorar destinos",
       "helpText": "Se acha que se trata de um erro, entre em contato com a nossa equipe de suporte.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "Detalhes do erro",
+      "digest": "Hash"
     },
     "serverError": {
       "title": "Erro no servidor",
       "description": "Estamos enfrentando problemas nos nossos servidores. Tente novamente em instantes.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "Tentar novamente",
+      "goHome": "Ir para o início",
+      "browseDestinations": "Explorar destinos",
       "helpText": "Se o problema persistir, entre em contato com a nossa equipe de suporte.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "Detalhes do erro",
+      "digest": "Hash"
     },
     "networkError": {
       "title": "Erro de conexão",
       "description": "Estamos tendo dificuldades para nos conectar aos nossos servidores. Verifique sua conexão com a internet.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "Tentar novamente",
+      "goHome": "Ir para o início",
+      "browseDestinations": "Explorar destinos",
       "helpText": "Se o problema persistir, entre em contato com a nossa equipe de suporte.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "Detalhes do erro",
+      "digest": "Hash"
     },
     "clientError": {
       "title": "Erro na solicitação",
       "description": "Ocorreu um problema com a sua solicitação. Verifique os dados inseridos e tente novamente.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "Tentar novamente",
+      "goHome": "Ir para o início",
+      "browseDestinations": "Explorar destinos",
       "helpText": "Se o problema persistir, entre em contato com a nossa equipe de suporte.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "Detalhes do erro",
+      "digest": "Hash"
     },
     "validationError": {
       "title": "Erro de validação",
       "description": "Algumas das informações fornecidas não são válidas. Corrija-as e tente novamente.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "Tentar novamente",
+      "goHome": "Ir para o início",
+      "browseDestinations": "Explorar destinos",
       "helpText": "Se o problema persistir, entre em contato com a nossa equipe de suporte.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "Detalhes do erro",
+      "digest": "Hash"
     }
   },
   "pagination": {

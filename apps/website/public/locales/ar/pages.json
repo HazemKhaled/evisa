@@ -294,17 +294,17 @@
     "page_not_found_description": "لم يتم العثور على الصفحة المطلوبة."
   },
   "dataSources": {
-    "title": "Data sources",
-    "subtitle": "Where the visa and eligibility information on this site comes from, and under what licence.",
-    "intro": "Visa eligibility on this site is derived from two community-maintained open datasets. Where both sources agree on a rule we publish it; where they disagree, an editor reviews the pair before anything changes.",
-    "sourcesHeading": "The two sources",
-    "travelnowName": "travelnow.info open data",
-    "travelnowDescription": "A daily-updated matrix of visa requirements for 200 passports and 205 destinations, built from Wikipedia.",
-    "riedelName": "Riedel visa requirements dataset",
-    "riedelDescription": "A weekly dataset of visa requirements by passport, parsed from Wikipedia by a published pipeline.",
-    "licenceHeading": "Licence",
-    "licenceBody": "Both datasets are published under Creative Commons Attribution-ShareAlike 4.0. We credit both sources on this page, and the derived data we publish stays under the same licence.",
-    "derivedHeading": "What we change",
-    "derivedBody": "We merge the two datasets, map their status vocabularies onto ours, and compare them pair by pair. Wikipedia is the origin of both, so a mistake in either can reach us; always confirm entry requirements with the destination's embassy or government before you travel."
+    "title": "مصادر البيانات",
+    "subtitle": "من أين تأتي معلومات التأشيرات والأهلية على هذا الموقع، وتحت أي ترخيص.",
+    "intro": "تستند أهلية التأشيرة على هذا الموقع إلى مجموعتي بيانات مفتوحتين يديرهما المجتمع. وحيث تتفق المصدران على قاعدة ننشرها، وحيث يختلفان يراجع محرر الزوج قبل أي تغيير.",
+    "sourcesHeading": "المصدران",
+    "travelnowName": "بيانات travelnow.info المفتوحة",
+    "travelnowDescription": "مصفوفة تُحدَّث يومياً لمتطلبات التأشيرات لـ 200 جواز سفر و205 وجهات، مبنية على ويكيبيديا.",
+    "riedelName": "مجموعة بيانات Riedel لمتطلبات التأشيرات",
+    "riedelDescription": "مجموعة بيانات أسبوعية لمتطلبات التأشيرات حسب جواز السفر، مستخرجة من ويكيبيديا بواسطة خط معالجة منشور.",
+    "licenceHeading": "الترخيص",
+    "licenceBody": "تُنشر مجموعتا البيانات بموجب رخصة Creative Commons Attribution-ShareAlike 4.0. ونذكر المصدرين على هذه الصفحة، وتبقى البيانات المشتقة التي ننشرها تحت الرخصة نفسها.",
+    "derivedHeading": "ما الذي نغيّره",
+    "derivedBody": "ندمج مجموعتي البيانات، ونطابق مفردات الحالة فيهما مع مفرداتنا، ونقارنهما زوجاً بزوج. ويكيبيديا هي أصل كلتيهما، لذا قد يصلنا خطأ من أي منهما؛ تحقق دائماً من متطلبات الدخول لدى سفارة الوجهة أو حكومتها قبل أن تسافر."
   }
 }

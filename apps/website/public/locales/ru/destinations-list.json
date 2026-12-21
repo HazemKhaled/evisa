@@ -29,7 +29,7 @@
     "viewDetails": "Подробности",
     "days": "дней",
     "notAvailable": "Н/Д",
-    "imageAlt": "{{name}} landscape"
+    "imageAlt": "Пейзаж: {{name}}"
   },
   "empty": {
     "title": "Направления Не Найдены",
@@ -37,11 +37,11 @@
     "clearFilters": "Очистить Все Фильтры"
   },
   "aria": {
-    "clearSearch": "Clear search",
-    "removeSearchFilter": "Remove search filter",
-    "removeRegionFilter": "Remove region filter",
-    "destinationsByRegion": "Destinations by region",
-    "destinationsByLetter": "Destinations by letter"
+    "clearSearch": "Очистить поиск",
+    "removeSearchFilter": "Убрать фильтр поиска",
+    "removeRegionFilter": "Убрать фильтр региона",
+    "destinationsByRegion": "Направления по регионам",
+    "destinationsByLetter": "Направления по буквам"
   },
   "letterIndex": {
     "jumpTo": "Перейти к направлениям, начинающимся на"
@@ -58,6 +58,6 @@
     "onArrival": "Виза по прибытии",
     "visa": "виза"
   },
-  "activeFilters": "Active filters:",
-  "other": "Other"
+  "activeFilters": "Активные фильтры:",
+  "other": "Другое"
 }

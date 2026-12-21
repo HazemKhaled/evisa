@@ -69,8 +69,8 @@
     "goHome": "العودة للرئيسية",
     "browseDestinations": "تصفح الوجهات",
     "helpText": "إذا استمرت المشكلة، يرجى الاتصال بفريق الدعم لدينا.",
-    "errorDetails": "Error Details",
-    "digest": "Digest"
+    "errorDetails": "تفاصيل الخطأ",
+    "digest": "البصمة"
   },
   "errors": {
     "generic": {
@@ -87,52 +87,52 @@
     "notFound": {
       "title": "الصفحة غير موجودة",
       "description": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها إلى عنوان آخر.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "حاول مرة أخرى",
+      "goHome": "العودة للرئيسية",
+      "browseDestinations": "تصفح الوجهات",
       "helpText": "إذا كنت تعتقد أن هذا خطأ، يُرجى التواصل مع فريق الدعم لدينا.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "تفاصيل الخطأ",
+      "digest": "البصمة"
     },
     "serverError": {
       "title": "خطأ في الخادم",
       "description": "نواجه بعض المشاكل التقنية في خوادمنا. يُرجى المحاولة مرة أخرى بعد لحظات.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "حاول مرة أخرى",
+      "goHome": "العودة للرئيسية",
+      "browseDestinations": "تصفح الوجهات",
       "helpText": "إذا استمرت المشكلة، يُرجى التواصل مع فريق الدعم لدينا.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "تفاصيل الخطأ",
+      "digest": "البصمة"
     },
     "networkError": {
       "title": "خطأ في الاتصال",
       "description": "نواجه صعوبة في الاتصال بخوادمنا. يُرجى التحقق من اتصالك بالإنترنت.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "حاول مرة أخرى",
+      "goHome": "العودة للرئيسية",
+      "browseDestinations": "تصفح الوجهات",
       "helpText": "إذا استمرت المشكلة، يُرجى التواصل مع فريق الدعم لدينا.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "تفاصيل الخطأ",
+      "digest": "البصمة"
     },
     "clientError": {
       "title": "خطأ في الطلب",
       "description": "حدثت مشكلة في طلبك. يُرجى التحقق من المدخلات وإعادة المحاولة.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "حاول مرة أخرى",
+      "goHome": "العودة للرئيسية",
+      "browseDestinations": "تصفح الوجهات",
       "helpText": "إذا استمرت المشكلة، يُرجى التواصل مع فريق الدعم لدينا.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "تفاصيل الخطأ",
+      "digest": "البصمة"
     },
     "validationError": {
       "title": "خطأ في التحقق",
       "description": "بعض المعلومات التي أدخلتها غير صالحة. يُرجى تصحيحها وإعادة المحاولة.",
-      "tryAgain": "Try Again",
-      "goHome": "Go Home",
-      "browseDestinations": "Browse Destinations",
+      "tryAgain": "حاول مرة أخرى",
+      "goHome": "العودة للرئيسية",
+      "browseDestinations": "تصفح الوجهات",
       "helpText": "إذا استمرت المشكلة، يُرجى التواصل مع فريق الدعم لدينا.",
-      "errorDetails": "Error Details",
-      "digest": "Digest"
+      "errorDetails": "تفاصيل الخطأ",
+      "digest": "البصمة"
     }
   },
   "pagination": {
