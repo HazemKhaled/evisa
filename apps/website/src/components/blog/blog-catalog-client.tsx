@@ -441,7 +441,9 @@ export function BlogCatalogView({
                         {pages.map((page, index) =>
                           page === "ellipsis" ? (
                             <PaginationItem key={`ellipsis-${index}`}>
-                              <PaginationEllipsis label={translations.paginationMorePages} />
+                              <PaginationEllipsis
+                                label={translations.paginationMorePages}
+                              />
                             </PaginationItem>
                           ) : (
                             <PaginationItem key={page}>

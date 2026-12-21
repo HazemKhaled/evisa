@@ -15,7 +15,10 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { SourceBadge, type ProvenanceLabels } from "@/components/system/source-badge";
+import {
+  type ProvenanceLabels,
+  SourceBadge,
+} from "@/components/system/source-badge";
 import type {
   PassportDestinationEntry,
   PassportDestinationStatus,
@@ -105,7 +108,8 @@ export function PassportHubClient({
   passportCode,
   destinations,
   translations,
-}: PassportHubClientProps) {  const [statusFilter, setStatusFilter] = useState<string>("all");
+}: PassportHubClientProps) {
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
 
   const regionOptions = useMemo(() => {

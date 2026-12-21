@@ -136,9 +136,7 @@ export function TagBadges({
             key={tag}
             href={href}
             aria-label={
-              ariaLabelFunction
-                ? ariaLabelFunction(label)
-                : undefined
+              ariaLabelFunction ? ariaLabelFunction(label) : undefined
             }
           >
             {badge}

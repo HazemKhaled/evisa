@@ -12,7 +12,10 @@ import { RequiredDocuments } from "@/components/destinations/required-documents"
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PassportHubLink } from "@/components/passports/passport-hub-link";
-import { SourceBadge, provenanceLabels } from "@/components/system/source-badge";
+import {
+  provenanceLabels,
+  SourceBadge,
+} from "@/components/system/source-badge";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
 import {

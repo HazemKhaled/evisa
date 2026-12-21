@@ -298,7 +298,10 @@ describe("locale key parity", () => {
         if (KNOWN_PLURAL_GAPS.has(base)) continue;
         for (const locale of LOCALES) {
           const keys = new Set(leafKeys(loadNamespace(locale, namespace)));
-          for (const category of PLURAL_CATEGORIES[locale] ?? ["one", "other"]) {
+          for (const category of PLURAL_CATEGORIES[locale] ?? [
+            "one",
+            "other",
+          ]) {
             if (!keys.has(`${base}_${category}`)) {
               missing.push(`${locale}:${namespace}:${base}_${category}`);
             }

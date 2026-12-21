@@ -40,6 +40,9 @@ const translations: BlogCatalogTranslations = {
   paginationOf: "of",
   paginationPrevious: "Previous",
   paginationNext: "Next",
+  paginationMorePages: "More pages",
+  ariaViewPostsFor: "View blog posts for {{destination}}",
+  ariaViewPostsTagged: "View blog posts tagged with {{tag}}",
 };
 
 const baseProps = {

@@ -4,7 +4,10 @@ import { cn } from "@repo/utils";
 import { useEffect, useState } from "react";
 
 import { useTranslation } from "@/app/i18n/client";
-import { SourceBadge, provenanceLabels } from "@/components/system/source-badge";
+import {
+  provenanceLabels,
+  SourceBadge,
+} from "@/components/system/source-badge";
 import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { stayAppliesTo } from "@/lib/utils/visa-display";
 
