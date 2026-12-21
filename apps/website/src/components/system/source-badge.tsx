@@ -1,7 +1,4 @@
-"use client";
-
 import { Layers, ShieldCheck } from "lucide-react";
-import * as React from "react";
 
 import type { Provenance } from "@/lib/system/provenance";
 import { cn } from "@/lib/utils";
@@ -15,9 +12,9 @@ const TONE: Record<Provenance["kind"], string> = {
 };
 
 /**
- * The hero sits on a photograph with white type, where the paper tokens are
- * unreadable. This is the one place the mark needs a second treatment, and it
- * is deliberately limited to two light tones rather than a second palette.
+ * On a hero photograph the paper tokens are unreadable, so the mark switches to
+ * two light icon tones and the panel to a dark scrim. Two classes, not a second
+ * palette.
  */
 const TONE_ON_PHOTO: Record<Provenance["kind"], string> = {
   verified: "text-emerald-200",
@@ -28,145 +25,87 @@ const TONE_ON_PHOTO: Record<Provenance["kind"], string> = {
 export interface SourceBadgeProps {
   provenance: Provenance;
   locale?: string;
-  className?: string;
-  /** Render the sentence and its source links with no button and no state. */
-  alwaysOpen?: boolean;
-  /** `photo` on a hero image, where the paper tokens are unreadable. */
+  /** "photo" is for a claim on a hero image; everything else is paper. */
   tone?: "paper" | "photo";
+  className?: string;
 }
 
 /**
- * Where a status came from: an icon and its colour, nothing else in the row.
+ * Where a status came from: an icon and its colour, and the sentence on hover.
  *
- * The visible word was removed by design decision — 39,236 rows of provenance
- * text is clutter for a reader who only wants to know where they can go. What
- * stays is the mark, and the sentence on hover (desktop) or tap (mobile).
+ * Nothing is permanently on the page. The visitor sees a mark; passing over it
+ * reveals the sentence with the source and its link, and moving away hides it
+ * again. Unverified renders nothing at all — no trigger, no empty container.
  *
- * Unverified renders nothing at all. No grey dot, no dash: a mark for "we do
- * not know" would teach the visitor to distrust every row, and the point of the
- * badge is trust, not doubt.
+ * The disclosure is CSS only: `group-hover` for a pointer and
+ * `group-focus-within` for a keyboard and for a tap. No tooltip library, no
+ * state and no "use client": the component is plain markup, so it renders the
+ * same on a cached hero and inside a client row.
  *
- * The words are not lost with the visible text:
- *  - the button's accessible name is the whole sentence, so a screen reader
- *    hears the provenance without opening anything;
- *  - it is a real <button>, so it is reachable and openable by keyboard;
- *  - the panel opens on hover, on focus and on tap, and closes on Escape.
+ * The accessible name carries the sentence, so a screen reader gets the
+ * provenance without hovering anything.
  */
 export function SourceBadge({
   provenance,
   locale = "en",
-  alwaysOpen = false,
   tone = "paper",
   className,
 }: SourceBadgeProps) {
-  const [open, setOpen] = React.useState(false);
-  const id = React.useId();
   const ar = locale === "ar";
 
-  // Nothing to say, so nothing is drawn.
+  // Nothing to say, so nothing is drawn — not even a container.
   if (provenance.kind === "unverified") return null;
 
   const Icon = ICON[provenance.kind];
   const sentence = describeProvenance(provenance, ar);
-
-  const links = provenance.urls.map((url, i) => (
-    <a
-      key={url}
-      className={cn(
-        "ms-1.5 font-medium whitespace-nowrap",
-        tone === "photo" ? "text-white underline" : "text-action"
-      )}
-      href={url}
-      rel="noopener"
-      target="_blank"
-    >
-      {provenance.authorities[i] ?? url}
-      <span aria-hidden> ↗</span>
-    </a>
-  ));
-
-  if (alwaysOpen) {
-    return (
-      <div className={cn("inline-block", className)}>
-        <span
-          className={cn(
-            "inline-flex items-center gap-1",
-            (tone === "photo" ? TONE_ON_PHOTO : TONE)[provenance.kind]
-          )}
-        >
-          <Icon aria-hidden className="size-3 shrink-0" />
-        </span>
-        <div
-          className={cn(
-            "text-small mt-1 leading-[1.45]",
-            // On a photograph the sentence needs the same treatment as the
-            // status chip above it: a tinted, blurred panel. White on the bare
-            // image only clears 3:1 where the hero scrim is already dark, and
-            // the badge sits at the top where it is lightest.
-            tone === "photo"
-              ? "rounded-token inline-block bg-black/60 px-2.5 py-1.5 text-white/85 backdrop-blur-sm"
-              : "text-ink-soft"
-          )}
-        >
-          {sentence}
-          {links}
-        </div>
-      </div>
-    );
-  }
+  const onPhoto = tone === "photo";
 
   return (
-    <span
-      className={cn("relative inline-flex", className)}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
+    <span className={cn("group/source relative inline-flex", className)}>
       <button
         type="button"
         aria-label={sentence}
-        aria-expanded={open}
-        aria-describedby={open ? id : undefined}
         className={cn(
           "rounded-token inline-flex items-center justify-center",
           // a thumb has to be able to hit it: 44px on touch, compact on desktop
           "size-11 sm:size-5",
           "focus-visible:ring-action/45 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none",
-          (tone === "photo" ? TONE_ON_PHOTO : TONE)[provenance.kind]
+          (onPhoto ? TONE_ON_PHOTO : TONE)[provenance.kind]
         )}
-        onClick={() => setOpen(v => !v)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={e => {
-          if (e.key === "Escape") setOpen(false);
-        }}
       >
         <Icon aria-hidden className="size-3.5 shrink-0" />
       </button>
 
-      {open ? (
-        <span
-          id={id}
-          role="tooltip"
-          className={cn(
-            "rounded-token absolute end-0 top-full z-30 mt-1 w-72 sm:w-80",
-            "border-line bg-ground text-small text-ink-soft shadow-elev-2 border px-2.5 py-2"
-          )}
-        >
-          {sentence}
-          {provenance.urls.map((url, i) => (
-            <a
-              key={url}
-              className="text-action ms-1.5 font-medium whitespace-nowrap"
-              href={url}
-              rel="noopener"
-              target="_blank"
-            >
-              {provenance.authorities[i] ?? url}
-              <span aria-hidden> ↗</span>
-            </a>
-          ))}
-        </span>
-      ) : null}
+      <span
+        role="tooltip"
+        className={cn(
+          "pointer-events-none invisible absolute end-0 top-full z-30 mt-1 w-72 opacity-0 sm:w-80",
+          "rounded-token text-small px-2.5 py-2 leading-[1.45]",
+          "transition-opacity duration-[var(--dur-1)]",
+          "group-hover/source:pointer-events-auto group-hover/source:visible group-hover/source:opacity-100",
+          "group-focus-within/source:pointer-events-auto group-focus-within/source:visible group-focus-within/source:opacity-100",
+          onPhoto
+            ? "bg-black/60 text-white/90 backdrop-blur-sm"
+            : "border-line bg-ground text-ink-soft shadow-elev-2 border"
+        )}
+      >
+        {sentence}
+        {provenance.urls.map((url, i) => (
+          <a
+            key={url}
+            className={cn(
+              "ms-1.5 font-medium whitespace-nowrap",
+              onPhoto ? "text-white underline" : "text-action"
+            )}
+            href={url}
+            rel="noopener"
+            target="_blank"
+          >
+            {provenance.authorities[i] ?? url}
+            <span aria-hidden> ↗</span>
+          </a>
+        ))}
+      </span>
     </span>
   );
 }

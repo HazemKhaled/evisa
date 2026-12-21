@@ -186,19 +186,61 @@ describe("SourceBadge", () => {
     );
   });
 
-  it("renders an icon button with no visible word", () => {
+  it("carries the sentence as the accessible name of the trigger", () => {
     const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
-    expect(html).toContain("<button");
-    expect(html).toContain("<svg");
-    // the sentence exists only in the accessible name until it is opened
+    expect(html).toMatch(/<button[^>]*type="button"/);
     expect(html).toContain(
       'aria-label="Verified by us against government sources on 14 Dec 2026"'
     );
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain(">Verified<");
   });
 
-  it("carries the same sentence as its accessible name in Arabic", () => {
+  it("keeps the sentence hidden until the trigger is hovered or focused", () => {
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    // in the DOM, so the link is real, but invisible until revealed
+    expect(html).toContain('role="tooltip"');
+    expect(html).toContain("invisible");
+    expect(html).toContain("opacity-0");
+    expect(html).toContain("pointer-events-none");
+    // revealed by hover for a pointer and by focus for a keyboard or a tap
+    expect(html).toContain("group-hover/source:visible");
+    expect(html).toContain("group-focus-within/source:visible");
+  });
+
+  it("puts the source link inside the revealed panel", () => {
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    expect(html).toContain('href="https://www.auswaertiges-amt.de/x"');
+  });
+
+  it("is not a details element, and has no always-open mode", () => {
+    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    expect(html).not.toContain("<details");
+    // the sentence appears once, in the accessible name, not as visible text
+    expect(
+      (html.match(/Verified by us against government sources/g) ?? []).length
+    ).toBe(2); // aria-label + the hidden panel
+  });
+
+  it("scrims the panel on a photograph and grounds it on paper", () => {
+    const photo = renderToStaticMarkup(
+      <SourceBadge provenance={authority} tone="photo" />
+    );
+    const paper = renderToStaticMarkup(<SourceBadge provenance={authority} />);
+    expect(photo).toContain("bg-black/60");
+    expect(photo).toContain("text-emerald-200");
+    expect(paper).toContain("bg-ground");
+    expect(paper).toContain("text-ok");
+    expect(paper).not.toContain("bg-black/60");
+  });
+
+  it("never puts a verification date on an aggregate row", () => {
+    const html = renderToStaticMarkup(
+      <SourceBadge provenance={aggregateMany} />
+    );
+    expect(html).toContain("Mar 2026");
+    expect(html).not.toMatch(DATE_SHAPE);
+  });
+
+  it("carries the Arabic sentence as the accessible name", () => {
     const ar = resolveProvenance(
       {
         sourceKind: "authority",
@@ -213,62 +255,5 @@ describe("SourceBadge", () => {
     expect(html).toContain(
       "تم التحقق من طرفنا مع الجهات الحكومية بتاريخ 14 ديسمبر 2026"
     );
-  });
-
-  it("never puts a verification date on an aggregate row", () => {
-    const html = renderToStaticMarkup(
-      <SourceBadge provenance={aggregateMany} />
-    );
-    expect(html).toContain("Mar 2026");
-    expect(html).not.toMatch(DATE_SHAPE);
-  });
-
-  it("keeps the sentence out of the visible text in a row, and in the accessible name", () => {
-    const html = renderToStaticMarkup(<SourceBadge provenance={authority} />);
-    expect(html).toContain(
-      'aria-label="Verified by us against government sources on 14 Dec 2026"'
-    );
-    expect(html).toContain("<button");
-    // once, in the attribute: the row is scanned, not read
-    expect(
-      (html.match(/Verified by us against government sources/g) ?? []).length
-    ).toBe(1);
-  });
-
-  it("shows the sentence with no interaction when it is a claim", () => {
-    const html = renderToStaticMarkup(
-      <SourceBadge provenance={authority} alwaysOpen />
-    );
-    expect(html).not.toContain("<button");
-    expect(html).not.toContain("<details");
-    expect(html).toContain(
-      "Verified by us against government sources on 14 Dec 2026"
-    );
-    expect(html).toContain('href="https://www.auswaertiges-amt.de/x"');
-  });
-
-  it("shows nothing at all for an unverified claim", () => {
-    expect(
-      renderToStaticMarkup(<SourceBadge provenance={unverified} alwaysOpen />)
-    ).toBe("");
-  });
-
-  it("uses the light tone on a photograph, and the paper tone by default", () => {
-    const photo = renderToStaticMarkup(
-      <SourceBadge provenance={authority} alwaysOpen tone="photo" />
-    );
-    const paper = renderToStaticMarkup(
-      <SourceBadge provenance={authority} alwaysOpen />
-    );
-    expect(photo).toContain("text-emerald-200");
-    expect(photo).toContain("text-white/85");
-    expect(paper).toContain("text-ok");
-    expect(paper).not.toContain("text-emerald-200");
-  });
-
-  it("is a real button, so it can be reached by keyboard", () => {
-    expect(
-      renderToStaticMarkup(<SourceBadge provenance={authority} />)
-    ).toMatch(/<button[^>]*type="button"/);
   });
 });
