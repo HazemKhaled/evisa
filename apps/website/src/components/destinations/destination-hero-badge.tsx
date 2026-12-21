@@ -218,7 +218,7 @@ export function DestinationHeroBadge({
         )}
         locale={locale}
         tone="photo"
-        className="mt-1.5"
+        className="mt-1.5 block w-fit"
       />
     </div>
   );
