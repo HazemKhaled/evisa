@@ -450,51 +450,83 @@ describe("Country Service", () => {
   });
 
   describe("getCountriesByCodes", () => {
-    it("chunks more than 100 country codes and returns every name in input order", async () => {
+    it("reads the locale's country list once and returns the codes in input order", async () => {
       const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
       const codes = Array.from({ length: 200 }, (_, index) => {
         return alphabet[Math.floor(index / 26)] + alphabet[index % 26];
       });
-      const inArrayMock = mockDbConnection.inArray as jest.Mock;
+      const selectMock = jest.fn(() => {
+        const chain = {
+          from: () => chain,
+          leftJoin: () => chain,
+          where: () => chain,
+          then: (
+            onFulfilled: (rows: unknown[]) => unknown,
+            onRejected?: (reason: unknown) => unknown
+          ) =>
+            Promise.resolve(
+              codes.map(code => ({
+                code,
+                name: code,
+                heroImage: null,
+                localizedName: `Name ${code}`,
+                about: null,
+              }))
+            ).then(onFulfilled, onRejected),
+        };
+        return chain;
+      });
 
       mockDbConnection.getDb.mockReturnValue({
-        select: () => {
-          let captured: string[] = [];
-          const chain = {
-            from: () => chain,
-            leftJoin: () => chain,
-            where: () => {
-              const values = inArrayMock.mock.calls.at(-1)?.[1] as string[];
-              captured = [...values];
-              return chain;
-            },
-            then: (
-              onFulfilled: (rows: unknown[]) => unknown,
-              onRejected?: (reason: unknown) => unknown
-            ) =>
-              Promise.resolve(
-                captured.map(code => ({
-                  code,
-                  name: code,
-                  heroImage: null,
-                  localizedName: `Name ${code}`,
-                  about: null,
-                }))
-              ).then(onFulfilled, onRejected),
-          };
-          return chain;
-        },
+        select: selectMock,
       } as unknown as ReturnType<typeof mockDbConnection.getDb>);
 
-      const result = await getCountriesByCodes(codes, "en");
-      const chunks = inArrayMock.mock.calls.map(call => call[1] as string[]);
+      const requested = [...codes].reverse();
+      const result = await getCountriesByCodes(requested, "en");
 
-      expect(chunks.map(chunk => chunk.length)).toEqual([80, 80, 40]);
-      expect(chunks.flat()).toEqual(codes);
-      expect(result.map(country => country.code)).toEqual(codes);
-      for (const chunk of chunks) {
-        expect(chunk.length).toBeLessThanOrEqual(80);
-      }
+      // One read of the locale's country list, whatever the number of codes.
+      expect(selectMock).toHaveBeenCalledTimes(1);
+      expect(result.map(country => country.code)).toEqual(requested);
+      expect(result[0].localizedName).toEqual(`Name ${requested[0]}`);
+    });
+
+    it("drops codes that have no country row, keeping input order", async () => {
+      const selectMock = jest.fn(() => {
+        const chain = {
+          from: () => chain,
+          leftJoin: () => chain,
+          where: () => chain,
+          then: (
+            onFulfilled: (rows: unknown[]) => unknown,
+            onRejected?: (reason: unknown) => unknown
+          ) =>
+            Promise.resolve([
+              {
+                code: "FR",
+                name: "FR",
+                heroImage: null,
+                localizedName: "France",
+                about: null,
+              },
+              {
+                code: "DE",
+                name: "DE",
+                heroImage: null,
+                localizedName: "Germany",
+                about: null,
+              },
+            ]).then(onFulfilled, onRejected),
+        };
+        return chain;
+      });
+
+      mockDbConnection.getDb.mockReturnValue({
+        select: selectMock,
+      } as unknown as ReturnType<typeof mockDbConnection.getDb>);
+
+      const result = await getCountriesByCodes(["DE", "ZZ", "FR"], "en");
+
+      expect(result.map(country => country.code)).toEqual(["DE", "FR"]);
     });
 
     it("returns [] when the database throws (not cached; secondary UI)", async () => {

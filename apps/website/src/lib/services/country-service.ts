@@ -1166,46 +1166,23 @@ export async function getCountriesByCodes(
   }
 
   try {
-    const db = getDb();
-
-    const results = await selectInChunks(countryCodes, chunk =>
-      db
-        .select({
-          code: countries.code,
-          name: countries.code, // Use code as fallback name since countries table doesn't have name field
-          heroImage: countries.heroImage,
-          localizedName: countriesI18n.name,
-          about: countriesI18n.about,
-        })
-        .from(countries)
-        .leftJoin(
-          countriesI18n,
-          and(
-            eq(countries.code, countriesI18n.countryCode),
-            eq(countriesI18n.locale, locale)
-          )
-        )
-        .where(and(inArray(countries.code, chunk), isNull(countries.deletedAt)))
-    );
+    // The pill list asks for ~105 codes on every destination and
+    // destination-passport render, and the answer is a subset of the locale's
+    // country list that getAllCountries already holds. Reading the whole list
+    // once per locale (cached, 405 rows) instead of two chunked IN queries per
+    // render (478 rows each) is what took this from the site's single largest
+    // rows-read item to nothing: on 2026-12-20 this query alone read 7.22M
+    // rows in 47k executions, 37% of the database's total.
+    const all = await getAllCountries(locale);
+    const countryMap = new Map(all.map(country => [country.code, country]));
 
     // Maintain order from input array
-    const countryMap = new Map<string, CountryWithI18n>();
-    results.forEach(result => {
-      countryMap.set(result.code, {
-        code: result.code,
-        name: result.name,
-        heroImage: result.heroImage,
-        localizedName: result.localizedName || result.name,
-        about: result.about,
-      });
-    });
-
     return countryCodes
       .map(code => countryMap.get(code))
       .filter((country): country is CountryWithI18n => country !== undefined);
   } catch (error) {
-    // Not wrapped in unstable_cache — degrade to [] so secondary UI
-    // (country pills) cannot 500 a destination page on a batch lookup miss.
+    // Degrade to [] so secondary UI (country pills) cannot 500 a destination
+    // page on a batch lookup miss.
     console.warn(
       `Failed to get countries by codes ${countryCodes.join(", ")}:`,
       error
