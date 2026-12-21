@@ -4,12 +4,10 @@ import { useTranslation } from "../../../app/i18n/client";
 import { ERROR_TYPE } from "../../../lib/types/errors";
 import ErrorPage, { resolveErrorLocale } from "../error-page";
 
-let mockLocale = "en";
-const mockPathname = "/";
+let mockLocale: string | undefined = "en";
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ locale: mockLocale }),
-  usePathname: () => mockPathname,
 }));
 
 jest.mock("../../../lib/errors/utils", () => ({
@@ -159,5 +157,46 @@ describe("resolveErrorLocale", () => {
     expect(resolveErrorLocale(undefined, "/nope/whatever")).toBe("en");
     expect(resolveErrorLocale(undefined, "/")).toBe("en");
     expect(resolveErrorLocale(undefined, null)).toBe("en");
+  });
+});
+
+describe("ErrorPage on the root not-found", () => {
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
+  });
+
+  it("resolves the locale from the browser path when the route has none", () => {
+    mockLocale = undefined;
+    window.history.pushState({}, "", "/ar/this-page-does-not-exist-xyz");
+
+    render(
+      <ErrorPage
+        error={new Error("not found")}
+        errorType={ERROR_TYPE.NOT_FOUND}
+        reset={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "الصفحة غير موجودة" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Page Not Found")).not.toBeInTheDocument();
+  });
+
+  it("renders the English copy when the path has no locale", () => {
+    mockLocale = undefined;
+    window.history.pushState({}, "", "/some-unmatched-path");
+
+    render(
+      <ErrorPage
+        error={new Error("not found")}
+        errorType={ERROR_TYPE.NOT_FOUND}
+        reset={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Page Not Found" })
+    ).toBeInTheDocument();
   });
 });
