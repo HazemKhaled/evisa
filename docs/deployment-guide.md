@@ -204,6 +204,51 @@ Secrets are set per Worker and never committed to `wrangler.jsonc`; see
 Worker in the dashboard, that build deploys on its own schedule and is independent of this
 procedure.
 
+### Workers Builds: where the Preview commands live
+
+The Workers Builds build and deploy commands are **not in this repository**. They live in the
+Cloudflare dashboard (Workers & Pages -> the Worker -> Settings -> Build) and in the Builds API.
+`wrangler.jsonc` describes the Worker; it does not describe the CI. Per Worker they must be:
+
+| Setting        | Production | Preview                       |
+| -------------- | ---------- | ----------------------------- |
+| Build command  | _(empty)_  | `pnpm opennextjs-cloudflare build` |
+| Deploy command | `pnpm deploy` | `npx wrangler preview`     |
+
+Production's build command is deliberately empty. Its deploy command is the whole chain - the
+pending-migrations gate, `opennextjs-cloudflare build`, the Sentry upload and
+`opennextjs-cloudflare deploy` - run once, in the production context, where the Worker name in
+`wrangler.jsonc` matches the Worker being deployed.
+
+A Preview build cannot run that chain. It deploys a branch-isolated Worker, so the final
+`wrangler deploy` refuses:
+
+```
+✘ [ERROR] The name in your wrangler.jsonc file (gtv) must match the name of your Worker.
+  Please update the name field in your wrangler.jsonc file.
+```
+
+That is what a Preview build command set to `pnpm deploy` looks like: every branch build dies at
+the last step, after a full OpenNext build, having already written into production's R2
+incremental cache and tag database. Production stays green the whole time, so the failure reads as
+PR-only and the check carries no error text.
+
+Two things that are easy to lose an afternoon to:
+
+- Editing `previews_base_config` only affects Previews created **afterwards**. To push the change
+  into the existing ones, send the same PATCH with `?patch_existing_previews=true`:
+
+  ```bash
+  curl -X PATCH \
+    "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/builds/workers/$WORKER_TAG?patch_existing_previews=true" \
+    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    -H 'Content-Type: application/json' \
+    --data '{"previews_base_config":{"build_command":"pnpm opennextjs-cloudflare build","deploy_command":"npx wrangler preview"}}'
+  ```
+
+- The Builds API only accepts a **user-owned** token (My Profile -> API Tokens). An account-owned
+  token returns `401 12006 Invalid token` on every `/builds/` path whatever permissions it holds.
+
 ---
 
 ## 📦 Wrangler Configuration
