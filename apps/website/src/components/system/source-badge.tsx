@@ -79,7 +79,7 @@ export function SourceBadge({
       <span
         role="tooltip"
         className={cn(
-          "pointer-events-none invisible absolute end-0 top-full z-30 mt-1 w-72 opacity-0 sm:w-80",
+          "pointer-events-none invisible absolute start-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-3rem)] opacity-0 sm:w-80",
           "rounded-token text-small px-2.5 py-2 leading-[1.45]",
           "transition-opacity duration-[var(--dur-1)]",
           "group-hover/source:pointer-events-auto group-hover/source:visible group-hover/source:opacity-100",
@@ -94,7 +94,7 @@ export function SourceBadge({
           <a
             key={url}
             className={cn(
-              "ms-1.5 font-medium whitespace-nowrap",
+              "ms-1.5 font-medium break-words",
               onPhoto ? "text-white underline" : "text-action"
             )}
             href={url}

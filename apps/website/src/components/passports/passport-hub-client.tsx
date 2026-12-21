@@ -300,7 +300,7 @@ export function PassportHubClient({
                 <SourceBadge
                   provenance={provenance}
                   locale={locale}
-                  className="absolute end-3 top-3"
+                  className="absolute start-3 top-3"
                 />
               </li>
             );
