@@ -102,6 +102,11 @@ export interface VisaEligibilityInfo {
   maxStayDays?: number;
   notes?: string;
   visaTypes?: VisaTypeWithEligibility[];
+  /** Where the pair's status came from; see lib/system/provenance. */
+  sourceKind?: string | null;
+  sourceUrls?: string[] | null;
+  lastVerifiedAt?: Date | string | null;
+  lastUpdated?: Date | string | null;
 }
 
 /**
@@ -223,6 +228,10 @@ export async function checkVisaEligibility(
             maxStayDays: visaEligibility.maxStayDays,
             notes: visaEligibilityI18n.notes,
             visaTypeId: visaEligibility.visaTypeId,
+            sourceKind: visaEligibility.sourceKind,
+            sourceUrls: visaEligibility.sourceUrls,
+            lastVerifiedAt: visaEligibility.lastVerifiedAt,
+            lastUpdated: visaEligibility.lastUpdated,
           })
           .from(visaEligibility)
           .leftJoin(
@@ -310,6 +319,10 @@ export async function checkVisaEligibility(
           maxStayDays: primaryEligibility.maxStayDays || undefined,
           notes: primaryEligibility.notes || undefined,
           visaTypes: visaTypesWithEligibility,
+          sourceKind: primaryEligibility.sourceKind ?? null,
+          sourceUrls: primaryEligibility.sourceUrls ?? null,
+          lastVerifiedAt: primaryEligibility.lastVerifiedAt ?? null,
+          lastUpdated: primaryEligibility.lastUpdated ?? null,
         };
       } catch (error) {
         console.error(

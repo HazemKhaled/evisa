@@ -14,10 +14,25 @@ const TONE: Record<Provenance["kind"], string> = {
   unverified: "",
 };
 
+/**
+ * The hero sits on a photograph with white type, where the paper tokens are
+ * unreadable. This is the one place the mark needs a second treatment, and it
+ * is deliberately limited to two light tones rather than a second palette.
+ */
+const TONE_ON_PHOTO: Record<Provenance["kind"], string> = {
+  verified: "text-emerald-200",
+  multiple: "text-amber-200",
+  unverified: "",
+};
+
 export interface SourceBadgeProps {
   provenance: Provenance;
   locale?: string;
   className?: string;
+  /** Render the sentence and its source links with no button and no state. */
+  alwaysOpen?: boolean;
+  /** `photo` on a hero image, where the paper tokens are unreadable. */
+  tone?: "paper" | "photo";
 }
 
 /**
@@ -40,6 +55,8 @@ export interface SourceBadgeProps {
 export function SourceBadge({
   provenance,
   locale = "en",
+  alwaysOpen = false,
+  tone = "paper",
   className,
 }: SourceBadgeProps) {
   const [open, setOpen] = React.useState(false);
@@ -51,6 +68,52 @@ export function SourceBadge({
 
   const Icon = ICON[provenance.kind];
   const sentence = describeProvenance(provenance, ar);
+
+  const links = provenance.urls.map((url, i) => (
+    <a
+      key={url}
+      className={cn(
+        "ms-1.5 font-medium whitespace-nowrap",
+        tone === "photo" ? "text-white underline" : "text-action"
+      )}
+      href={url}
+      rel="noopener"
+      target="_blank"
+    >
+      {provenance.authorities[i] ?? url}
+      <span aria-hidden> ↗</span>
+    </a>
+  ));
+
+  if (alwaysOpen) {
+    return (
+      <div className={cn("inline-block", className)}>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1",
+            (tone === "photo" ? TONE_ON_PHOTO : TONE)[provenance.kind]
+          )}
+        >
+          <Icon aria-hidden className="size-3 shrink-0" />
+        </span>
+        <div
+          className={cn(
+            "text-small mt-1 leading-[1.45]",
+            // On a photograph the sentence needs the same treatment as the
+            // status chip above it: a tinted, blurred panel. White on the bare
+            // image only clears 3:1 where the hero scrim is already dark, and
+            // the badge sits at the top where it is lightest.
+            tone === "photo"
+              ? "rounded-token inline-block bg-black/60 px-2.5 py-1.5 text-white/85 backdrop-blur-sm"
+              : "text-ink-soft"
+          )}
+        >
+          {sentence}
+          {links}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <span
@@ -68,7 +131,7 @@ export function SourceBadge({
           // a thumb has to be able to hit it: 44px on touch, compact on desktop
           "size-11 sm:size-5",
           "focus-visible:ring-action/45 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none",
-          TONE[provenance.kind]
+          (tone === "photo" ? TONE_ON_PHOTO : TONE)[provenance.kind]
         )}
         onClick={() => setOpen(v => !v)}
         onFocus={() => setOpen(true)}

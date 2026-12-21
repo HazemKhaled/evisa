@@ -4,6 +4,8 @@ import { cn } from "@repo/utils";
 import { useEffect, useState } from "react";
 
 import { useTranslation } from "@/app/i18n/client";
+import { SourceBadge } from "@/components/system/source-badge";
+import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { stayAppliesTo } from "@/lib/utils/visa-display";
 
 interface DestinationHeroBadgeProps {
@@ -16,6 +18,11 @@ interface EligibilityBadge {
   passportName: string;
   eligibilityStatus: string;
   maxStayDays?: number;
+  /** Where the status came from; all four are null when we hold nothing. */
+  sourceKind?: string | null;
+  sourceUrls?: string[] | null;
+  lastVerifiedAt?: string | null;
+  lastUpdated?: string | null;
 }
 
 const PASSPORT_COOKIE = "gtv_passport";
@@ -140,6 +147,10 @@ export function DestinationHeroBadge({
           passportName?: string;
           eligibilityStatus?: string;
           maxStayDays?: number;
+          sourceKind?: string | null;
+          sourceUrls?: string[] | null;
+          lastVerifiedAt?: string | null;
+          lastUpdated?: string | null;
         };
       })
       .then(result => {
@@ -149,6 +160,10 @@ export function DestinationHeroBadge({
           passportName: result.passportName || passportCode,
           eligibilityStatus: result.eligibilityStatus,
           maxStayDays: result.maxStayDays,
+          sourceKind: result.sourceKind ?? null,
+          sourceUrls: result.sourceUrls ?? null,
+          lastVerifiedAt: result.lastVerifiedAt ?? null,
+          lastUpdated: result.lastUpdated ?? null,
         });
       })
       .catch(error => {
@@ -189,6 +204,23 @@ export function DestinationHeroBadge({
           </span>
         ) : null}
       </div>
+      {/* The claim is the first sentence on the page, so its provenance is
+          always open here: a popover at the top would cover what follows. */}
+      <SourceBadge
+        provenance={resolveProvenance(
+          {
+            sourceKind: badge.sourceKind as SourceKind | null,
+            sourceUrls: badge.sourceUrls,
+            lastVerifiedAt: badge.lastVerifiedAt,
+            lastUpdatedAt: badge.lastUpdated,
+          },
+          locale
+        )}
+        locale={locale}
+        alwaysOpen
+        tone="photo"
+        className="mt-1.5"
+      />
     </div>
   );
 }
