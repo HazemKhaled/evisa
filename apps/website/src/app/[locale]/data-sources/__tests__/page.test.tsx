@@ -50,7 +50,7 @@ describe("data sources page", () => {
     );
   });
 
-  it("renders both sources and the licence", async () => {
+  it("renders every source and the licence", async () => {
     const element = await DataSourcesPage({
       params: Promise.resolve({ locale: "en" }),
     });
@@ -58,7 +58,12 @@ describe("data sources page", () => {
 
     expect(html).toContain("https://travelnow.info/open-data/");
     expect(html).toContain("https://riedel-david.github.io/Visa-requirements/");
+    expect(html).toContain(
+      "https://github.com/ilyankou/passport-index-dataset"
+    );
     expect(html).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
     expect(html).toContain("dataSources.licenceBody");
+    expect(html).toContain("dataSources.governmentHeading");
+    expect(html).toContain("dataSources.governmentBody");
   });
 });

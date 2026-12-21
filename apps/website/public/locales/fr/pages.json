@@ -296,15 +296,19 @@
   "dataSources": {
     "title": "Sources des données",
     "subtitle": "D’où proviennent les informations sur les visas et l’éligibilité de ce site, et sous quelle licence.",
-    "intro": "L’éligibilité des visas sur ce site provient de deux jeux de données ouverts maintenus par la communauté. Lorsque les deux sources s’accordent sur une règle, nous la publions ; lorsqu’elles divergent, un éditeur examine la paire avant tout changement.",
-    "sourcesHeading": "Les deux sources",
+    "intro": "L’éligibilité des visas sur ce site provient de deux jeux de données ouverts maintenus par la communauté et d’une copie archivée. Lorsque les deux sources actives s’accordent sur une règle, nous la publions ; lorsqu’elles divergent, un éditeur examine la paire avant tout changement.",
+    "sourcesHeading": "Les sources",
     "travelnowName": "Données ouvertes de travelnow.info",
     "travelnowDescription": "Une matrice mise à jour quotidiennement des exigences de visa pour 200 passeports et 205 destinations, construite à partir de Wikipédia.",
     "riedelName": "Jeu de données Riedel sur les exigences de visa",
     "riedelDescription": "Un jeu de données hebdomadaire des exigences de visa par passeport, extrait de Wikipédia par un pipeline publié.",
+    "passportIndexName": "Copie Passport Index",
+    "passportIndexDescription": "Le jeu de données archivé dont proviennent les lignes importées jusqu’en mars 2026 : exigences de visa pour 199 passeports, publié sous licence MIT et construit à partir de passportindex.org. Sa source d’origine a été mise à jour pour la dernière fois le 12 janvier 2025.",
     "licenceHeading": "Licence",
-    "licenceBody": "Les deux jeux de données sont publiés sous licence Creative Commons Attribution-ShareAlike 4.0. Nous créditons les deux sources sur cette page, et les données dérivées que nous publions restent sous la même licence.",
+    "licenceBody": "Les deux jeux de données actifs sont publiés sous licence Creative Commons Attribution-ShareAlike 4.0, et la copie Passport Index sous licence MIT. Nous créditons les trois sources sur cette page, et les données dérivées que nous publions restent sous CC BY-SA 4.0.",
     "derivedHeading": "Ce que nous modifions",
-    "derivedBody": "Nous fusionnons les deux jeux de données, alignons leurs vocabulaires de statut sur le nôtre et les comparons paire par paire. Wikipédia est à l’origine des deux, une erreur dans l’un comme dans l’autre peut donc nous parvenir ; confirmez toujours les conditions d’entrée auprès de l’ambassade ou du gouvernement de la destination avant de voyager."
+    "derivedBody": "Nous fusionnons les deux jeux de données, alignons leurs vocabulaires de statut sur le nôtre et les comparons paire par paire. Wikipédia est à l’origine des deux, une erreur dans l’un comme dans l’autre peut donc nous parvenir ; confirmez toujours les conditions d’entrée auprès de l’ambassade ou du gouvernement de la destination avant de voyager.",
+    "governmentHeading": "Ce qui ne vient pas d’une source gouvernementale",
+    "governmentBody": "Aucune ligne d’éligibilité de ce site ne provient d’une publication gouvernementale. Chaque statut est la lecture d’un jeu de données communautaire de Wikipédia ou de passportindex.org : une erreur dans l’un comme dans l’autre peut donc nous parvenir, et une règle peut changer avant que le jeu de données ne suive. Les lignes importées de la copie archivée avant mars 2026 n’ont pas été revérifiées auprès des deux sources actives. Nous ne citons une source officielle que lorsqu’un éditeur a vérifié les frais et les exigences d’un type de visa ; confirmez toujours les conditions d’entrée auprès de l’ambassade ou du gouvernement de la destination avant de voyager."
   }
 }

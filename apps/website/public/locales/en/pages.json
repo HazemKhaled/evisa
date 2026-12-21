@@ -296,15 +296,19 @@
   "dataSources": {
     "title": "Data sources",
     "subtitle": "Where the visa and eligibility information on this site comes from, and under what licence.",
-    "intro": "Visa eligibility on this site is derived from two community-maintained open datasets. Where both sources agree on a rule we publish it; where they disagree, an editor reviews the pair before anything changes.",
-    "sourcesHeading": "The two sources",
+    "intro": "Visa eligibility on this site comes from two live community datasets and one archived snapshot. Where the two live sources agree on a rule we publish it; where they disagree, an editor reviews the pair before anything changes.",
+    "sourcesHeading": "The sources",
     "travelnowName": "travelnow.info open data",
     "travelnowDescription": "A daily-updated matrix of visa requirements for 200 passports and 205 destinations, built from Wikipedia.",
     "riedelName": "Riedel visa requirements dataset",
     "riedelDescription": "A weekly dataset of visa requirements by passport, parsed from Wikipedia by a published pipeline.",
+    "passportIndexName": "Passport Index snapshot",
+    "passportIndexDescription": "The archived dataset behind the rows imported up to March 2026: visa requirements for 199 passports, published under the MIT licence and built from passportindex.org. Its upstream was last updated on 12 January 2025.",
     "licenceHeading": "Licence",
-    "licenceBody": "Both datasets are published under Creative Commons Attribution-ShareAlike 4.0. We credit both sources on this page, and the derived data we publish stays under the same licence.",
+    "licenceBody": "The two live datasets are published under Creative Commons Attribution-ShareAlike 4.0, and the Passport Index snapshot under the MIT licence. We credit all three sources on this page, and the derived data we publish stays under CC BY-SA 4.0.",
     "derivedHeading": "What we change",
-    "derivedBody": "We merge the two datasets, map their status vocabularies onto ours, and compare them pair by pair. Wikipedia is the origin of both, so a mistake in either can reach us; always confirm entry requirements with the destination's embassy or government before you travel."
+    "derivedBody": "We merge the two datasets, map their status vocabularies onto ours, and compare them pair by pair. Wikipedia is the origin of both, so a mistake in either can reach us; always confirm entry requirements with the destination's embassy or government before you travel.",
+    "governmentHeading": "What is not government-sourced",
+    "governmentBody": "No eligibility row on this site is taken from a government publication. Every status is a community dataset's reading of Wikipedia or of passportindex.org, so a mistake in either can reach us and a rule can change before a dataset catches up. Rows imported from the snapshot before March 2026 have not been re-checked against the two live sources. An official source is cited only where an editor has verified a visa type's fee and requirements, and you should confirm entry requirements with the destination's embassy or government before you travel."
   }
 }

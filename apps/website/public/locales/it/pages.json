@@ -296,15 +296,19 @@
   "dataSources": {
     "title": "Fonti dei dati",
     "subtitle": "Da dove provengono le informazioni su visti e idoneità di questo sito, e con quale licenza.",
-    "intro": "L’idoneità dei visti su questo sito deriva da due set di dati aperti mantenuti dalla comunità. Quando le due fonti concordano su una regola la pubblichiamo; quando sono in disaccordo, un redattore esamina la coppia prima di qualsiasi modifica.",
-    "sourcesHeading": "Le due fonti",
+    "intro": "L’idoneità dei visti su questo sito deriva da due set di dati aperti mantenuti dalla comunità e da una copia archiviata. Quando le due fonti attive concordano su una regola la pubblichiamo; quando sono in disaccordo, un redattore esamina la coppia prima di qualsiasi modifica.",
+    "sourcesHeading": "Le fonti",
     "travelnowName": "Dati aperti di travelnow.info",
     "travelnowDescription": "Una matrice aggiornata ogni giorno dei requisiti di visto per 200 passaporti e 205 destinazioni, costruita da Wikipedia.",
     "riedelName": "Dataset Riedel sui requisiti di visto",
     "riedelDescription": "Un set di dati settimanale dei requisiti di visto per passaporto, estratto da Wikipedia tramite una pipeline pubblicata.",
+    "passportIndexName": "Copia Passport Index",
+    "passportIndexDescription": "Il set di dati archiviato da cui provengono le righe importate fino a marzo 2026: requisiti di visto per 199 passaporti, pubblicato con licenza MIT e costruito da passportindex.org. La sua fonte originale è stata aggiornata l’ultima volta il 12 gennaio 2025.",
     "licenceHeading": "Licenza",
-    "licenceBody": "Entrambi i set di dati sono pubblicati con licenza Creative Commons Attribuzione-Condividi allo stesso modo 4.0. Citiamo entrambe le fonti in questa pagina e i dati derivati che pubblichiamo restano con la stessa licenza.",
+    "licenceBody": "I due set di dati attivi sono pubblicati con licenza Creative Commons Attribuzione-Condividi allo stesso modo 4.0, e la copia Passport Index con licenza MIT. Citiamo tutte e tre le fonti in questa pagina e i dati derivati che pubblichiamo restano con licenza CC BY-SA 4.0.",
     "derivedHeading": "Cosa modifichiamo",
-    "derivedBody": "Uniamo i due set di dati, mappiamo i loro vocabolari di stato sul nostro e li confrontiamo coppia per coppia. Wikipedia è all’origine di entrambi, quindi un errore nell’uno o nell’altro può arrivare fino a noi; conferma sempre i requisiti d’ingresso con l’ambasciata o il governo della destinazione prima di partire."
+    "derivedBody": "Uniamo i due set di dati, mappiamo i loro vocabolari di stato sul nostro e li confrontiamo coppia per coppia. Wikipedia è all’origine di entrambi, quindi un errore nell’uno o nell’altro può arrivare fino a noi; conferma sempre i requisiti d’ingresso con l’ambasciata o il governo della destinazione prima di partire.",
+    "governmentHeading": "Cosa non proviene da una fonte governativa",
+    "governmentBody": "Nessuna riga di idoneità di questo sito proviene da una pubblicazione governativa. Ogni stato è la lettura di un set di dati della comunità di Wikipedia o di passportindex.org, quindi un errore nell’uno o nell’altro può arrivare fino a noi e una regola può cambiare prima che il set di dati si aggiorni. Le righe importate dalla copia archiviata prima di marzo 2026 non sono state ricontrollate con le due fonti attive. Citiamo una fonte ufficiale solo dove un redattore ha verificato la tariffa e i requisiti di un tipo di visto; conferma sempre i requisiti d’ingresso con l’ambasciata o il governo della destinazione prima di partire."
   }
 }
