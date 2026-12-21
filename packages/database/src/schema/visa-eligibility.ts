@@ -38,6 +38,13 @@ export const visaEligibility = sqliteTable(
     // asserting its status; the ingest is meant to queue it for re-verification.
     validFrom: integer("valid_from", { mode: "timestamp" }),
     validUntil: integer("valid_until", { mode: "timestamp" }),
+    // What kind of source the row rests on: "authority" for a page an editor read,
+    // "aggregate" for the two community datasets the ingest reads. Null means
+    // neither, and the row renders as unverified.
+    sourceKind: text("source_kind"),
+    // One URL for an authority row, both for an aggregate one.
+    sourceUrls: text("source_urls", { mode: "json" }).$type<string[]>(),
+
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
