@@ -71,6 +71,9 @@ const RIEDEL_STATUS_MAP: Record<string, EligibilityStatus> = {
   eta: ELIGIBILITY_STATUSES.ETA,
   evisa: ELIGIBILITY_STATUSES.REQUIRED,
   visa_required: ELIGIBILITY_STATUSES.REQUIRED,
+  // "Admission refused" is what not_allowed means: the traveller is not
+  // admitted. The dataset carries 53 of these (AM to AZ, BD to LY, BD to SD).
+  admission_refused: ELIGIBILITY_STATUSES.NOT_ALLOWED,
   no_admission: ELIGIBILITY_STATUSES.NOT_ALLOWED,
   travel_ban: ELIGIBILITY_STATUSES.NOT_ALLOWED,
   id_card: ELIGIBILITY_STATUSES.VISA_FREE,
@@ -172,11 +175,28 @@ function parseStayDays(raw: string): number | null {
   return days;
 }
 
+/**
+ * Turn a counter of unmapped source statuses into the reportable list.
+ * Sorted by cost so the loudest gap is first.
+ */
+function describeUnknownStatuses(counts: Map<string, number>): string[] {
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([status, rows]) => `${status} (${rows})`);
+}
+
 export interface ParsedTravelnow {
   rows: ObservationMap;
   totalRows: number;
   skippedMalformed: number;
   skippedUnknownStatus: number;
+  /**
+   * The distinct source status codes that no map entry covers, with how many
+   * rows each cost. A non-empty list means the source published a vocabulary
+   * this ingest does not understand, and those pairs are silently absent from
+   * `visa_eligibility` unless it is reported.
+   */
+  unknownStatuses: string[];
   skippedSelf: number;
 }
 
@@ -209,6 +229,7 @@ export function parseTravelnowMatrix(
   let skippedMalformed = 0;
   let skippedUnknownStatus = 0;
   let skippedSelf = 0;
+  const unknownStatuses = new Map<string, number>();
 
   for (let index = 1; index < lines.length; index++) {
     totalRows++;
@@ -227,9 +248,11 @@ export function parseTravelnowMatrix(
       skippedSelf++;
       continue;
     }
-    const status = TRAVELNOW_STATUS_MAP[cells[4].trim().toLowerCase()];
+    const rawStatus = cells[4].trim().toLowerCase();
+    const status = TRAVELNOW_STATUS_MAP[rawStatus];
     if (!status) {
       skippedUnknownStatus++;
+      unknownStatuses.set(rawStatus, (unknownStatuses.get(rawStatus) ?? 0) + 1);
       continue;
     }
     rows.set(pairKey(destinationCode, passportCode), {
@@ -246,6 +269,7 @@ export function parseTravelnowMatrix(
     totalRows,
     skippedMalformed,
     skippedUnknownStatus,
+    unknownStatuses: describeUnknownStatuses(unknownStatuses),
     skippedSelf,
   };
 }
@@ -325,6 +349,8 @@ export interface ParsedRiedel {
   rows: ObservationMap;
   totalRows: number;
   skippedUnknownStatus: number;
+  /** Distinct unmapped source statuses, with the row count each cost. */
+  unknownStatuses: string[];
   skippedMalformed: number;
 }
 
@@ -363,6 +389,7 @@ export function parseRiedelDataset(
   let totalRows = 0;
   let skippedUnknownStatus = 0;
   let skippedMalformed = 0;
+  const unknownStatuses = new Map<string, number>();
 
   for (const [passportCodeRaw, records] of Object.entries(passports)) {
     const passportCode = passportCodeRaw.trim().toUpperCase();
@@ -388,6 +415,7 @@ export function parseRiedelDataset(
       const status = RIEDEL_STATUS_MAP[rawStatus];
       if (!status) {
         skippedUnknownStatus++;
+        unknownStatuses.set(rawStatus, (unknownStatuses.get(rawStatus) ?? 0) + 1);
         continue;
       }
       const stay =
@@ -411,7 +439,13 @@ export function parseRiedelDataset(
     }
   }
 
-  return { rows, totalRows, skippedUnknownStatus, skippedMalformed };
+  return {
+    rows,
+    totalRows,
+    skippedUnknownStatus,
+    unknownStatuses: describeUnknownStatuses(unknownStatuses),
+    skippedMalformed,
+  };
 }
 
 export interface RiedelStatus {
@@ -741,6 +775,12 @@ export interface IngestSummary {
   skippedInactiveRule: number;
   travelnowCheckedAt: string | null;
   riedelCheckedAt: string | null;
+  /**
+   * Source statuses with no map entry, per source. Non-empty means pairs were
+   * dropped instead of stored, so the run reports it rather than passing.
+   */
+  travelnowUnknownStatuses: string[];
+  riedelUnknownStatuses: string[];
 }
 
 export function buildDestinationVisaTypeMap(
@@ -869,7 +909,29 @@ export async function runVisaEligibilityIngest(
     skippedInactiveRule: plan.skippedInactiveRule,
     travelnowCheckedAt: travelnowSources.latestCheckedAt?.toISOString() ?? null,
     riedelCheckedAt: riedelStatus.lastCheckedAt?.toISOString() ?? null,
+    travelnowUnknownStatuses: travelnow.unknownStatuses,
+    riedelUnknownStatuses: riedel.unknownStatuses,
   };
+
+  // A source that starts publishing a status this ingest does not map loses
+  // those pairs silently: they never reach `visa_eligibility`, so the hub shows
+  // the destination as "unknown" instead of reporting what the source said.
+  // That is what happened to `permit_required`, `special` and
+  // `admission_refused` in the Riedel dataset. The run does not fail on it -
+  // stopping the whole sync because one new value appeared would cost the other
+  // 40k rows - but it is reported as an error, not a count buried in a summary.
+  if (summary.travelnowUnknownStatuses.length > 0) {
+    logger.error("travelnow published statuses with no mapping", {
+      statuses: summary.travelnowUnknownStatuses,
+      rows: travelnow.skippedUnknownStatus,
+    });
+  }
+  if (summary.riedelUnknownStatuses.length > 0) {
+    logger.error("riedel published statuses with no mapping", {
+      statuses: summary.riedelUnknownStatuses,
+      rows: riedel.skippedUnknownStatus,
+    });
+  }
 
   logger.info("Visa eligibility ingest complete", summary);
   return summary;

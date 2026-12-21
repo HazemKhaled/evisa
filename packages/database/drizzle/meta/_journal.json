@@ -57,6 +57,20 @@
       "when": 1797712105342,
       "tag": "0011_visa_eligibility_proposals_version",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797712106342,
+      "tag": "0012_legacy_eligibility_statuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797712107342,
+      "tag": "0013_country_translation_gaps",
+      "breakpoints": true
     }
   ]
 }

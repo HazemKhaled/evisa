@@ -516,6 +516,13 @@ export async function getPassportMobility(
           }
         >();
 
+        // A stored status this build does not know still renders as "unknown"
+        // (the page must not break on it), but it is reported: "unknown" is a
+        // statement that we hold no data, and saying that while the row sits in
+        // the table hides a real gap. This is how `e_visa` and `not_admitted`
+        // stayed invisible on the hub.
+        const unexpectedStatuses = new Set<string>();
+
         for (const row of rows) {
           if (row.code === normalizedPassport) continue;
 
@@ -528,6 +535,12 @@ export async function getPassportMobility(
           )
             ? (statusKey as EligibilityStatus)
             : null;
+          // A null status means the LEFT JOIN found no eligibility row at all,
+          // which is what "unknown" is for. A status that is present but not in
+          // the vocabulary is the anomaly worth reporting.
+          if (!rowStatus && row.eligibilityStatus != null) {
+            unexpectedStatuses.add(String(statusKey));
+          }
 
           const existing = bestByDestination.get(row.code);
           if (!existing) {
@@ -548,6 +561,17 @@ export async function getPassportMobility(
             existing.status = rowStatus;
             existing.maxStayDays = row.maxStayDays;
           }
+        }
+
+        if (unexpectedStatuses.size > 0) {
+          console.error(
+            JSON.stringify({
+              type: "unexpected_eligibility_status",
+              passportCode: normalizedPassport,
+              statuses: [...unexpectedStatuses],
+              destinations: rows.length,
+            })
+          );
         }
 
         const passportRow = passportResult[0];

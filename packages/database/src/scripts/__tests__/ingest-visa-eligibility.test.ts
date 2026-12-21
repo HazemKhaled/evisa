@@ -838,3 +838,83 @@ describe("buildIngestPlan change kinds and skips", () => {
     expect(plan.proposals).toHaveLength(0);
   });
 });
+
+/**
+ * The source vocabularies are outside this repo, and a status this ingest does
+ * not map costs every pair that carries it: the row is dropped, so the site
+ * reports "unknown" instead of the source's answer. That is how
+ * `permit_required`, `special` and `admission_refused` (1,676 Riedel rows in
+ * the 2026-12-14 dataset) are missing today, and how an older import left
+ * `e_visa` and `not_admitted` rows in the table.
+ *
+ * These tests pin what the sources publish, so adding a mapping - or a source
+ * adding a value - is a visible change here rather than a quiet drop.
+ */
+describe("source status vocabulary", () => {
+  it("maps every Riedel status except the two that are still unmapped", () => {
+    const published = [
+      "visa_free",
+      "visa_required",
+      "evisa",
+      "visa_on_arrival",
+      "permit_required",
+      "eta",
+      "special",
+      "admission_refused",
+      "travel_ban",
+    ];
+
+    const parsed = parseRiedelDataset(
+      riedelJson(
+        published.map((status, index) => ({
+          passport: "KI",
+          destination: ["AE", "AF", "AL", "AM", "AO", "AR", "AT", "AU", "AZ"][
+            index
+          ],
+          status,
+        }))
+      ),
+      NOW
+    );
+
+    // Mapped and usable today.
+    expect(parsed.rows.size).toBe(7);
+    // Unmapped, reported with the row count each costs. `permit_required` is
+    // left out on purpose: a permit is not a visa, and telling a traveller they
+    // need a visa when they need a permit is a different claim. `special` is
+    // free text and cannot be mapped safely.
+    expect(parsed.unknownStatuses).toEqual([
+      "permit_required (1)",
+      "special (1)",
+    ]);
+  });
+
+  it("maps every travelnow status code", () => {
+    const parsed = parseTravelnowMatrix(
+      travelnowCsv([
+        ["KI", "AE", "vf", "30"],
+        ["KI", "AF", "voa", "30"],
+        ["KI", "AL", "eta", "30"],
+        ["KI", "AM", "ev", "30"],
+        ["KI", "AO", "vr", "30"],
+        ["KI", "AR", "ban", "30"],
+        ["KI", "AT", "idc", "30"],
+      ]),
+      NOW
+    );
+
+    expect(parsed.skippedUnknownStatus).toBe(0);
+    expect(parsed.unknownStatuses).toEqual([]);
+    expect(parsed.rows.size).toBe(7);
+  });
+
+  it("names a travelnow status code that has no mapping", () => {
+    const parsed = parseTravelnowMatrix(
+      travelnowCsv([["KI", "AE", "xx", "30"]]),
+      NOW
+    );
+
+    expect(parsed.skippedUnknownStatus).toBe(1);
+    expect(parsed.unknownStatuses).toEqual(["xx (1)"]);
+  });
+});

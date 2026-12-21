@@ -175,6 +175,46 @@ describe("getPassportMobility", () => {
     expect(r.destinations[0].destinationName).toBe("AE");
   });
 
+  it("reports a stored status outside the vocabulary instead of hiding it as unknown", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockDb(
+      [
+        row("US", null, { name: "United States" }),
+        row("AE", "e_visa", { name: "United Arab Emirates" }),
+      ],
+      [row("US", null, { name: "United States" })]
+    );
+
+    const result = await getPassportMobility("US", "en");
+
+    // The page still renders "unknown" rather than breaking on the value ...
+    const r = result as NonNullable<typeof result>;
+    expect(r.destinations[0].eligibilityStatus).toBe("unknown");
+    // ... but the value is reported, because "unknown" claims we hold no data.
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(String(errorSpy.mock.calls[0][0]));
+    expect(payload.type).toBe("unexpected_eligibility_status");
+    expect(payload.passportCode).toBe("US");
+    expect(payload.statuses).toEqual(["e_visa"]);
+    errorSpy.mockRestore();
+  });
+
+  it("does not report a destination with no eligibility row at all", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockDb(
+      [
+        row("US", null, { name: "United States" }),
+        row("AE", null, { name: "United Arab Emirates" }),
+      ],
+      [row("US", null, { name: "United States" })]
+    );
+
+    await getPassportMobility("US", "en");
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it("counts an inherited-key status as unknown, never as a real status", async () => {
     mockDb(
       [
