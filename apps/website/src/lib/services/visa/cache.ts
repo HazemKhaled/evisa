@@ -40,7 +40,7 @@ import type {
   VisaRequirements,
   VisaTypeWithEligibility,
   VisaTypeWithI18n,
-} from "./visa/types";
+} from "./types";
 
 const STATUS_PRIORITY: Record<PassportDestinationStatus, number> = {
   visa_free: 1,

@@ -11,12 +11,18 @@ import {
   eq,
   getDb,
   inArray,
+  isNotNull,
   isNull,
+  sql,
   visaEligibility,
 } from "@repo/database";
 
 import { generateAffiliateUrl } from "./affiliate-url";
-import { checkVisaEligibility } from "./visa/cache";
+import {
+  checkVisaEligibility,
+  getAffiliatePartnersForVisaType,
+} from "./visa/cache";
+import type { EligibilityStatus, VisaTypeWithEligibility } from "./visa/types";
 
 export { generateAffiliateUrl };
 

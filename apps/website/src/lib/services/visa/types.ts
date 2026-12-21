@@ -71,6 +71,11 @@ export interface VisaEligibilityInfo {
   maxStayDays?: number;
   notes?: string;
   visaTypes?: VisaTypeWithEligibility[];
+  /** Where the pair's status came from; see lib/system/provenance. */
+  sourceKind?: string | null;
+  sourceUrls?: string[] | null;
+  lastVerifiedAt?: Date | string | null;
+  lastUpdated?: Date | string | null;
 }
 /**
  * Visa type with eligibility information
@@ -104,6 +109,15 @@ export interface PassportDestinationEntry {
   eligibilityStatus: PassportDestinationStatus;
   /** Permitted stay for the destination's most permissive entry option. */
   maxStayDays?: number;
+  /**
+   * Where this row's status came from. Null on every field means we hold no
+   * provenance, which renders as nothing at all — not a grey mark.
+   */
+  sourceKind?: string | null;
+  sourceUrls?: string[] | null;
+  lastVerifiedAt?: Date | string | null;
+  /** When the row itself was last collected; the date an aggregate row shows. */
+  lastUpdated?: Date | string | null;
 }
 /** Aggregated passport-level mobility data across all destinations. */
 export interface PassportMobilitySummary {
