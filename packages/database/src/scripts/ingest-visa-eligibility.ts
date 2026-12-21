@@ -109,6 +109,33 @@ export class ConsensusViolationError extends Error {
   }
 }
 
+/**
+ * Thrown when a run drops the pairs of a country that is inactive or
+ * soft-deleted while `visa_eligibility` still holds active rows for it.
+ *
+ * That combination means the site keeps serving a country from rows the sync
+ * has stopped maintaining: exactly what Kiribati did for nine months behind a
+ * deleted flag. The run writes everything else first, so failing here costs no
+ * rows; it only makes the cron red until someone restores the country or
+ * archives its rows.
+ */
+export class InactiveCountryDropError extends Error {
+  constructor(
+    readonly countries: readonly DroppedCountry[],
+    readonly pairs: number
+  ) {
+    super(
+      `Ingest dropped ${pairs} pair(s) for ${countries.length} inactive or deleted country code(s): ${countries
+        .map(
+          country =>
+            `${country.code}${country.holdsActiveRows ? " (still holds active rows)" : ""}`
+        )
+        .join(", ")}. Restore the country or archive its rows.`
+    );
+    this.name = "InactiveCountryDropError";
+  }
+}
+
 export interface SourceObservation {
   status: EligibilityStatus;
   maxStayDays: number | null;
@@ -576,23 +603,57 @@ export interface ProposalRecord {
   detectedAt: Date;
 }
 
+/**
+ * Why a pair both sources carry never reached a decision. Each one is a
+ * different problem: a code we have never heard of, a country we deliberately
+ * excluded, or a destination with no tourist visa type to attach the row to.
+ */
+export type DroppedPairReason =
+  | "unknown_country" | "inactive_country"
+  | "no_visa_type";
+
+/** One country whose pairs this run dropped, with what it cost. */
+export interface DroppedCountry {
+  code: string;
+  reason: Exclude<DroppedPairReason, "no_visa_type">;
+  /** Pairs dropped because of this code in this run. */
+  pairs: number;
+  /**
+   * Whether `visa_eligibility` still holds active rows naming this code. When
+   * true the sync has stopped maintaining a country the site still serves.
+   */
+  holdsActiveRows: boolean;
+}
+
 export interface IngestPlan {
   toApply: ConsensusApplyRecord[];
   proposals: ProposalRecord[];
   unchanged: number;
   skippedSingleSource: number;
-  skippedMissingCountry: number;
+  /** Pairs dropped because a country code is not in `countries` at all. */
+  skippedUnknownCountry: number;
+  /** Pairs dropped because the country is inactive or soft-deleted. */
+  skippedInactiveCountry: number;
+  /** Pairs dropped because the destination has no active tourist visa type. */
+  skippedNoVisaType: number;
   skippedInactiveRule: number;
   /** Rows an editor verified against a government page; both branches skip them. */
   skippedAuthority: number;
   agreedPairs: number;
   disagreedPairs: number;
+  droppedCountries: DroppedCountry[];
 }
 
 export interface BuildIngestPlanParams {
   travelnow: ObservationMap;
   riedel: ObservationMap;
   validCountryCodes: ReadonlySet<string>;
+  /**
+   * Codes that exist in `countries` but are inactive or soft-deleted, so a
+   * dropped pair can be attributed to an exclusion rather than to a country we
+   * have never seen. Omitted means every missing code is reported as unknown.
+   */
+  inactiveCountryCodes?: ReadonlySet<string>;
   visaTypeIdByDestination: ReadonlyMap<string, number>;
   existingRows: readonly ExistingEligibilityRecord[];
   now?: Date;
@@ -631,6 +692,7 @@ export function buildIngestPlan({
   travelnow,
   riedel,
   validCountryCodes,
+  inactiveCountryCodes = new Set<string>(),
   visaTypeIdByDestination,
   existingRows,
   now = new Date(),
@@ -648,11 +710,42 @@ export function buildIngestPlan({
     proposals: [],
     unchanged: 0,
     skippedSingleSource: 0,
-    skippedMissingCountry: 0,
+    skippedUnknownCountry: 0,
+    skippedInactiveCountry: 0,
+    skippedNoVisaType: 0,
     skippedInactiveRule: 0,
     skippedAuthority: 0,
     agreedPairs: 0,
     disagreedPairs: 0,
+    droppedCountries: [],
+  };
+
+  // A country that still holds active rows while the sync excludes it is a
+  // country the site serves from data nobody maintains any more. Recording it
+  // is what turns a silent drop into something a run can refuse to hide.
+  const codesWithActiveRows = new Set<string>();
+  for (const record of existingRows) {
+    if (record.isActive && record.deletedAt === null) {
+      codesWithActiveRows.add(record.destinationCode);
+      codesWithActiveRows.add(record.passportCode);
+    }
+  }
+
+  const droppedByCode = new Map<string, DroppedCountry>();
+  const dropCountry = (code: string): void => {
+    const counted = droppedByCode.get(code);
+    if (counted) {
+      counted.pairs++;
+      return;
+    }
+    droppedByCode.set(code, {
+      code,
+      reason: inactiveCountryCodes.has(code)
+        ? "inactive_country"
+        : "unknown_country",
+      pairs: 1,
+      holdsActiveRows: codesWithActiveRows.has(code),
+    });
   };
 
   for (const [key, travelnowRow] of travelnow) {
@@ -662,16 +755,19 @@ export function buildIngestPlan({
       continue;
     }
     const [destinationCode, passportCode] = key.split(":");
-    if (
-      !validCountryCodes.has(passportCode) ||
-      !validCountryCodes.has(destinationCode)
-    ) {
-      plan.skippedMissingCountry++;
+    // The destination decides the visa type, so a pair missing on both ends is
+    // attributed to it rather than counted twice.
+    if (!validCountryCodes.has(destinationCode)) {
+      dropCountry(destinationCode);
+      continue;
+    }
+    if (!validCountryCodes.has(passportCode)) {
+      dropCountry(passportCode);
       continue;
     }
     const visaTypeId = visaTypeIdByDestination.get(destinationCode);
     if (!visaTypeId) {
-      plan.skippedMissingCountry++;
+      plan.skippedNoVisaType++;
       continue;
     }
 
@@ -743,6 +839,17 @@ export function buildIngestPlan({
           : riedelRow.observedAt,
       updatedAt: now,
     });
+  }
+
+  plan.droppedCountries = [...droppedByCode.values()].sort(
+    (a, b) => b.pairs - a.pairs || a.code.localeCompare(b.code)
+  );
+  for (const dropped of plan.droppedCountries) {
+    if (dropped.reason === "inactive_country") {
+      plan.skippedInactiveCountry += dropped.pairs;
+    } else {
+      plan.skippedUnknownCountry += dropped.pairs;
+    }
   }
 
   return plan;
@@ -873,6 +980,12 @@ export interface VisaTypeRecord {
 
 export interface IngestDatabaseStore {
   getActiveCountryCodes: () => Promise<string[]>;
+  /**
+   * Codes that exist in `countries` but are excluded from the sync, so a
+   * dropped pair is reported as a deliberate exclusion instead of an unknown
+   * code. Both mean no row is written; only one of them is somebody's decision.
+   */
+  getInactiveCountryCodes: () => Promise<string[]>;
   getActiveVisaTypes: () => Promise<VisaTypeRecord[]>;
   getExistingEligibilities: () => Promise<ExistingEligibilityRecord[]>;
   applyConsensus: (
@@ -915,7 +1028,12 @@ export interface IngestSummary {
   proposalsQueued: number;
   unchanged: number;
   skippedSingleSource: number;
-  skippedMissingCountry: number;
+  /** Pairs dropped for a country code `countries` does not have at all. */
+  skippedUnknownCountry: number;
+  /** Pairs dropped for a country that is inactive or soft-deleted. */
+  skippedInactiveCountry: number;
+  /** Pairs dropped for a destination with no active tourist visa type. */
+  skippedNoVisaType: number;
   skippedInactiveRule: number;
   /** Rows skipped because an editor had verified them against a government page. */
   skippedAuthority: number;
@@ -924,6 +1042,8 @@ export interface IngestSummary {
   windowNotStarted: number;
   /** Window breaches that could not be queued because a source lost the pair. */
   windowUnqueued: number;
+  /** The countries behind the two country counters, with what each one cost. */
+  droppedCountries: DroppedCountry[];
   travelnowCheckedAt: string | null;
   riedelCheckedAt: string | null;
   /**
@@ -963,6 +1083,19 @@ async function fetchText(
   }
   return response.text();
 }
+
+/**
+ * One country contributes roughly 195 pairs per direction, so an archived
+ * country costs about 390 pairs a run while a stray unmapped code costs one or
+ * two. The threshold sits above a single archived country and below anything
+ * systemic: a run that drops more than this has lost more than one country's
+ * worth of pairs, which is no longer an archival decision somebody made.
+ *
+ * A country that still holds active rows fails the run at any count, because
+ * that is the shape of Kiribati: rows the site serves, and a sync that stopped
+ * maintaining them without saying so.
+ */
+export const INACTIVE_DROP_ALERT_PAIRS = 500;
 
 /**
  * Fetch both sources, refuse to run on a stale source, then apply consensus
@@ -1027,6 +1160,7 @@ export async function runVisaEligibilityIngest(
 
   const countryCodes = await store.getActiveCountryCodes();
   const validCountryCodes = new Set(countryCodes);
+  const inactiveCountryCodes = new Set(await store.getInactiveCountryCodes());
   const visaTypes = await store.getActiveVisaTypes();
   const visaTypeIdByDestination = buildDestinationVisaTypeMap(visaTypes);
   const existingRows = await store.getExistingEligibilities();
@@ -1035,6 +1169,7 @@ export async function runVisaEligibilityIngest(
     travelnow: travelnow.rows,
     riedel: riedel.rows,
     validCountryCodes,
+    inactiveCountryCodes,
     visaTypeIdByDestination,
     existingRows,
     now,
@@ -1064,12 +1199,15 @@ export async function runVisaEligibilityIngest(
     proposalsQueued: plan.proposals.length,
     unchanged: plan.unchanged,
     skippedSingleSource: plan.skippedSingleSource,
-    skippedMissingCountry: plan.skippedMissingCountry,
+    skippedUnknownCountry: plan.skippedUnknownCountry,
+    skippedInactiveCountry: plan.skippedInactiveCountry,
+    skippedNoVisaType: plan.skippedNoVisaType,
     skippedInactiveRule: plan.skippedInactiveRule,
     skippedAuthority: plan.skippedAuthority,
     windowExpired: windowProposals.expired,
     windowNotStarted: windowProposals.notStarted,
     windowUnqueued: windowProposals.unqueued,
+    droppedCountries: plan.droppedCountries,
     travelnowCheckedAt: travelnowSources.latestCheckedAt?.toISOString() ?? null,
     riedelCheckedAt: riedelStatus.lastCheckedAt?.toISOString() ?? null,
     travelnowUnknownStatuses: travelnow.unknownStatuses,
@@ -1096,7 +1234,33 @@ export async function runVisaEligibilityIngest(
     });
   }
 
+  const inactiveDrops = summary.droppedCountries.filter(
+    dropped => dropped.reason === "inactive_country"
+  );
+  if (inactiveDrops.length > 0) {
+    logger.error("ingest dropped pairs for inactive or deleted countries", {
+      pairs: summary.skippedInactiveCountry,
+      countries: inactiveDrops,
+    });
+  }
+
   logger.info("Visa eligibility ingest complete", summary);
+
+  // Fail after the writes, not before: the other 40k rows are already correct
+  // and losing them would be a worse night than the one this catches. What the
+  // throw buys is a red cron and a Workers Logs error naming the country, which
+  // is the thing that was missing while Kiribati sat behind a deleted flag.
+  const lostCountry = inactiveDrops.filter(dropped => dropped.holdsActiveRows);
+  if (
+    lostCountry.length > 0 ||
+    summary.skippedInactiveCountry > INACTIVE_DROP_ALERT_PAIRS
+  ) {
+    throw new InactiveCountryDropError(
+      lostCountry.length > 0 ? lostCountry : inactiveDrops,
+      summary.skippedInactiveCountry
+    );
+  }
+
   return summary;
 }
 
@@ -1137,6 +1301,18 @@ export async function createD1IngestStore(
         .from(schema.countries)
         .where(
           sql`${schema.countries.isActive} = true AND ${schema.countries.deletedAt} IS NULL`
+        );
+      return rows.map((row: { code: string }) => row.code.trim().toUpperCase());
+    },
+
+    async getInactiveCountryCodes(): Promise<string[]> {
+      const rows = await db
+        .select({ code: schema.countries.code })
+        .from(schema.countries)
+        .where(
+          // The exact complement of the active filter above, so every code
+          // lands in one set or the other and none falls between them.
+          sql`(${schema.countries.isActive} IS NOT TRUE OR ${schema.countries.deletedAt} IS NOT NULL)`
         );
       return rows.map((row: { code: string }) => row.code.trim().toUpperCase());
     },

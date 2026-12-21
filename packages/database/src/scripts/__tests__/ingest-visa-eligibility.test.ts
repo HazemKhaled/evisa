@@ -6,7 +6,9 @@ import {
   type ConsensusApplyRecord,
   ConsensusViolationError,
   createD1IngestStore,
+  type DroppedCountry,
   type ExistingEligibilityRecord,
+  InactiveCountryDropError,
   type IngestDatabaseStore,
   type ObservationMap,
   parseRiedelDataset,
@@ -530,7 +532,8 @@ describe("buildIngestPlan", () => {
       now: NOW,
     });
     expect(plan.toApply).toHaveLength(0);
-    expect(plan.skippedMissingCountry).toBe(1);
+    expect(plan.skippedNoVisaType).toBe(1);
+    expect(plan.droppedCountries).toEqual([]);
   });
 });
 
@@ -578,6 +581,7 @@ function fakeStore(existingRows: ExistingEligibilityRecord[] = []): FakeStore {
     applied,
     proposed,
     getActiveCountryCodes: async () => [...COUNTRY_CODES],
+    getInactiveCountryCodes: async () => [],
     getActiveVisaTypes: async () =>
       [...VISA_TYPES].map(([destinationCode, id]) => ({
         id,
@@ -929,9 +933,10 @@ describe("buildIngestPlan change kinds and skips", () => {
       now: NOW,
     });
 
-    expect(plan.skippedMissingCountry).toBe(1);
+    expect(plan.skippedNoVisaType).toBe(1);
     expect(plan.toApply).toHaveLength(0);
     expect(plan.proposals).toHaveLength(0);
+    expect(plan.droppedCountries).toEqual([]);
   });
 });
 
@@ -1012,5 +1017,318 @@ describe("source status vocabulary", () => {
 
     expect(parsed.skippedUnknownStatus).toBe(1);
     expect(parsed.unknownStatuses).toEqual(["xx (1)"]);
+  });
+});
+
+/**
+ * A country the sync stops writing is invisible in the row counts: the table
+ * keeps whatever the last good run left there, the site keeps serving it, and
+ * the only trace is one integer in a summary nobody reads. Kiribati sat like
+ * that for nine months. These tests pin the report that makes it visible, and
+ * the invariant that every pair the sources carry ends up decided or named.
+ */
+describe("buildIngestPlan dropped-pair reporting", () => {
+  // KI is in neither COUNTRY_CODES nor VISA_TYPES, which is what a soft-deleted
+  // country looks like to the plan: excluded from the active set while the
+  // sources still publish its pairs.
+  const KI_PAIRS = {
+    travelnow: observations([
+      ["KI", "DE", "visa_free", 90],
+      ["DE", "KI", "visa_free", 90],
+      ["FR", "US", "eta", 90],
+    ]),
+    riedel: observations([
+      ["KI", "DE", "visa_free", 90],
+      ["DE", "KI", "visa_free", 90],
+      ["FR", "US", "eta", 90],
+    ]),
+  };
+
+  it("names a soft-deleted country the sources still carry", () => {
+    const plan = buildIngestPlan({
+      ...KI_PAIRS,
+      validCountryCodes: COUNTRY_CODES,
+      inactiveCountryCodes: new Set(["KI"]),
+      visaTypeIdByDestination: VISA_TYPES,
+      existingRows: [
+        existingRow({
+          destinationCode: "KI",
+          passportCode: "DE",
+          visaTypeId: 206,
+          maxStayDays: 90,
+        }),
+      ],
+      now: NOW,
+    });
+
+    expect(plan.skippedInactiveCountry).toBe(2);
+    expect(plan.skippedUnknownCountry).toBe(0);
+    expect(plan.droppedCountries).toEqual<DroppedCountry[]>([
+      {
+        code: "KI",
+        reason: "inactive_country",
+        pairs: 2,
+        holdsActiveRows: true,
+      },
+    ]);
+    // The pairs that had nothing to do with KI still landed.
+    expect(plan.toApply).toHaveLength(1);
+  });
+
+  it("separates a code we have never seen from one we excluded", () => {
+    const plan = buildIngestPlan({
+      travelnow: observations([["ZZ", "DE", "eta", 180]]),
+      riedel: observations([["ZZ", "DE", "eta", 180]]),
+      validCountryCodes: COUNTRY_CODES,
+      inactiveCountryCodes: new Set(["KI"]),
+      visaTypeIdByDestination: VISA_TYPES,
+      existingRows: [],
+      now: NOW,
+    });
+
+    expect(plan.skippedUnknownCountry).toBe(1);
+    expect(plan.skippedInactiveCountry).toBe(0);
+    expect(plan.droppedCountries).toEqual<DroppedCountry[]>([
+      {
+        code: "ZZ",
+        reason: "unknown_country",
+        pairs: 1,
+        holdsActiveRows: false,
+      },
+    ]);
+  });
+
+  it("counts a pair missing on both ends once, against the destination", () => {
+    const plan = buildIngestPlan({
+      travelnow: observations([["ZZ", "YY", "eta", 180]]),
+      riedel: observations([["ZZ", "YY", "eta", 180]]),
+      validCountryCodes: COUNTRY_CODES,
+      visaTypeIdByDestination: VISA_TYPES,
+      existingRows: [],
+      now: NOW,
+    });
+
+    expect(plan.skippedUnknownCountry).toBe(1);
+    expect(plan.droppedCountries.map(dropped => dropped.code)).toEqual(["ZZ"]);
+  });
+});
+
+describe("runVisaEligibilityIngest drop reporting", () => {
+  const matrixWithKI = travelnowCsv([
+    ["DE", "KI", "vf", "90"],
+    ["KI", "DE", "vf", "90"],
+    ["DE", "GB", "eta", "180"],
+  ]);
+  const riedelWithKI = riedelJson([
+    { passport: "DE", destination: "KI", status: "visa_free", days: 90 },
+    { passport: "KI", destination: "DE", status: "visa_free", days: 90 },
+    { passport: "DE", destination: "GB", status: "eta", days: 180 },
+  ]);
+  const sourcesWithKI = sourcesCsv([
+    ["DE", "2026-12-19T05:35:44Z"],
+    ["KI", "2026-12-19T05:35:44Z"],
+  ]);
+
+  function errorLogger() {
+    const errors: unknown[][] = [];
+    return {
+      errors,
+      logger: {
+        info: (): void => undefined,
+        warn: (): void => undefined,
+        error: (...args: unknown[]): void => {
+          errors.push(args);
+        },
+      },
+    };
+  }
+
+  it("logs an error naming a country it dropped for being soft-deleted", async () => {
+    const store = {
+      ...fakeStore(),
+      getInactiveCountryCodes: async () => ["KI"],
+    };
+    const { errors, logger } = errorLogger();
+
+    const summary = await runVisaEligibilityIngest({
+      store,
+      fetchFn: fetchStub({
+        matrix: matrixWithKI,
+        sources: sourcesWithKI,
+        riedel: riedelWithKI,
+        status: FRESH_STATUS,
+      }),
+      now: NOW,
+      logger,
+    });
+
+    expect(summary.skippedInactiveCountry).toBe(2);
+    expect(summary.droppedCountries).toEqual<DroppedCountry[]>([
+      {
+        code: "KI",
+        reason: "inactive_country",
+        pairs: 2,
+        holdsActiveRows: false,
+      },
+    ]);
+    expect(errors[0]?.[0]).toBe(
+      "ingest dropped pairs for inactive or deleted countries"
+    );
+    expect(JSON.stringify(errors[0]?.[1])).toContain("KI");
+  });
+
+  it("fails the run when the dropped country still holds active rows, after writing the rest", async () => {
+    const store = {
+      ...fakeStore([
+        existingRow({
+          destinationCode: "KI",
+          passportCode: "DE",
+          visaTypeId: 206,
+          maxStayDays: 90,
+        }),
+      ]),
+      getInactiveCountryCodes: async () => ["KI"],
+    };
+
+    let caught: unknown;
+    try {
+      await runVisaEligibilityIngest({
+        store,
+        fetchFn: fetchStub({
+          matrix: matrixWithKI,
+          sources: sourcesWithKI,
+          riedel: riedelWithKI,
+          status: FRESH_STATUS,
+        }),
+        now: NOW,
+        logger: QUIET_LOGGER,
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(InactiveCountryDropError);
+    expect(
+      (caught as InactiveCountryDropError).countries.map(c => c.code)
+    ).toEqual(["KI"]);
+    // Pairs that were not about KI reached the table before the throw.
+    expect(store.applied.flat()).toHaveLength(1);
+  });
+
+  it("stays green when nothing was dropped for a country", async () => {
+    const store = fakeStore();
+
+    const summary = await runVisaEligibilityIngest({
+      store,
+      fetchFn: fetchStub({
+        matrix: travelnowCsv([["DE", "GB", "eta", "180"]]),
+        sources: FRESH_SOURCES,
+        riedel: riedelJson([
+          { passport: "DE", destination: "GB", status: "eta", days: 180 },
+        ]),
+        status: FRESH_STATUS,
+      }),
+      now: NOW,
+      logger: QUIET_LOGGER,
+    });
+
+    expect(summary.droppedCountries).toEqual([]);
+    expect(summary.skippedInactiveCountry).toBe(0);
+  });
+
+  /**
+   * The assertion that would have caught Kiribati on the first run after the
+   * filter landed: every active country with an active visa type gets at least
+   * one row written, because the sources carry its pairs.
+   */
+  it("writes at least one row for every active country with a visa type", async () => {
+    const codes = [...COUNTRY_CODES];
+    const pairs = codes.flatMap(destination =>
+      codes
+        .filter(passport => passport !== destination)
+        .map(passport => [passport, destination] as const)
+    );
+    const store = fakeStore();
+
+    const summary = await runVisaEligibilityIngest({
+      store,
+      fetchFn: fetchStub({
+        matrix: travelnowCsv(
+          pairs.map(
+            ([passport, destination]) =>
+              [passport, destination, "vf", "90"] as [
+                string,
+                string,
+                string,
+                string,
+              ]
+          )
+        ),
+        sources: sourcesCsv(
+          codes.map(code => [code, "2026-12-19T05:35:44Z"] as [string, string])
+        ),
+        riedel: riedelJson(
+          pairs.map(([passport, destination]) => ({
+            passport,
+            destination,
+            status: "visa_free",
+            days: 90,
+          }))
+        ),
+        status: FRESH_STATUS,
+      }),
+      now: NOW,
+      logger: QUIET_LOGGER,
+    });
+
+    const written = store.applied.flat();
+    expect(summary.droppedCountries).toEqual([]);
+    expect(written).toHaveLength(pairs.length);
+    for (const code of codes) {
+      expect(written.some(row => row.destinationCode === code)).toBe(true);
+      expect(written.some(row => row.passportCode === code)).toBe(true);
+    }
+  });
+
+  it("accounts for every pair the sources carry: decided, or a named reason", async () => {
+    const store = fakeStore([existingRow()]);
+
+    const summary = await runVisaEligibilityIngest({
+      store,
+      fetchFn: fetchStub({
+        matrix: travelnowCsv([
+          ["DE", "GB", "eta", "180"],
+          ["SA", "CN", "vr", ""],
+          ["US", "FR", "vf", "90"],
+          ["ZZ", "DE", "vf", "90"],
+          ["DE", "ZZ", "vf", "90"],
+          ["CN", "SA", "vf", "90"],
+        ]),
+        sources: FRESH_SOURCES,
+        riedel: riedelJson([
+          { passport: "DE", destination: "GB", status: "eta", days: 180 },
+          { passport: "SA", destination: "CN", status: "visa_free", days: 30 },
+          { passport: "US", destination: "FR", status: "visa_free", days: 90 },
+          { passport: "ZZ", destination: "DE", status: "visa_free", days: 90 },
+          { passport: "DE", destination: "ZZ", status: "visa_free", days: 90 },
+        ]),
+        status: FRESH_STATUS,
+      }),
+      now: NOW,
+      logger: QUIET_LOGGER,
+    });
+
+    const accountedFor =
+      summary.agreedPairs +
+      summary.disagreedPairs +
+      summary.skippedSingleSource +
+      summary.skippedUnknownCountry +
+      summary.skippedInactiveCountry +
+      summary.skippedNoVisaType +
+      summary.skippedInactiveRule;
+
+    expect(summary.travelnowRows).toBe(6);
+    expect(accountedFor).toBe(summary.travelnowRows);
+    expect(summary.skippedUnknownCountry).toBe(2);
   });
 });
