@@ -176,7 +176,9 @@ describe("getPassportMobility", () => {
   });
 
   it("reports a stored status outside the vocabulary instead of hiding it as unknown", async () => {
-    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     mockDb(
       [
         row("US", null, { name: "United States" }),
@@ -200,7 +202,9 @@ describe("getPassportMobility", () => {
   });
 
   it("does not report a destination with no eligibility row at all", async () => {
-    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     mockDb(
       [
         row("US", null, { name: "United States" }),
