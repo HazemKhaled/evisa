@@ -56,7 +56,9 @@ describe("buildWindowProposals", () => {
       existingRows: [
         existingRow({
           validFrom: new Date("2026-02-17T00:00:00Z"),
-          validUntil: new Date("2026-12-31T00:00:00Z"),
+          // A window that ended before NOW. CN's real window runs to 2026-12-31,
+          // which is still open on the date these tests run from.
+          validUntil: new Date("2026-12-01T00:00:00Z"),
         }),
       ],
       travelnow,
