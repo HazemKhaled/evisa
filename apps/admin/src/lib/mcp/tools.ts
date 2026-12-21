@@ -1233,6 +1233,10 @@ async function createEligibility(
     }));
     await db.insert(visaEligibilityI18n).values(i18nRecords);
   }
+  // A single-row write purges exactly what the bulk path purges: the public
+  // pair pages carry the `visas` tag, and the person fixing one pair expects to
+  // see it change without waiting out the revalidate window.
+  invalidatePublicVisaTypes();
   return audit(ctx, "create_eligibility", "eligibility", created.id, {
     ok: true,
     data: { id: created.id },
@@ -1328,6 +1332,7 @@ async function updateEligibility(
     }
   }
 
+  invalidatePublicVisaTypes();
   return audit(ctx, "update_eligibility", "eligibility", id, {
     ok: true,
     data: { id },
