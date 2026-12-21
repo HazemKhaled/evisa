@@ -148,9 +148,7 @@ export default async function DataSourcesPage({
           <h2 className="mt-10 text-2xl font-bold text-gray-900">
             {t("dataSources.governmentHeading")}
           </h2>
-          <p className="mt-4 leading-7">
-            {t("dataSources.governmentBody")}
-          </p>
+          <p className="mt-4 leading-7">{t("dataSources.governmentBody")}</p>
 
           <h2 className="mt-10 text-2xl font-bold text-gray-900">
             {t("dataSources.derivedHeading")}
