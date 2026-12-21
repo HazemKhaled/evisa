@@ -6,7 +6,6 @@ import {
   countriesI18n,
   desc,
   eq,
-  exists,
   getDb,
   inArray,
   isNotNull,
@@ -986,6 +985,19 @@ export async function getVisaRequirements(
               eligibilityStatus: visaEligibility.eligibilityStatus,
             })
             .from(visaEligibility)
+            // The passport must be a country we still publish. An inner join
+            // says the same thing as the EXISTS it replaces and lets the
+            // covering index on (destination_code, eligibility_status,
+            // passport_code, ...) answer the whole query, where the correlated
+            // subquery forced a table lookup per candidate row.
+            .innerJoin(
+              countries,
+              and(
+                eq(countries.code, visaEligibility.passportCode),
+                eq(countries.isActive, true),
+                isNull(countries.deletedAt)
+              )
+            )
             .where(
               and(
                 eq(visaEligibility.destinationCode, destination.code),
@@ -996,19 +1008,7 @@ export async function getVisaRequirements(
                   "not_allowed",
                 ]),
                 eq(visaEligibility.isActive, true),
-                isNull(visaEligibility.deletedAt),
-                exists(
-                  db
-                    .select({ one: sql`1` })
-                    .from(countries)
-                    .where(
-                      and(
-                        eq(countries.code, visaEligibility.passportCode),
-                        eq(countries.isActive, true),
-                        isNull(countries.deletedAt)
-                      )
-                    )
-                )
+                isNull(visaEligibility.deletedAt)
               )
             ),
         ]);
