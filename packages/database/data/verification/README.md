@@ -26,3 +26,11 @@ Batch 4 (ES, NL, CH, GR, SG) found no differences at all. Its note is a standing
 rule for later passes: about 30 visa_free rows per Schengen destination carry a
 null stay length because those are EU/EEA/EFTA passports with freedom of
 movement and no day limit. The null is correct there and must not be filled in.
+
+## Batches with nothing to change
+
+Batch 11 (the Balkans, and Pakistan's second pass) has no statements. Pakistan's
+required rows verified clean against its online-visa table. The five Balkan
+destinations are recorded unverified rather than clean: each publishes a decree or
+an Albanian-language PDF rather than a list of nationalities, so there is nothing to
+compare against yet.
