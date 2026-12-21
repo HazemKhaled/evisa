@@ -13,8 +13,8 @@ import {
   selectInChunks,
   visaTypes,
 } from "@repo/database";
-import { unstable_cache } from "next/cache";
 
+import { cached } from "@/lib/cache/cached";
 import { cacheEntry } from "@/lib/cache/keys";
 import { visaVerifiedSql } from "@/lib/utils/visa-verification-sql";
 
@@ -34,7 +34,7 @@ export interface SitemapBlogPost {
 export async function getBlogPostsForSitemap(
   locale: string
 ): Promise<SitemapBlogPost[]> {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<SitemapBlogPost[]> => {
       const db = getDb();
       const results = await db
@@ -111,7 +111,7 @@ export interface SitemapVisaType {
 export async function getActiveVisaTypesForSitemap(): Promise<
   SitemapVisaType[]
 > {
-  const cachedFn = unstable_cache(
+  const cachedFn = cached(
     async (): Promise<SitemapVisaType[]> => {
       const db = getDb();
       return db
