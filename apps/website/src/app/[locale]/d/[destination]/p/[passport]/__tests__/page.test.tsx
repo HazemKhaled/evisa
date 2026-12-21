@@ -152,6 +152,9 @@ const sampleEligibility = {
   passportName: "Egypt",
   eligibilityStatus: "required" as const,
   maxStayDays: 30,
+  sourceKind: "authority",
+  sourceUrls: ["https://u.ae/en/information-and-services/visa-and-emirates-id"],
+  lastVerifiedAt: "2026-12-14",
   visaTypes: [
     {
       id: 101,
