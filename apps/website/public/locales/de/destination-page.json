@@ -12,6 +12,8 @@
       "mobilityScoreLabel": "Mobilitätswert",
       "scoreDefinition": "Zählt nur Ziele, für die uns ein belegter Visaeintrag vorliegt: visumfrei, Visum bei Ankunft und E-Visum.",
       "dataAsOf": "Daten aktualisiert am {{date}}",
+      "excludedNote_one": "Hier nicht gezählt: {{count}} Ziel ohne belegte Quelle.",
+      "excludedNote_other": "Hier nicht gezählt: {{count}} Ziele ohne belegte Quelle.",
       "imageAlt": "Ein Reisepass auf der Fensterbank eines Flugzeugs"
     },
     "tabs": {

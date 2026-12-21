@@ -12,6 +12,8 @@
       "mobilityScoreLabel": "Mobility Score",
       "scoreDefinition": "Counts only destinations we hold a sourced visa record for: visa-free, visa on arrival and e-Visa combined.",
       "dataAsOf": "Data last updated {{date}}",
+      "excludedNote_one": "Not counted here: {{count}} destination with no sourced record yet.",
+      "excludedNote_other": "Not counted here: {{count}} destinations with no sourced record yet.",
       "imageAlt": "A passport on an airplane window ledge"
     },
     "tabs": {
