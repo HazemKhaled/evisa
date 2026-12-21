@@ -62,7 +62,7 @@ describe("findEnglishSectionHeadings", () => {
 
 describe("logEnglishSectionHeadings", () => {
   it("logs the tool, post, locale and headings", () => {
-    const info = jest.spyOn(console, "info").mockImplementation(() => {});
+    const info = jest.spyOn(console, "info").mockImplementation(jest.fn());
     try {
       logEnglishSectionHeadings({
         actor: "gtv-publisher",
