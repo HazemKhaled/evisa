@@ -43,9 +43,7 @@ interface PublicSitePurgeEnv {
   CACHE_PURGE_SECRET?: string;
 }
 
-async function purgePublicSiteVisaCaches(
-  env: CloudflareEnv
-): Promise<boolean> {
+async function purgePublicSiteVisaCaches(env: CloudflareEnv): Promise<boolean> {
   const { NEXT_PUBLIC_WEBSITE_URL: baseUrl, CACHE_PURGE_SECRET: secret } =
     env as unknown as PublicSitePurgeEnv;
 
