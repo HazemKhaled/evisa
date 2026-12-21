@@ -1,11 +1,13 @@
 import { type MetadataRoute } from "next";
 
-import { env, isProduction } from "@/lib/consts";
+import { env, isPreview, isProduction } from "@/lib/consts";
 
 export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
-  if (isProduction) {
+  // A Workers Preview builds with NODE_ENV=production, so NODE_ENV alone does
+  // not separate a preview from the live site. Previews deny every bot.
+  if (isProduction && !isPreview) {
     // Allow all bots on production domain
     return {
       rules: [

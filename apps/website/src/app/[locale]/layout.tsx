@@ -11,7 +11,7 @@ import { DeferredThirdParties } from "@/components/deferred-third-parties";
 import { JsonLd } from "@/components/json-ld";
 import { Footer, Header } from "@/components/layout";
 import { WebMcpDeclarative } from "@/components/webmcp-declarative";
-import { env } from "@/lib/consts";
+import { env, isPreview } from "@/lib/consts";
 import {
   generateOrganizationData,
   generateOrganizationJsonLd,
@@ -60,6 +60,8 @@ export async function generateMetadata({
   const brandName = t("site.name");
 
   return {
+    // Previews serve the same pages on a host search engines must not index.
+    robots: isPreview ? { index: false, follow: false } : undefined,
     title: {
       template: `%s | ${brandName}`,
       default: brandName,

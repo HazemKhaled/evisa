@@ -1,4 +1,5 @@
 import { languages } from "@/app/i18n/settings";
+import { isPreview } from "@/lib/consts";
 
 /**
  * Re-export cn from @repo/utils for backwards compatibility
@@ -207,20 +208,36 @@ export function generateLanguageAlternates(
  * Generate complete alternates object with canonical and languages
  * Combines canonical URL and language alternates for comprehensive SEO
  */
+export function buildAlternatesMetadata(
+  baseUrl: string,
+  path: string,
+  currentLocale: string,
+  availableLocales: readonly string[] | undefined,
+  preview: boolean
+): { canonical?: string; languages?: Record<string, string> } {
+  // A preview deployment must never claim the production canonical or hreflang
+  // set: doing so tells a search engine that a page it cannot trust is the
+  // production URL for that path. On a preview we emit neither and the page is
+  // marked noindex, so nothing competes with production.
+  if (preview) return {};
+
+  return {
+    canonical: generateCanonicalUrl(baseUrl, path, currentLocale),
+    languages: generateLanguageAlternates(baseUrl, path, availableLocales),
+  };
+}
+
 export function generateAlternatesMetadata(
   baseUrl: string,
   path = "",
   currentLocale: string,
   availableLocales?: readonly string[]
-): {
-  canonical: string;
-  languages: Record<string, string>;
-} {
-  const canonical = generateCanonicalUrl(baseUrl, path, currentLocale);
-  const languages = generateLanguageAlternates(baseUrl, path, availableLocales);
-
-  return {
-    canonical,
-    languages,
-  };
+): { canonical?: string; languages?: Record<string, string> } {
+  return buildAlternatesMetadata(
+    baseUrl,
+    path,
+    currentLocale,
+    availableLocales,
+    isPreview
+  );
 }
