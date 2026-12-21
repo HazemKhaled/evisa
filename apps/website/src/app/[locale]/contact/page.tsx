@@ -21,6 +21,7 @@ import {
   generateFAQJsonLd,
   generateWebPageJsonLd,
 } from "@/lib/json-ld";
+import { generateStaticPageMetadata } from "@/lib/metadata/static-page-metadata";
 
 interface ContactPageProps {
   params: Promise<{ locale: string }>;
