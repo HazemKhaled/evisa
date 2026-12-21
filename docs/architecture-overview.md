@@ -368,7 +368,7 @@ Staging      Production
 - **Content Security Policy** - Configured via headers
 - **Secrets Management** - Cloudflare Workers secrets (not in code)
 
-**Rate limiting is not configured in this repository.** There is no rate-limiting binding and no rule in `wrangler.jsonc`, and `/api/mcp` answers without a credential. A Cloudflare-side rule would live in the dashboard and would not appear here; the gap is recorded as an accepted risk in `SECURITY_MODEL.md`.
+**Rate limiting is not configured in this repository.** There is no rate-limiting binding and no rule in `wrangler.jsonc`, and `/api/mcp` answers without a credential; the cache-purge route is the only public endpoint that authenticates. A Cloudflare-side rule would live in the dashboard and would not appear here; the gap is recorded as an accepted risk in `SECURITY_MODEL.md`. The `RateLimit` interface in `cloudflare-env.d.ts` is wrangler's generated typing for the Workers runtime API, not a configured binding.
 
 ### Admin Panel
 
