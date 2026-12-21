@@ -604,18 +604,16 @@ export interface ProposalRecord {
 }
 
 /**
- * Why a pair both sources carry never reached a decision. Each one is a
- * different problem: a code we have never heard of, a country we deliberately
- * excluded, or a destination with no tourist visa type to attach the row to.
+ * Why a pair was dropped because of the country it names: either we have never
+ * held that code, or we hold it and excluded it. A destination with no visa
+ * type is a third reason, counted separately, since no country is at fault.
  */
-export type DroppedPairReason =
-  | "unknown_country" | "inactive_country"
-  | "no_visa_type";
+export type DroppedCountryReason = "unknown_country" | "inactive_country";
 
 /** One country whose pairs this run dropped, with what it cost. */
 export interface DroppedCountry {
   code: string;
-  reason: Exclude<DroppedPairReason, "no_visa_type">;
+  reason: DroppedCountryReason;
   /** Pairs dropped because of this code in this run. */
   pairs: number;
   /**
