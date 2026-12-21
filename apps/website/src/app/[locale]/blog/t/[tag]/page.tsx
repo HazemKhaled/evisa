@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -9,10 +8,12 @@ import {
   decodedOrOriginalTag,
 } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
+import { rethrowIfDatabaseConfigured } from "@/lib/database-render";
 import {
-  defaultOpenGraphImages,
-  MIN_INDEXABLE_TAG_POSTS,
-} from "@/lib/seo-metadata";
+  blogListingMetadata,
+  notFoundMetadata,
+} from "@/lib/metadata/page-metadata";
+import { MIN_INDEXABLE_TAG_POSTS } from "@/lib/seo-metadata";
 import {
   getAllTagsForLocale,
   getAllUniqueTagsAcrossLocales,
@@ -55,10 +56,8 @@ async function resolveKnownTag(
   } catch (error) {
     // Builds have no D1 binding, so an unknown tag is a miss.
     // A Worker with DB configured must surface transient failures as 5xx.
-    if (!isDatabaseConfigured()) {
-      return null;
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    return null;
   }
 
   return tags.includes(decodedTag) ? decodedTag : null;
@@ -68,10 +67,8 @@ async function resolveTagLabel(locale: string, tag: string): Promise<string> {
   try {
     return (await getTagDisplayName(tag, locale)) ?? humanizeTagSlug(tag);
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      return humanizeTagSlug(tag);
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    return humanizeTagSlug(tag);
   }
 }
 
@@ -83,10 +80,8 @@ async function countPostsForTag(
     const posts = await getBlogPostsByTag(tag, locale, MIN_INDEXABLE_TAG_POSTS);
     return posts.length;
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      return null;
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    return null;
   }
 }
 
@@ -99,16 +94,14 @@ export async function generateMetadata({
     getTranslation(locale, "common"),
   ]);
 
-  const notFoundMetadata: Metadata = {
-    title: t("meta.post_not_found"),
-    description: t("meta.post_not_found_description"),
-    robots: { index: false, follow: false },
-    alternates: { canonical: null },
-  };
+  const missMetadata = notFoundMetadata(
+    t("meta.post_not_found"),
+    t("meta.post_not_found_description")
+  );
 
   const knownTag = await resolveKnownTag(locale, tag);
   if (!knownTag) {
-    return notFoundMetadata;
+    return missMetadata;
   }
 
   const tagLabel = await resolveTagLabel(locale, knownTag);
@@ -121,20 +114,17 @@ export async function generateMetadata({
     locale
   );
 
-  return {
+  return blogListingMetadata({
     title: t("metadata.tag_title_template", {
       tag: tagLabel,
       title: t("title"),
     }),
     description: t("metadata.tag_description_template", { tag: tagLabel }),
     keywords: t("metadata.tag_keywords_template", { tag: tagLabel }),
-    ...(isThinTag ? { robots: { index: false, follow: true } } : {}),
+    robots: isThinTag ? { index: false, follow: true } : undefined,
     alternates,
-    openGraph: {
-      url: alternates.canonical,
-      images: defaultOpenGraphImages(tCommon("site.name")),
-    },
-  };
+    brandName: tCommon("site.name"),
+  });
 }
 
 export default async function TagPage({ params }: TagPageProps) {

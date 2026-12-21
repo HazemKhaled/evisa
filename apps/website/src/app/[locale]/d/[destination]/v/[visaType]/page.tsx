@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { Button } from "@repo/ui";
 import { type Metadata } from "next";
 import Link from "next/link";
@@ -10,12 +9,14 @@ import { VisaTypeAffiliateCta } from "@/components/destinations/visa-type-affili
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import { rethrowIfDatabaseConfigured } from "@/lib/database-render";
 import { visaTypeLabel } from "@/lib/i18n/visa-type-labels";
 import {
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
   generateVisaServiceJsonLd,
 } from "@/lib/json-ld";
+import { notFoundMetadata } from "@/lib/metadata/page-metadata";
 import {
   getDestinationDetails,
   getDestinationsListWithMetadata,
@@ -82,27 +83,25 @@ export async function generateMetadata({
   const visaTypeSlug = toVisaSlug(visaType);
 
   const { t: tDestination } = await getTranslation(locale, "destination-page");
-  const notFoundMetadata: Metadata = {
-    title: tDestination("visaDetailPage.meta.notFound"),
-    robots: { index: false, follow: false },
-    alternates: { canonical: null },
-  };
+  const missMetadata = notFoundMetadata(
+    tDestination("visaDetailPage.meta.notFound")
+  );
 
   if (!validateCountryCode(destination)) {
-    return notFoundMetadata;
+    return missMetadata;
   }
 
   try {
     const destinationData = await getDestinationDetails(destination, locale);
     if (!destinationData) {
-      return notFoundMetadata;
+      return missMetadata;
     }
 
     const visas = await getVisaTypesByDestination(destination, locale);
     const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
 
     if (!visa) {
-      return notFoundMetadata;
+      return missMetadata;
     }
 
     const canonicalVisaSlug = toVisaSlug(visa.type);
@@ -165,7 +164,7 @@ export async function generateMetadata({
       `Visa metadata lookup failed for ${destination}/${visaTypeSlug}:`,
       error
     );
-    return notFoundMetadata;
+    return missMetadata;
   }
 }
 
@@ -200,10 +199,8 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
     tDocs = documents.t;
     tJsonLd = jsonld.t;
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      notFound();
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    notFound();
   }
 
   if (!destinationData) {
@@ -214,10 +211,8 @@ export default async function VisaDetailPage({ params }: VisaDetailPageProps) {
   try {
     visas = await getVisaTypesByDestination(destination, locale);
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      notFound();
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    notFound();
   }
   const visa = visas.find(v => toVisaSlug(v.type) === visaTypeSlug);
 

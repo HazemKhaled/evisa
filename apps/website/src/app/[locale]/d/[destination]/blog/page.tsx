@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -6,7 +5,11 @@ import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
+import { rethrowIfDatabaseConfigured } from "@/lib/database-render";
+import {
+  blogListingMetadata,
+  notFoundMetadata,
+} from "@/lib/metadata/page-metadata";
 import {
   getBlogPostsByDestination,
   getLocalesWithDestinationBlogPosts,
@@ -36,10 +39,8 @@ async function loadDestinationBlogContext(locale: string, destination: string) {
   } catch (error) {
     // Builds have no D1 binding, so an unknown row is a miss.
     // A Worker with DB configured must surface transient failures as 5xx.
-    if (!isDatabaseConfigured()) {
-      return null;
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    return null;
   }
 
   if (!destinationData) {
@@ -50,10 +51,8 @@ async function loadDestinationBlogContext(locale: string, destination: string) {
   try {
     posts = await getBlogPostsByDestination(destination, locale);
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      return null;
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    return null;
   }
 
   if (posts.length === 0) {
@@ -89,16 +88,14 @@ export async function generateMetadata({
     getTranslation(locale, "common"),
   ]);
 
-  const notFoundMetadata: Metadata = {
-    title: t("meta.post_not_found"),
-    description: t("meta.post_not_found_description"),
-    robots: { index: false, follow: false },
-    alternates: { canonical: null },
-  };
+  const missMetadata = notFoundMetadata(
+    t("meta.post_not_found"),
+    t("meta.post_not_found_description")
+  );
 
   const context = await loadDestinationBlogContext(locale, destination);
   if (!context) {
-    return notFoundMetadata;
+    return missMetadata;
   }
 
   const destinationName = resolveDestinationDisplayName(
@@ -111,11 +108,8 @@ export async function generateMetadata({
   try {
     availableLocales = await getLocalesWithDestinationBlogPosts(destination);
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      availableLocales = [locale];
-    } else {
-      throw error;
-    }
+    rethrowIfDatabaseConfigured(error);
+    availableLocales = [locale];
   }
 
   if (availableLocales.length === 0) {
@@ -129,16 +123,13 @@ export async function generateMetadata({
     availableLocales
   );
 
-  return {
+  return blogListingMetadata({
     title: t("destination.title", { destination: destinationName }),
     description: t("destination.subtitle", { destination: destinationName }),
     keywords: `${t("keywords")}, ${destinationName}, travel, visa`,
     alternates,
-    openGraph: {
-      url: alternates.canonical,
-      images: defaultOpenGraphImages(tCommon("site.name")),
-    },
-  };
+    brandName: tCommon("site.name"),
+  });
 }
 
 export default async function DestinationBlog({

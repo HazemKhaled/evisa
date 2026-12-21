@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -6,7 +5,8 @@ import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
+import { rethrowIfDatabaseConfigured } from "@/lib/database-render";
+import { blogListingMetadata } from "@/lib/metadata/page-metadata";
 import { getAllBlogPosts } from "@/lib/services/blog-service";
 import { generateAlternatesMetadata } from "@/lib/utils";
 import {
@@ -51,9 +51,7 @@ async function resolveBlogTotalPages(locale: string): Promise<number> {
     const posts = await getAllBlogPosts(locale);
     return totalPagesFor(posts.length, BLOG_POSTS_PER_PAGE);
   } catch (error) {
-    if (isDatabaseConfigured()) {
-      throw error;
-    }
+    rethrowIfDatabaseConfigured(error);
     // Build / no-DB: skip the range gate rather than inventing totalPages=1.
     return Number.POSITIVE_INFINITY;
   }
@@ -92,17 +90,14 @@ export async function generateMetadata({
   const alternates = generateAlternatesMetadata(env.baseUrl, path, locale);
   const title = `${t("title")} – ${tCommon("pagination.page")} ${page}`;
 
-  return {
+  return blogListingMetadata({
     title,
     description: t("subtitle"),
     keywords: t("keywords"),
     alternates,
-    openGraph: {
-      url: alternates.canonical,
-      title,
-      images: defaultOpenGraphImages(tCommon("site.name")),
-    },
-  };
+    brandName: tCommon("site.name"),
+    openGraphTitle: title,
+  });
 }
 
 export default async function BlogPaginatedPage({ params }: BlogPageProps) {
