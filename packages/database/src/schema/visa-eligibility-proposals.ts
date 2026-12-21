@@ -19,8 +19,11 @@ export const PROPOSAL_STATES = ["pending", "approved", "rejected"] as const;
 
 export type ProposalState = (typeof PROPOSAL_STATES)[number];
 
-/** Which source an approver chose when the two disagree. */
-export const PROPOSAL_SOURCES = ["travelnow", "riedel"] as const;
+/**
+ * Which source decided the pair when the two disagree. "authority" is not one of the
+ * two datasets: it is an official page an editor read, which outranks both.
+ */
+export const PROPOSAL_SOURCES = ["travelnow", "riedel", "authority"] as const;
 
 export type ProposalSource = (typeof PROPOSAL_SOURCES)[number];
 
