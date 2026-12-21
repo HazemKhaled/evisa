@@ -10,6 +10,8 @@
       "heading": "Wohin können Bürger aus {{passport}} reisen?",
       "subheading": "Aktuelle Visabestimmungen für Inhaber eines {{passport}}-Passes in {{total}} Reisezielen.",
       "mobilityScoreLabel": "Mobilitätswert",
+      "scoreDefinition": "Zählt nur Ziele, für die uns ein belegter Visaeintrag vorliegt: visumfrei, Visum bei Ankunft und E-Visum.",
+      "dataAsOf": "Daten aktualisiert am {{date}}",
       "imageAlt": "Ein Reisepass auf der Fensterbank eines Flugzeugs"
     },
     "tabs": {
@@ -276,7 +278,13 @@
       "costRangeAnswer": "Die Visumgebühren für {{destination}} liegen je nach Visumtyp bei {{feeSummary}}."
     },
     "allDestinationsForPassport": "Alle Reiseziele mit {{passport}}-Pass",
-    "passportHubLink": "Sehen Sie, wohin Ihr Reisepass Sie bringt"
+    "passportHubLink": "Sehen Sie, wohin Ihr Reisepass Sie bringt",
+    "notAvailable": {
+      "title": "Keine Visainformationen für diesen Pass",
+      "description": "Für diesen Pass und dieses Ziel liegt uns kein belegter Visaeintrag vor, deshalb veröffentlichen wir dafür keine Seite. Lieber nichts anzeigen als eine Zahl, die wir nicht belegen können.",
+      "destinationCta": "Visabestimmungen dieses Ziels ansehen",
+      "passportCta": "Alle Ziele für diesen Pass ansehen"
+    }
   },
   "passportHubLink": {
     "title": "Bestimmungen nach Pass prüfen",

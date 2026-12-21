@@ -10,6 +10,8 @@
       "heading": "¿A dónde pueden viajar los ciudadanos de {{passport}}?",
       "subheading": "Requisitos de visado actualizados para titulares del pasaporte {{passport}} en {{total}} destinos.",
       "mobilityScoreLabel": "Índice de movilidad",
+      "scoreDefinition": "Solo cuenta los destinos de los que tenemos un registro de visado con fuente: sin visado, visado a la llegada y visado electrónico.",
+      "dataAsOf": "Datos actualizados el {{date}}",
       "imageAlt": "Un pasaporte en el marco de la ventanilla de un avión"
     },
     "tabs": {
@@ -276,7 +278,13 @@
       "costRangeAnswer": "Las tarifas de visa para {{destination}} varían desde {{feeSummary}} según el tipo de visa."
     },
     "allDestinationsForPassport": "Todos los destinos del pasaporte {{passport}}",
-    "passportHubLink": "Descubra a dónde le lleva su pasaporte"
+    "passportHubLink": "Descubra a dónde le lleva su pasaporte",
+    "notAvailable": {
+      "title": "No hay información de visado para este pasaporte",
+      "description": "No tenemos un registro de visado con fuente para este pasaporte y destino, así que no publicamos una página. Preferimos no mostrar nada antes que una cifra que no podemos respaldar.",
+      "destinationCta": "Ver los visados de este destino",
+      "passportCta": "Ver a dónde puede viajar este pasaporte"
+    }
   },
   "passportHubLink": {
     "title": "Consulta los requisitos por pasaporte",

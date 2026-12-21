@@ -4,6 +4,7 @@ import {
   getDestinationsForSitemap,
   validateCountryCode,
 } from "@/lib/services/country-service";
+import { getSourcedEligibilityPairs } from "@/lib/services/visa-service";
 import { toVisaSlug } from "@/lib/utils/visa-type-utils";
 
 import {
@@ -60,6 +61,12 @@ export async function buildDestinationSitemapEntries(
   const base = env.baseUrl;
   const destinationCodes = await getDestinationsForSitemap();
   const visaTypes = await getActiveVisaTypesForSitemap();
+  // Passport pages are listed only where a sourced eligibility row exists. A
+  // pair with no row is not published (the page answers 404), and a sitemap
+  // that advertises it sends crawlers to a dead URL.
+  const sourcedPairs = await getSourcedEligibilityPairs(
+    HIGH_PRIORITY_PASSPORTS
+  );
 
   const postsByLocale = await Promise.all(
     languages.map(async lang => ({
@@ -133,6 +140,7 @@ export async function buildDestinationSitemapEntries(
     // a second hop for every entry.
     for (const passportCode of HIGH_PRIORITY_PASSPORTS) {
       if (passportCode.toUpperCase() === code.toUpperCase()) continue;
+      if (!sourcedPairs.has(`${code.toUpperCase()}:${passportCode}`)) continue;
 
       const passportAlternates: Record<string, string> = {};
       languages.forEach(lang => {

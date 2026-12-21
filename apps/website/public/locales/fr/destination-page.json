@@ -10,6 +10,8 @@
       "heading": "Où les citoyens de {{passport}} peuvent-ils voyager ?",
       "subheading": "Conditions de visa à jour pour les titulaires d'un passeport {{passport}}, sur {{total}} destinations.",
       "mobilityScoreLabel": "Indice de mobilité",
+      "scoreDefinition": "Compte uniquement les destinations pour lesquelles nous avons une donnée de visa sourcée : sans visa, visa à l'arrivée et visa électronique.",
+      "dataAsOf": "Données mises à jour le {{date}}",
       "imageAlt": "Un passeport sur le rebord du hublot d'un avion"
     },
     "tabs": {
@@ -276,7 +278,13 @@
       "costRangeAnswer": "Les frais de visa pour {{destination}} vont de {{feeSummary}} selon le type de visa."
     },
     "allDestinationsForPassport": "Toutes les destinations du passeport {{passport}}",
-    "passportHubLink": "Découvrez où votre passeport vous mène"
+    "passportHubLink": "Découvrez où votre passeport vous mène",
+    "notAvailable": {
+      "title": "Aucune information de visa pour ce passeport",
+      "description": "Nous n'avons pas de donnée de visa sourcée pour ce passeport et cette destination, donc nous ne publions pas de page. Mieux vaut ne rien afficher qu'un chiffre que nous ne pouvons pas justifier.",
+      "destinationCta": "Voir les visas de cette destination",
+      "passportCta": "Voir où ce passeport peut voyager"
+    }
   },
   "passportHubLink": {
     "title": "Vérifier les conditions par passeport",

@@ -137,7 +137,10 @@ export interface VisaRequirements {
  * @param passportCode - Passport country code (2-letter ISO)
  * @param destinationCode - Destination country code (2-letter ISO)
  * @param locale - Language locale for localized content
- * @returns Promise<VisaEligibilityInfo | null> - Eligibility information or null if not found
+ * @returns Promise<VisaEligibilityInfo | null> - Eligibility information, or
+ * null when either country is unknown or when we hold no active eligibility row
+ * for the pair. Null means "not published": a page must not invent a status for
+ * a passport we have no record for.
  */
 export async function checkVisaEligibility(
   passportCode: string,
@@ -239,26 +242,13 @@ export async function checkVisaEligibility(
           );
 
         if (eligibilityResults.length === 0) {
-          // Default to 'required' if no specific eligibility found
-          const availableVisaTypes = await getVisaTypesByDestination(
-            normalizedDestination,
-            locale
-          );
-          // Return per-type eligibility status for each visa type
-          const visaTypesWithStatus = availableVisaTypes.map(vt => ({
-            ...vt,
-            eligibilityStatus: "required" as EligibilityStatus,
-            maxStayDays: undefined,
-            eligibilityNotes: undefined,
-          }));
-          return {
-            destinationCode: destination.code,
-            destinationName: destination.name || destination.code,
-            passportCode: passport.code,
-            passportName: passport.name || passport.code,
-            eligibilityStatus: "required" as EligibilityStatus,
-            visaTypes: visaTypesWithStatus,
-          };
+          // No row for this pair: we hold no visa information for this
+          // passport. Synthesizing "required" here (plus the destination's visa
+          // types) is what let a page assert "visa required / 30 days / free"
+          // while the same page said we had no data for the destination. A pair
+          // with no sourced record is not published, so callers get null and
+          // answer 404; see the passport-destination page and its sitemap.
+          return null;
         }
 
         // Get the primary eligibility status (most permissive)
@@ -367,6 +357,12 @@ export interface PassportMobilitySummary {
    */
   mobilityScore: number;
   statusCounts: Record<PassportDestinationStatus, number>;
+  /**
+   * Newest `last_updated` across this passport's active eligibility rows, as an
+   * ISO date (YYYY-MM-DD), or null when there are none. The hub states it next
+   * to the score so the number carries the date of the data behind it.
+   */
+  dataAsOf: string | null;
 }
 
 const STATUS_PRIORITY: Record<PassportDestinationStatus, number> = {
@@ -443,6 +439,62 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
 }
 
 /**
+ * Pairs that hold at least one active eligibility row, keyed `DEST:PASSPORT`.
+ *
+ * The destination sitemap lists passport pages for a fixed set of passports;
+ * this lets it skip the pairs we have no record for, so a URL that would answer
+ * 404 is never advertised. The destination country must be active and
+ * non-deleted, matching what the page itself requires to render.
+ */
+export async function getSourcedEligibilityPairs(
+  passportCodes: readonly string[]
+): Promise<Set<string>> {
+  const normalized = [
+    ...new Set(
+      passportCodes
+        .map(code => code?.trim().toUpperCase())
+        .filter((code): code is string => Boolean(code) && /^[A-Z]{2}$/.test(code))
+    ),
+  ];
+
+  if (normalized.length === 0) {
+    return new Set();
+  }
+
+  const db = getDb();
+  const rows = await db
+    .selectDistinct({
+      destinationCode: visaEligibility.destinationCode,
+      passportCode: visaEligibility.passportCode,
+    })
+    .from(visaEligibility)
+    .innerJoin(
+      countries,
+      and(
+        eq(visaEligibility.destinationCode, countries.code),
+        eq(countries.isActive, true),
+        isNull(countries.deletedAt)
+      )
+    )
+    .where(
+      and(
+        inArray(visaEligibility.passportCode, normalized),
+        eq(visaEligibility.isActive, true),
+        isNull(visaEligibility.deletedAt)
+      )
+    );
+
+  return new Set(
+    rows
+      .filter(row => row.destinationCode && row.passportCode)
+      .map(
+        row =>
+          `${row.destinationCode.trim().toUpperCase()}:${row.passportCode.trim().toUpperCase()}`
+      )
+  );
+}
+
+/**
  * Fetch all destination eligibilities for one passport and locale in a single
  * cached query. Each destination's status is its most permissive active
  * visa_eligibility row; destinations without rows default to "unknown" —
@@ -474,6 +526,7 @@ export async function getPassportMobility(
               continent: countries.continent,
               eligibilityStatus: visaEligibility.eligibilityStatus,
               maxStayDays: visaEligibility.maxStayDays,
+              lastUpdated: visaEligibility.lastUpdated,
             })
             .from(countries)
             .leftJoin(
@@ -621,12 +674,24 @@ export async function getPassportMobility(
           0
         );
 
+        // "As of" is the newest update across the rows this passport actually
+        // has. Rows with no status are the left-join misses (no record), so
+        // they do not date the data.
+        const dataAsOf = rows.reduce<string | null>((latest, row) => {
+          if (!row.eligibilityStatus || !row.lastUpdated) return latest;
+          const timestamp = new Date(row.lastUpdated);
+          if (Number.isNaN(timestamp.getTime())) return latest;
+          const iso = timestamp.toISOString().slice(0, 10);
+          return !latest || iso > latest ? iso : latest;
+        }, null);
+
         return {
           passportCode: normalizedPassport,
           passportName: passportRow.name || normalizedPassport,
           destinations,
           mobilityScore,
           statusCounts,
+          dataAsOf,
         };
       } catch (error) {
         console.error(
