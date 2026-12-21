@@ -1,0 +1,33 @@
+-- Restore Kiribati (KI).
+--
+-- Why it was deleted: it was not a decision about Kiribati. KI was created on
+-- 2025-09-23 18:26:28 in the original country import (the same second as 196
+-- other rows) and soft-deleted on 2026-01-17 19:33:24, 24 seconds after CK, in
+-- a cleanup of countries that carried no content. At that moment KI had no visa
+-- type and no eligibility rows: its visa type was created on 2026-03-19
+-- 22:29:48 and its 390 eligibility rows between 22:31:46 and 22:32:22, two
+-- months after the deletion. So the country was removed while it was empty and
+-- the data arrived afterwards, leaving a real country with real content behind
+-- a deleted flag. Nothing in this repository deletes a country and no
+-- migration sets countries.deleted_at, so the cleanup predates the code here.
+--
+-- The checks it had to pass before restoring:
+--   * No duplicate row. There is exactly one row for Kiribati, 'KI'. No
+--     three-letter code survives anywhere in `countries` (the original seed
+--     used alpha-3, and it was fully replaced), and every countries_i18n row
+--     named Kiribati belongs to 'KI'.
+--   * No conflict with another owner. Its one visa type (id 206, tourist) and
+--     its 390 eligibility rows all use 'KI' on both sides, and no other country
+--     row claims them.
+--   * Nothing else refers to it: no eligibility proposals, no affiliate
+--     partners, no blog post destinations list.
+--   * It carries complete content: 8 locales, every one with name_long and
+--     about.
+--
+-- Counts before: countries 206 rows, 203 active, KI among the 3 deleted
+--                (CK and XX are the others, and neither carries data).
+-- Counts after:  204 active; CK and XX stay deleted, deliberately.
+--
+-- Rollback
+--   UPDATE `countries` SET `deleted_at` = 1768678404 WHERE `code` = 'KI';
+UPDATE `countries` SET `deleted_at` = NULL WHERE `code` = 'KI';

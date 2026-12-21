@@ -1,0 +1,55 @@
+-- Bring visa_eligibility back inside the canonical status vocabulary
+-- (packages/database/src/eligibility-status.ts: visa_free, on_arrival, eta,
+-- required, not_allowed).
+--
+-- Two values are outside it. Both came from an older import that stored the
+-- source's own word instead of mapping it, and both render as "unknown" on the
+-- passport hub, which is a claim about our data that is not true.
+--
+-- e_visa — 42 rows, all passport KI, one visa type per destination.
+--   An electronic visa is a visa the traveller must obtain, which is
+--   `required`. That is not a judgement call: both ingest maps already say so
+--   (RIEDEL_STATUS_MAP maps the source's `evisa` to required, and
+--   TRAVELNOW_STATUS_MAP maps `ev` to required). No other row exists for any of
+--   the 42 pairs, so the update cannot collide with the unique index on
+--   (destination_code, passport_code, visa_type_id).
+--
+-- not_admitted — 196 rows, every one of them a self pair
+--   (destination_code = passport_code), one per destination. The sources skip
+--   self pairs on purpose (parseTravelnowMatrix counts them as skippedSelf) and
+--   the application excludes them everywhere (getPassportIndex's
+--   `destination_code <> passport_code`, getPassportMobility's self check). They
+--   are an artifact of that older import, not a travel fact, so they are
+--   removed rather than mapped to `not_allowed` — which would assert that
+--   nationals of a country are refused entry to their own country.
+--
+-- Counts before: required 19,098 | e_visa 42 | not_admitted 196
+--                visa_free 12,312 | on_arrival 5,955 | eta 801 | not_allowed 34
+--                total 38,438 rows
+-- Counts after:  required 19,140 | visa_free 12,312 | on_arrival 5,955
+--                eta 801 | not_allowed 34 | e_visa 0 | not_admitted 0
+--                total 38,242 rows
+--
+-- Nothing a page shows changes for the 196 removed rows: no application query
+-- can reach a self pair. The 42 KI rows stop rendering as "unknown" and start
+-- rendering as "visa required", which is the correction.
+--
+-- Rollback
+--   UPDATE `visa_eligibility` SET `eligibility_status` = 'e_visa'
+--     WHERE `id` IN (17006,17012,17013,17016,17020,17021,17028,17031,17038,
+--       17041,17043,17045,17054,17055,17059,17063,17065,17071,17079,17080,
+--       17082,17089,17090,17094,17100,17118,17130,17134,17135,17145,17153,
+--       17163,17166,17174,17175,17176,17178,17180,17187,17190,17193,17197);
+--   INSERT INTO `visa_eligibility`
+--     (`destination_code`,`passport_code`,`visa_type_id`,`eligibility_status`,
+--      `max_stay_days`,`last_updated`,`is_active`,`created_at`,`updated_at`)
+--     SELECT c.`code`, c.`code`, v.`id`, 'not_admitted', NULL,
+--            strftime('%s','now'), 1, strftime('%s','now'), strftime('%s','now')
+--       FROM `countries` c
+--       JOIN `visa_types` v ON v.`destination_code` = c.`code`
+--      WHERE NOT EXISTS (SELECT 1 FROM `visa_eligibility` e
+--                         WHERE e.`destination_code` = c.`code`
+--                           AND e.`passport_code` = c.`code`);
+--   (Row ids differ after a rollback; the self pairs are unreachable either way.)
+UPDATE `visa_eligibility` SET `eligibility_status` = 'required' WHERE `eligibility_status` = 'e_visa';--> statement-breakpoint
+DELETE FROM `visa_eligibility` WHERE `eligibility_status` = 'not_admitted' AND `destination_code` = `passport_code`;
