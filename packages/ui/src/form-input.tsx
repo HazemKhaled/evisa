@@ -9,33 +9,37 @@ import { Label } from "./label";
 export interface FormInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  ref?: React.Ref<HTMLInputElement>;
 }
 
-const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
-  ({ label, error, className, id, ...props }, ref) => {
-    // Generate a unique id unconditionally (React Hooks rule)
-    const generatedId = React.useId();
-    const inputId = id ?? generatedId;
+function FormInput({
+  label,
+  error,
+  className,
+  id,
+  ref,
+  ...props
+}: FormInputProps) {
+  // Generate a unique id unconditionally (React Hooks rule)
+  const generatedId = React.useId();
+  const inputId = id ?? generatedId;
 
-    return (
-      <div className="space-y-2">
-        {label ? <Label htmlFor={inputId}>{label}</Label> : null}
-        <Input
-          ref={ref}
-          id={inputId}
-          className={cn(error ? "border-red-500" : "", className)}
-          {...props}
-        />
-        {error ? (
-          <p className="text-sm text-red-500" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
-    );
-  }
-);
-
-FormInput.displayName = "FormInput";
+  return (
+    <div className="space-y-2">
+      {label ? <Label htmlFor={inputId}>{label}</Label> : null}
+      <Input
+        ref={ref}
+        id={inputId}
+        className={cn(error ? "border-red-500" : "", className)}
+        {...props}
+      />
+      {error ? (
+        <p className="text-sm text-red-500" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export { FormInput };
