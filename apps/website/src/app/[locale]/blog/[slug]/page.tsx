@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -7,12 +6,14 @@ import { BlogPostDetail } from "@/components/blog/blog-post-detail";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { StaticPageLayout } from "@/components/static-page-layout";
 import { env } from "@/lib/consts";
+import { rethrowIfDatabaseConfigured } from "@/lib/database-render";
 import {
   generateArticleJsonLd,
   generateBlogPostJsonLd,
   generateBreadcrumbData,
   generateBreadcrumbListJsonLd,
 } from "@/lib/json-ld";
+import { notFoundMetadata } from "@/lib/metadata/page-metadata";
 import {
   buildDocumentTitle,
   resolveOpenGraphImages,
@@ -59,12 +60,10 @@ export async function generateMetadata({
   const blogPost = await getBlogPost(slug, locale);
 
   if (!blogPost) {
-    return {
-      title: t("meta.post_not_found"),
-      description: t("meta.post_not_found_description"),
-      robots: { index: false, follow: false },
-      alternates: { canonical: null },
-    };
+    return notFoundMetadata(
+      t("meta.post_not_found"),
+      t("meta.post_not_found_description")
+    );
   }
 
   let availableLocales: string[];
@@ -73,11 +72,8 @@ export async function generateMetadata({
   } catch (error) {
     // Builds have no D1 binding, so emit only the current locale rather than
     // inventing alternates that 404. A configured Worker surfaces DB failures as 5xx.
-    if (!isDatabaseConfigured()) {
-      availableLocales = [locale];
-    } else {
-      throw error;
-    }
+    rethrowIfDatabaseConfigured(error);
+    availableLocales = [locale];
   }
 
   if (availableLocales.length === 0) {

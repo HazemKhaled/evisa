@@ -5,7 +5,7 @@ import { languages } from "@/app/i18n/settings";
 import { BlogCatalogServer } from "@/components/blog/blog-catalog-server";
 import { env } from "@/lib/consts";
 import { getCanonicalBlogUrl } from "@/lib/json-ld";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
+import { blogListingMetadata } from "@/lib/metadata/page-metadata";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 export const revalidate = 86400;
@@ -35,19 +35,13 @@ export async function generateMetadata({
   const alternates = generateAlternatesMetadata(env.baseUrl, "blog", locale);
   const canonicalBlogUrl = getCanonicalBlogUrl(env.baseUrl, locale);
 
-  return {
+  return blogListingMetadata({
     title: t("title"),
     description: t("subtitle"),
     keywords: t("keywords"),
-    alternates: {
-      ...alternates,
-      canonical: canonicalBlogUrl,
-    },
-    openGraph: {
-      url: canonicalBlogUrl,
-      images: defaultOpenGraphImages(tCommon("site.name")),
-    },
-  };
+    alternates: { ...alternates, canonical: canonicalBlogUrl },
+    brandName: tCommon("site.name"),
+  });
 }
 
 export default async function BlogHome({ params }: BlogHomeProps) {

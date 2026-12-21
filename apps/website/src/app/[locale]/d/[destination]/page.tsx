@@ -1,4 +1,3 @@
-import { isDatabaseConfigured } from "@repo/database";
 import { ChevronRight } from "lucide-react";
 import { type Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +13,7 @@ import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
 import { MultipleJsonLd } from "@/components/json-ld";
 import { PageBreadcrumb } from "@/components/ui/page-breadcrumb";
 import { env } from "@/lib/consts";
+import { rethrowIfDatabaseConfigured } from "@/lib/database-render";
 import { generateFAQItems } from "@/lib/faq-utils";
 import {
   generateBreadcrumbData,
@@ -21,6 +21,7 @@ import {
   generateDestinationJsonLd,
   generateFAQJsonLd,
 } from "@/lib/json-ld";
+import { notFoundMetadata } from "@/lib/metadata/page-metadata";
 import {
   resolveOpenGraphImages,
   resolveTwitterImages,
@@ -89,28 +90,22 @@ export async function generateMetadata({
     keyPrefix: "meta",
   });
 
-  const notFoundMetadata: Metadata = {
-    title: t("notFound"),
-    robots: { index: false, follow: false },
-    alternates: { canonical: null },
-  };
+  const missMetadata = notFoundMetadata(t("notFound"));
 
   if (!validateCountryCode(destination)) {
-    return notFoundMetadata;
+    return missMetadata;
   }
 
   let destinationData: Awaited<ReturnType<typeof getDestinationDetails>>;
   try {
     destinationData = await getDestinationDetails(destination, locale);
   } catch (error) {
-    if (!isDatabaseConfigured()) {
-      return notFoundMetadata;
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    return missMetadata;
   }
 
   if (!destinationData) {
-    return notFoundMetadata;
+    return missMetadata;
   }
 
   const alternates = generateAlternatesMetadata(
@@ -172,10 +167,8 @@ export default async function DestinationPage({
     // Builds have no D1 binding, so return a real miss (404) rather than a
     // soft error shell. A Worker with DB configured must surface transient
     // failures as 5xx.
-    if (!isDatabaseConfigured()) {
-      notFound();
-    }
-    throw error;
+    rethrowIfDatabaseConfigured(error);
+    notFound();
   }
 
   if (!destinationData) {

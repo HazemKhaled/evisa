@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import ErrorPage from "@/components/errors/error-page";
+import { notFoundMetadata } from "@/lib/metadata/page-metadata";
 import { ERROR_TYPE } from "@/lib/types/errors";
 
 /**
@@ -11,11 +12,7 @@ import { ERROR_TYPE } from "@/lib/types/errors";
  *
  * Visible copy is still localized by `ErrorPage` via the `[locale]` param.
  */
-export const metadata: Metadata = {
-  title: "Not Found",
-  robots: { index: false, follow: false },
-  alternates: { canonical: null },
-};
+export const metadata: Metadata = notFoundMetadata("Not Found");
 
 export default function LocaleNotFound() {
   const notFoundError = new Error("Page not found");
