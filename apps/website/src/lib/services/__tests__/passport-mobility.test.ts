@@ -86,10 +86,22 @@ describe("getPassportMobility", () => {
           maxStayDays: 90,
           ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] },
         }),
-        row("EG", "on_arrival", { name: "Egypt", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
-        row("GB", "required", { name: "United Kingdom", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
-        row("FR", "eta", { name: "France", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
-        row("XX", "not_allowed", { name: "Blockedland", ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] } }),
+        row("EG", "on_arrival", {
+          name: "Egypt",
+          ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] },
+        }),
+        row("GB", "required", {
+          name: "United Kingdom",
+          ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] },
+        }),
+        row("FR", "eta", {
+          name: "France",
+          ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] },
+        }),
+        row("XX", "not_allowed", {
+          name: "Blockedland",
+          ...{ sourceKind: "aggregate", sourceUrls: ["https://example.gov/x"] },
+        }),
       ],
       [row("US", null, { name: "United States" })]
     );
@@ -167,10 +179,9 @@ describe("getPassportMobility", () => {
       [row("US", null, { name: "United States" })]
     );
 
-    const r = (await getPassportMobility(
-      "US",
-      "en"
-    )) as NonNullable<Awaited<ReturnType<typeof getPassportMobility>>>;
+    const r = (await getPassportMobility("US", "en")) as NonNullable<
+      Awaited<ReturnType<typeof getPassportMobility>>
+    >;
 
     expect(r.statusCounts.required).toBe(0);
     expect(r.statusCounts.unknown).toBe(1);
@@ -190,10 +201,9 @@ describe("getPassportMobility", () => {
       [row("US", null, { name: "United States" })]
     );
 
-    const r = (await getPassportMobility(
-      "US",
-      "en"
-    )) as NonNullable<Awaited<ReturnType<typeof getPassportMobility>>>;
+    const r = (await getPassportMobility("US", "en")) as NonNullable<
+      Awaited<ReturnType<typeof getPassportMobility>>
+    >;
 
     expect(r.statusCounts.visa_free).toBe(1);
     expect(r.statusCounts.unknown).toBe(1);
