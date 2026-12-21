@@ -25,6 +25,7 @@ import type { PassportIndexStat } from "./mappers";
 import {
   mapActiveCountryNames,
   mapAffiliatePartnersForVisaType,
+  mapPassportMobility,
   mapAllVisaTypes,
   mapPassportCodesWithEligibility,
   mapPassportIndexStats,
@@ -35,6 +36,7 @@ import {
 import {
   queryActiveCountryNames,
   queryAffiliatePartnersForVisaType,
+  queryPassportMobility,
   queryAllVisaTypes,
   queryPassportCodesWithEligibility,
   queryPassportIndexStats,
@@ -55,14 +57,6 @@ import type {
   VisaTypeWithI18n,
 } from "./types";
 
-const STATUS_PRIORITY: Record<PassportDestinationStatus, number> = {
-  visa_free: 1,
-  on_arrival: 2,
-  eta: 3,
-  required: 4,
-  unknown: 5,
-  not_allowed: 6,
-};
 const MOBILITY_STATUSES: EligibilityStatus[] = [
   "visa_free",
   "on_arrival",
@@ -323,202 +317,10 @@ export async function getPassportMobility(
   const cachedFn = unstable_cache(
     async (): Promise<PassportMobilitySummary | null> => {
       try {
-        const db = getDb();
-
-        const [rows, passportResult] = await Promise.all([
-          db
-            .select({
-              code: countries.code,
-              name: countriesI18n.name,
-              continent: countries.continent,
-              eligibilityStatus: visaEligibility.eligibilityStatus,
-              maxStayDays: visaEligibility.maxStayDays,
-              lastUpdated: visaEligibility.lastUpdated,
-              sourceKind: visaEligibility.sourceKind,
-              sourceUrls: visaEligibility.sourceUrls,
-              lastVerifiedAt: visaEligibility.lastVerifiedAt,
-            })
-            .from(countries)
-            .leftJoin(
-              countriesI18n,
-              and(
-                eq(countries.code, countriesI18n.countryCode),
-                eq(countriesI18n.locale, locale)
-              )
-            )
-            .leftJoin(
-              visaEligibility,
-              and(
-                eq(visaEligibility.destinationCode, countries.code),
-                eq(visaEligibility.passportCode, normalizedPassport),
-                eq(visaEligibility.isActive, true),
-                isNull(visaEligibility.deletedAt)
-              )
-            )
-            .where(
-              and(eq(countries.isActive, true), isNull(countries.deletedAt))
-            ),
-          db
-            .select({
-              code: countries.code,
-              name: countriesI18n.name,
-            })
-            .from(countries)
-            .leftJoin(
-              countriesI18n,
-              and(
-                eq(countries.code, countriesI18n.countryCode),
-                eq(countriesI18n.locale, locale)
-              )
-            )
-            .where(
-              and(
-                eq(countries.code, normalizedPassport),
-                eq(countries.isActive, true),
-                isNull(countries.deletedAt)
-              )
-            )
-            .limit(1),
-        ]);
-
-        if (rows.length === 0 || passportResult.length === 0) {
-          return null;
-        }
-
-        // Resolve each destination's best (most permissive) status across its
-        // eligibility rows; rows where the eligibility join missed (null
-        // status) fall back to "unknown".
-        const bestByDestination = new Map<
-          string,
-          {
-            name: string | null;
-            continent: string | null;
-            status: PassportDestinationStatus;
-            maxStayDays: number | null;
-            sourceKind: string | null;
-            sourceUrls: string[] | null;
-            lastVerifiedAt: Date | string | null;
-            lastUpdated: Date | string | null;
-          }
-        >();
-
-        // A stored status this build does not know still renders as "unknown"
-        // (the page must not break on it), but it is reported: "unknown" is a
-        // statement that we hold no data, and saying that while the row sits in
-        // the table hides a real gap. This is how `e_visa` and `not_admitted`
-        // stayed invisible on the hub.
-        const unexpectedStatuses = new Set<string>();
-
-        for (const row of rows) {
-          if (row.code === normalizedPassport) continue;
-
-          // Own-property check: an inherited key like "constructor" must not
-          // pass validation, so a bad stored status counts as "unknown".
-          const statusKey = row.eligibilityStatus as string;
-          const rowStatus = Object.prototype.hasOwnProperty.call(
-            STATUS_PRIORITY,
-            statusKey
-          )
-            ? (statusKey as EligibilityStatus)
-            : null;
-          // A null status means the LEFT JOIN found no eligibility row at all,
-          // which is what "unknown" is for. A status that is present but not in
-          // the vocabulary is the anomaly worth reporting.
-          if (!rowStatus && row.eligibilityStatus != null) {
-            unexpectedStatuses.add(String(statusKey));
-          }
-
-          const existing = bestByDestination.get(row.code);
-          if (!existing) {
-            bestByDestination.set(row.code, {
-              name: row.name,
-              continent: row.continent,
-              status: rowStatus ?? "unknown",
-              maxStayDays: rowStatus ? row.maxStayDays : null,
-              sourceKind: rowStatus ? row.sourceKind : null,
-              sourceUrls: rowStatus ? row.sourceUrls : null,
-              lastVerifiedAt: rowStatus ? row.lastVerifiedAt : null,
-              lastUpdated: rowStatus ? row.lastUpdated : null,
-            });
-            continue;
-          }
-
-          if (
-            rowStatus &&
-            (existing.status === "unknown" ||
-              STATUS_PRIORITY[rowStatus] < STATUS_PRIORITY[existing.status])
-          ) {
-            existing.status = rowStatus;
-            existing.maxStayDays = row.maxStayDays;
-            existing.sourceKind = row.sourceKind;
-            existing.sourceUrls = row.sourceUrls;
-            existing.lastVerifiedAt = row.lastVerifiedAt;
-            existing.lastUpdated = row.lastUpdated;
-          }
-        }
-
-        if (unexpectedStatuses.size > 0) {
-          console.error(
-            JSON.stringify({
-              type: "unexpected_eligibility_status",
-              passportCode: normalizedPassport,
-              statuses: [...unexpectedStatuses],
-              destinations: rows.length,
-            })
-          );
-        }
-
-        const passportRow = passportResult[0];
-
-        const destinations: PassportDestinationEntry[] = [
-          ...bestByDestination.entries(),
-        ].map(([code, info]) => ({
-          destinationCode: code,
-          destinationName: info.name || code,
-          continent: info.continent,
-          eligibilityStatus: info.status,
-          ...(info.maxStayDays ? { maxStayDays: info.maxStayDays } : {}),
-          sourceKind: info.sourceKind ?? null,
-          sourceUrls: info.sourceUrls ?? null,
-          lastVerifiedAt: info.lastVerifiedAt ?? null,
-          lastUpdated: info.lastUpdated ?? null,
-        }));
-
-        destinations.sort(
-          (a, b) =>
-            STATUS_PRIORITY[a.eligibilityStatus] -
-              STATUS_PRIORITY[b.eligibilityStatus] ||
-            a.destinationName.localeCompare(b.destinationName)
+        return mapPassportMobility(
+          await queryPassportMobility(normalizedPassport, locale),
+          normalizedPassport
         );
-
-        const statusCounts = emptyStatusCounts();
-        for (const destination of destinations) {
-          statusCounts[destination.eligibilityStatus] += 1;
-        }
-        const mobilityScore = MOBILITY_STATUSES.reduce(
-          (sum, status) => sum + statusCounts[status],
-          0
-        );
-
-        // "As of" is the newest update across the rows this passport actually
-        // has. Rows with no status are the left-join misses (no record), so
-        // they do not date the data.
-        const dataAsOf = rows.reduce<string | null>((latest, row) => {
-          if (!row.eligibilityStatus || !row.lastUpdated) return latest;
-          const timestamp = new Date(row.lastUpdated);
-          if (Number.isNaN(timestamp.getTime())) return latest;
-          const iso = timestamp.toISOString().slice(0, 10);
-          return !latest || iso > latest ? iso : latest;
-        }, null);
-
-        return {
-          passportCode: normalizedPassport,
-          passportName: passportRow.name || normalizedPassport,
-          destinations,
-          mobilityScore,
-          statusCounts,
-          dataAsOf,
-        };
       } catch (error) {
         console.error(
           `Failed to get passport mobility for ${passportCode}:`,
@@ -907,15 +709,4 @@ export async function getAffiliatePartnersForVisaType(
   );
 
   return cachedFn();
-}
-
-function emptyStatusCounts(): Record<PassportDestinationStatus, number> {
-  return {
-    visa_free: 0,
-    on_arrival: 0,
-    eta: 0,
-    required: 0,
-    unknown: 0,
-    not_allowed: 0,
-  };
 }

@@ -366,3 +366,70 @@ export async function queryAffiliatePartnersForVisaType(visaTypeId: number) {
     )
     .orderBy(asc(affiliatePartners.priority));
 }
+
+/**
+ * Two reads for one passport: every destination with this passport's
+ * eligibility row if there is one, and the passport country's own row.
+ *
+ * Returned together because they are independent and the caller needs both.
+ */
+export async function queryPassportMobility(
+  normalizedPassport: string,
+  locale: string
+) {
+  const db = getDb();
+
+  return Promise.all([
+    db
+      .select({
+        code: countries.code,
+        name: countriesI18n.name,
+        continent: countries.continent,
+        eligibilityStatus: visaEligibility.eligibilityStatus,
+        maxStayDays: visaEligibility.maxStayDays,
+        lastUpdated: visaEligibility.lastUpdated,
+        sourceKind: visaEligibility.sourceKind,
+        sourceUrls: visaEligibility.sourceUrls,
+        lastVerifiedAt: visaEligibility.lastVerifiedAt,
+      })
+      .from(countries)
+      .leftJoin(
+        countriesI18n,
+        and(
+          eq(countries.code, countriesI18n.countryCode),
+          eq(countriesI18n.locale, locale)
+        )
+      )
+      .leftJoin(
+        visaEligibility,
+        and(
+          eq(visaEligibility.destinationCode, countries.code),
+          eq(visaEligibility.passportCode, normalizedPassport),
+          eq(visaEligibility.isActive, true),
+          isNull(visaEligibility.deletedAt)
+        )
+      )
+      .where(and(eq(countries.isActive, true), isNull(countries.deletedAt))),
+    db
+      .select({
+        code: countries.code,
+        name: countriesI18n.name,
+      })
+      .from(countries)
+      .leftJoin(
+        countriesI18n,
+        and(
+          eq(countries.code, countriesI18n.countryCode),
+          eq(countriesI18n.locale, locale)
+        )
+      )
+      .where(
+        and(
+          eq(countries.code, normalizedPassport),
+          eq(countries.isActive, true),
+          isNull(countries.deletedAt)
+        )
+      )
+      .limit(1),
+  ]);
+}
