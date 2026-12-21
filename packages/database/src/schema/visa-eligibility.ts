@@ -29,6 +29,10 @@ export const visaEligibility = sqliteTable(
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
     isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
+    // Where an editor verified this row against an official page, and when.
+    // Null means dataset-sourced, which is what most rows still are.
+    sourceUrl: text("source_url"),
+    lastVerifiedAt: integer("last_verified_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),

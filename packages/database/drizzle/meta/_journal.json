@@ -78,6 +78,34 @@
       "when": 1797826200000,
       "tag": "0014_retire_contradicting_seed_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797826300000,
+      "tag": "0015_visa_eligibility_source_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797826400000,
+      "tag": "0016_verified_batch_1_ae_sa_us_gb_de",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797826500000,
+      "tag": "0017_verified_batch_2_fr_tr_ca_it_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797826600000,
+      "tag": "0018_verified_batch_3_th_jp_cn_my_id",
+      "breakpoints": true
     }
   ]
 }
