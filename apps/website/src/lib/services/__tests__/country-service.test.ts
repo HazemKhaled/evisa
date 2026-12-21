@@ -497,6 +497,39 @@ describe("Country Service", () => {
       }
     });
 
+    it("follows the caller's array even when the database answers in another order", async () => {
+      // The cache key is the sorted code set, so two pages showing the same
+      // countries share one entry and the entry's own order is whatever the
+      // first caller's query returned. The result must still follow the array
+      // the caller passed, or the pills render in a different order per page.
+      mockDbConnection.getDb.mockReturnValue({
+        select: () => {
+          const chain = {
+            from: () => chain,
+            leftJoin: () => chain,
+            where: () => chain,
+            then: (
+              onFulfilled: (rows: unknown[]) => unknown,
+              onRejected?: (reason: unknown) => unknown
+            ) =>
+              Promise.resolve(
+                ["FR", "US", "GB"].map(code => ({
+                  code,
+                  name: code,
+                  heroImage: null,
+                  localizedName: `Name ${code}`,
+                  about: null,
+                }))
+              ).then(onFulfilled, onRejected),
+          };
+          return chain;
+        },
+      } as unknown as ReturnType<typeof mockDbConnection.getDb>);
+
+      const result = await getCountriesByCodes(["US", "GB", "FR"], "en");
+      expect(result.map(country => country.code)).toEqual(["US", "GB", "FR"]);
+    });
+
     it("returns [] when the database throws (not cached; secondary UI)", async () => {
       mockDbConnection.getDb.mockImplementation(() => {
         throw new Error("Database connection failed");
