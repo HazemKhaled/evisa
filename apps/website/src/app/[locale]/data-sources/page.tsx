@@ -14,10 +14,16 @@ import { generateStaticPageMetadata } from "@/lib/metadata/static-page-metadata"
 /**
  * Where the visa eligibility data comes from and under what licence.
  *
- * Both source datasets are CC BY-SA 4.0, which requires attribution wherever
- * the derived data is published. This page is that attribution: linked from the
- * footer, listed in the sitemap, and stated in metadata so a crawler reads it
- * as well as a person.
+ * The two live source datasets are CC BY-SA 4.0, which requires attribution
+ * wherever the derived data is published. The archived Passport Index snapshot
+ * is MIT, and the rows imported from it are still served, so it is credited
+ * here too. This page is that attribution: linked from the footer, listed in
+ * the sitemap, and stated in metadata so a crawler reads it as well as a
+ * person.
+ *
+ * It also states what the data is not: no eligibility row comes from a
+ * government publication, which is the one thing a reader would otherwise
+ * assume a visa site had checked.
  */
 
 interface DataSourcesPageProps {
@@ -26,6 +32,7 @@ interface DataSourcesPageProps {
 
 const TRAVELNOW_URL = "https://travelnow.info/open-data/";
 const RIEDEL_URL = "https://riedel-david.github.io/Visa-requirements/";
+const PASSPORT_INDEX_URL = "https://github.com/ilyankou/passport-index-dataset";
 const LICENCE_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
 
 export async function generateMetadata({
@@ -74,6 +81,11 @@ export default async function DataSourcesPage({
       name: t("dataSources.riedelName"),
       description: t("dataSources.riedelDescription"),
       url: RIEDEL_URL,
+    },
+    {
+      name: t("dataSources.passportIndexName"),
+      description: t("dataSources.passportIndexDescription"),
+      url: PASSPORT_INDEX_URL,
     },
   ];
 
@@ -131,6 +143,13 @@ export default async function DataSourcesPage({
               CC BY-SA 4.0
             </a>
             .
+          </p>
+
+          <h2 className="mt-10 text-2xl font-bold text-gray-900">
+            {t("dataSources.governmentHeading")}
+          </h2>
+          <p className="mt-4 leading-7">
+            {t("dataSources.governmentBody")}
           </p>
 
           <h2 className="mt-10 text-2xl font-bold text-gray-900">

@@ -296,15 +296,19 @@
   "dataSources": {
     "title": "Datenquellen",
     "subtitle": "Woher die Visum- und Einreiseinformationen auf dieser Website stammen und unter welcher Lizenz sie stehen.",
-    "intro": "Die Einreiseberechtigung auf dieser Website stammt aus zwei von der Community gepflegten offenen Datensätzen. Wo beide Quellen bei einer Regel übereinstimmen, veröffentlichen wir sie; wo sie voneinander abweichen, prüft eine Redakteurin oder ein Redakteur das Paar, bevor sich etwas ändert.",
-    "sourcesHeading": "Die beiden Quellen",
+    "intro": "Die Einreiseberechtigung auf dieser Website stammt aus zwei laufend aktualisierten offenen Datensätzen der Community und einem archivierten Schnappschuss. Wo beide laufenden Quellen bei einer Regel übereinstimmen, veröffentlichen wir sie; wo sie voneinander abweichen, prüft eine Redakteurin oder ein Redakteur das Paar, bevor sich etwas ändert.",
+    "sourcesHeading": "Die Quellen",
     "travelnowName": "Offene Daten von travelnow.info",
     "travelnowDescription": "Eine täglich aktualisierte Matrix der Visa-Anforderungen für 200 Pässe und 205 Reiseziele, aufgebaut auf Wikipedia.",
     "riedelName": "Riedel-Datensatz zu Visa-Anforderungen",
     "riedelDescription": "Ein wöchentlicher Datensatz der Visa-Anforderungen je Pass, aus Wikipedia über eine veröffentlichte Pipeline ausgelesen.",
+    "passportIndexName": "Passport-Index-Schnappschuss",
+    "passportIndexDescription": "Der archivierte Datensatz hinter den bis März 2026 importierten Zeilen: Visa-Anforderungen für 199 Pässe, veröffentlicht unter der MIT-Lizenz und aufgebaut auf passportindex.org. Die Ursprungsquelle wurde zuletzt am 12. Januar 2025 aktualisiert.",
     "licenceHeading": "Lizenz",
-    "licenceBody": "Beide Datensätze stehen unter der Lizenz Creative Commons Attribution-ShareAlike 4.0. Wir nennen beide Quellen auf dieser Seite, und die abgeleiteten Daten, die wir veröffentlichen, bleiben unter derselben Lizenz.",
+    "licenceBody": "Die beiden laufenden Datensätze stehen unter der Lizenz Creative Commons Attribution-ShareAlike 4.0, der Passport-Index-Schnappschuss unter der MIT-Lizenz. Wir nennen alle drei Quellen auf dieser Seite, und die abgeleiteten Daten, die wir veröffentlichen, bleiben unter CC BY-SA 4.0.",
     "derivedHeading": "Was wir ändern",
-    "derivedBody": "Wir führen die beiden Datensätze zusammen, übertragen ihre Statusvokabulare auf unseres und vergleichen sie Paar für Paar. Wikipedia ist der Ursprung beider, ein Fehler in einem von beiden kann uns also erreichen; bestätigen Sie die Einreisebestimmungen vor der Reise immer bei der Botschaft oder Regierung des Reiseziels."
+    "derivedBody": "Wir führen die beiden Datensätze zusammen, übertragen ihre Statusvokabulare auf unseres und vergleichen sie Paar für Paar. Wikipedia ist der Ursprung beider, ein Fehler in einem von beiden kann uns also erreichen; bestätigen Sie die Einreisebestimmungen vor der Reise immer bei der Botschaft oder Regierung des Reiseziels.",
+    "governmentHeading": "Was nicht von staatlichen Stellen stammt",
+    "governmentBody": "Keine Zeile zur Einreiseberechtigung auf dieser Website stammt aus einer amtlichen Veröffentlichung. Jeder Status ist die Lesart eines Community-Datensatzes von Wikipedia oder von passportindex.org; ein Fehler in einem von beiden kann uns erreichen, und eine Regel kann sich ändern, bevor ein Datensatz nachzieht. Die vor März 2026 aus dem Schnappschuss importierten Zeilen wurden nicht gegen die beiden laufenden Quellen nachgeprüft. Eine amtliche Quelle nennen wir nur, wo eine Redakteurin oder ein Redakteur Gebühr und Anforderungen eines Visumtyps geprüft hat; bestätigen Sie die Einreisebestimmungen vor der Reise immer bei der Botschaft oder Regierung des Reiseziels."
   }
 }

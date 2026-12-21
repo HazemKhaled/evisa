@@ -296,15 +296,19 @@
   "dataSources": {
     "title": "Fontes de dados",
     "subtitle": "De onde vêm as informações sobre vistos e elegibilidade deste site, e sob qual licença.",
-    "intro": "A elegibilidade de vistos neste site vem de dois conjuntos de dados abertos mantidos pela comunidade. Quando as duas fontes concordam em uma regra, nós a publicamos; quando discordam, um editor revisa o par antes de qualquer mudança.",
-    "sourcesHeading": "As duas fontes",
+    "intro": "A elegibilidade de vistos neste site vem de dois conjuntos de dados abertos mantidos pela comunidade e de uma cópia arquivada. Quando as duas fontes ativas concordam em uma regra, nós a publicamos; quando discordam, um editor revisa o par antes de qualquer mudança.",
+    "sourcesHeading": "As fontes",
     "travelnowName": "Dados abertos do travelnow.info",
     "travelnowDescription": "Uma matriz atualizada diariamente com os requisitos de visto para 200 passaportes e 205 destinos, construída a partir da Wikipédia.",
     "riedelName": "Conjunto de dados Riedel sobre requisitos de visto",
     "riedelDescription": "Um conjunto de dados semanal de requisitos de visto por passaporte, extraído da Wikipédia por um pipeline publicado.",
+    "passportIndexName": "Cópia do Passport Index",
+    "passportIndexDescription": "O conjunto de dados arquivado de onde vêm as linhas importadas até março de 2026: requisitos de visto para 199 passaportes, publicado sob a licença MIT e construído a partir do passportindex.org. Sua origem foi atualizada pela última vez em 12 de janeiro de 2025.",
     "licenceHeading": "Licença",
-    "licenceBody": "Os dois conjuntos de dados são publicados sob a licença Creative Commons Atribuição-CompartilhaIgual 4.0. Damos crédito às duas fontes nesta página, e os dados derivados que publicamos permanecem sob a mesma licença.",
+    "licenceBody": "Os dois conjuntos de dados ativos são publicados sob a licença Creative Commons Atribuição-CompartilhaIgual 4.0, e a cópia do Passport Index sob a licença MIT. Damos crédito às três fontes nesta página, e os dados derivados que publicamos permanecem sob CC BY-SA 4.0.",
     "derivedHeading": "O que mudamos",
-    "derivedBody": "Unimos os dois conjuntos de dados, mapeamos seus vocabulários de status para o nosso e os comparamos par a par. A Wikipédia é a origem dos dois, então um erro em qualquer um deles pode chegar até nós; confirme sempre os requisitos de entrada com a embaixada ou o governo do destino antes de viajar."
+    "derivedBody": "Unimos os dois conjuntos de dados, mapeamos seus vocabulários de status para o nosso e os comparamos par a par. A Wikipédia é a origem dos dois, então um erro em qualquer um deles pode chegar até nós; confirme sempre os requisitos de entrada com a embaixada ou o governo do destino antes de viajar.",
+    "governmentHeading": "O que não vem de uma fonte governamental",
+    "governmentBody": "Nenhuma linha de elegibilidade deste site vem de uma publicação governamental. Cada status é a leitura de um conjunto de dados da comunidade da Wikipédia ou do passportindex.org, então um erro em qualquer um dos dois pode chegar até nós, e uma regra pode mudar antes que o conjunto de dados acompanhe. As linhas importadas da cópia arquivada antes de março de 2026 não foram reconferidas com as duas fontes ativas. Só citamos uma fonte oficial quando um editor verificou a taxa e os requisitos de um tipo de visto; confirme sempre os requisitos de entrada com a embaixada ou o governo do destino antes de viajar."
   }
 }
