@@ -153,6 +153,13 @@ export interface CachePurgeResult {
   success: boolean;
   results: Record<string, Record<string, boolean>>;
   /**
+   * What the website reported for each tag it was asked to expire, keyed by
+   * tag. Empty when the call sent no tags. A `false` here means the website
+   * accepted the request but the tag did not expire, which is worth telling
+   * the caller: the page will re-render from the previous data entries.
+   */
+  revalidatedTags?: Record<string, boolean>;
+  /**
    * Set when the purge did not happen. The write itself succeeded, so the
    * caller still reports success; this is the part that says the public site
    * may keep serving the previous page until a later purge lands.
@@ -212,8 +219,13 @@ export async function purgePublicSiteIncrementalCache(
 
       const data = (await response.json()) as {
         results?: Record<string, Record<string, boolean>>;
+        revalidatedTags?: Record<string, boolean>;
       };
-      return { success: true, results: data.results || {} };
+      return {
+        success: true,
+        results: data.results || {},
+        revalidatedTags: data.revalidatedTags || {},
+      };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
       console.warn(

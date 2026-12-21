@@ -26,7 +26,11 @@ describe("public site incremental cache purge", () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ({ success: true, results: {}, revalidatedTags: {} }),
+      json: async () => ({
+        success: true,
+        results: {},
+        revalidatedTags: { visas: true },
+      }),
     });
   });
 
@@ -62,6 +66,16 @@ describe("public site incremental cache purge", () => {
         "blog-es",
       ])
     );
+  });
+
+  it("returns what the website reported for the tags it expired", async () => {
+    const result = await purgePublicSiteIncrementalCache(
+      ["/en"],
+      ["page"],
+      ["visas"]
+    );
+
+    expect(result.revalidatedTags).toEqual({ visas: true });
   });
 
   it("sends no tags when the caller asks only for path purging", async () => {
