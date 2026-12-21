@@ -9,7 +9,10 @@
 -- about text is hand-written and better than the generated copy in the seed.
 --
 -- 361 rows across 7 locales. Running it twice changes nothing.
--- It has not been run against D1.
+-- Applied by hand to production on 2026-12-21 before the merge (368 rows
+-- written). Renumbered to 0016 so it no longer shares a number with the
+-- drizzle migrations 0013_country_translation_gaps.sql and
+-- 0014_restore_kiribati.sql that #273 adds.
 
 UPDATE countries_i18n SET name_long = 'États-Unis d''Amérique' WHERE country_code = 'US' AND locale = 'fr';
 UPDATE countries_i18n SET name_long = 'Stati Uniti d''America' WHERE country_code = 'US' AND locale = 'it';
