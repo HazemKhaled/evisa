@@ -4,6 +4,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { isKnownTag } from "@/lib/cache/keys";
 import { computeCacheKey } from "@/lib/cache-purge";
 
 interface PurgeRequestBody {
@@ -158,6 +159,15 @@ export async function POST(request: NextRequest) {
     // re-rendered below reads fresh rows instead of the previous list.
     const revalidatedTags: Record<string, boolean> = {};
     for (const tag of tags) {
+      // A tag nobody builds expires nothing and still reports success, which
+      // is how a typo on the sending side costs someone an afternoon. Log it
+      // and pass it through: a working purge must not start failing.
+      if (!isKnownTag(tag)) {
+        console.warn(
+          `Cache purge: "${tag}" is not a tag this site builds; it will expire nothing.`
+        );
+      }
+
       try {
         revalidateTag(tag, { expire: 0 });
         revalidatedTags[tag] = true;

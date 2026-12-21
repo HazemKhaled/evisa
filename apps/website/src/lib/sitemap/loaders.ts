@@ -15,6 +15,7 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { cacheEntry } from "@/lib/cache/keys";
 import { visaVerifiedSql } from "@/lib/utils/visa-verification-sql";
 
 /** Minimal blog fields needed for sitemap generation (no post body). */
@@ -92,8 +93,7 @@ export async function getBlogPostsForSitemap(
         tags: tagsByPostId.get(row.id) ?? [],
       }));
     },
-    ["sitemap-blog-posts-v2", locale],
-    { tags: ["blog", "sitemap-blog", `blog-${locale}`], revalidate: 86400 }
+    ...cacheEntry.sitemapBlogPostsV2(locale)
   );
 
   return cachedFn();
@@ -131,8 +131,7 @@ export async function getActiveVisaTypesForSitemap(): Promise<
           )
         );
     },
-    ["sitemap-verified-visa-types"],
-    { tags: ["visas", "sitemap-visas"], revalidate: 86400 }
+    ...cacheEntry.sitemapVerifiedVisaTypes()
   );
 
   return cachedFn();

@@ -20,6 +20,7 @@ import {
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
+import { cacheEntry } from "@/lib/cache/keys";
 import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
 import { visaVerifiedSql } from "@/lib/utils/visa-verification-sql";
 
@@ -342,8 +343,7 @@ export async function getAllCountries(
         throw error;
       }
     },
-    ["all-countries", locale],
-    { tags: ["countries", `countries-${locale}`], revalidate: 86400 }
+    ...cacheEntry.allCountries(locale)
   );
 
   return cachedFn();
@@ -605,14 +605,12 @@ export async function getDestinationsListWithMetadata(
   const cachedFn = unstable_cache(
     async (): Promise<DestinationMetadata[]> =>
       queryDestinationsList(locale, validatedLimit, validatedSortBy, continent),
-    [
-      "destinations",
+    ...cacheEntry.destinations(
       locale,
       validatedLimit.toString(),
       validatedSortBy,
-      continent ?? "all",
-    ],
-    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+      continent ?? "all"
+    )
   );
 
   return cachedFn();
@@ -665,8 +663,7 @@ export async function getCatalogDestinations(
 
       return destinations;
     },
-    ["catalog-destinations", locale],
-    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+    ...cacheEntry.catalogDestinations(locale)
   );
 
   return cachedFn();
@@ -861,16 +858,14 @@ export async function getDestinationsListWithMetadataPaginated(
         };
       }
     },
-    [
-      "destinations-paginated",
+    ...cacheEntry.destinationsPaginated(
       locale,
       validatedLimit.toString(),
       validatedOffset.toString(),
       validatedSortBy,
       search ?? "",
-      continent ?? "all",
-    ],
-    { tags: ["destinations", `destinations-${locale}`], revalidate: 86400 }
+      continent ?? "all"
+    )
   );
 
   try {
@@ -954,8 +949,7 @@ export const getDestinationContinents = unstable_cache(
       throw error;
     }
   },
-  ["continents"], // Cache key: [continents] - continent list is global
-  { tags: ["destinations", "continents"], revalidate: 86400 }
+  ...cacheEntry.continents()
 );
 
 /**
@@ -1123,15 +1117,7 @@ export async function getDestinationDetails(
         throw error;
       }
     },
-    ["destination", destinationCode, locale],
-    {
-      tags: [
-        "destinations",
-        `destination-${destinationCode}`,
-        `destinations-${locale}`,
-      ],
-      revalidate: 86400,
-    }
+    ...cacheEntry.destination(destinationCode, locale)
   );
 
   return cachedFn();
@@ -1280,8 +1266,7 @@ export async function getDestinationsForSitemap(): Promise<string[]> {
         throw error;
       }
     },
-    ["sitemap-destinations"],
-    { tags: ["destinations", "sitemap-destinations"], revalidate: 86400 }
+    ...cacheEntry.sitemapDestinations()
   );
 
   return cachedFn();

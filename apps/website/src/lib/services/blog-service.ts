@@ -30,6 +30,7 @@ import {
 import { unstable_cache } from "next/cache";
 
 import { languages } from "@/app/i18n/settings";
+import { cacheEntry } from "@/lib/cache/keys";
 import { MIN_INDEXABLE_TAG_POSTS } from "@/lib/seo-metadata";
 
 import type {
@@ -204,8 +205,7 @@ export async function getAllBlogPostSlugsLimited(
         throw error;
       }
     },
-    ["blog-post-slugs-limited", postsPerLanguage.toString()],
-    { tags: ["blog", "blog-slugs"], revalidate: 86400 }
+    ...cacheEntry.blogPostSlugsLimited(postsPerLanguage.toString())
   );
 
   return cachedFn();
@@ -255,8 +255,7 @@ export async function getAllBlogPosts(
         throw error;
       }
     },
-    ["all-blog-posts", locale, limit?.toString() || "all"],
-    { tags: ["blog", `blog-${locale}`], revalidate: 86400 }
+    ...cacheEntry.allBlogPosts(locale, limit?.toString() || "all")
   );
 
   return cachedFn();
@@ -420,13 +419,11 @@ export async function getBlogPostsByDestination(
         throw error;
       }
     },
-    [
-      "blog-posts-by-destination",
+    ...cacheEntry.blogPostsByDestination(
       destination,
       locale,
-      limit?.toString() || "unlimited",
-    ],
-    { tags: ["blog", "blog-by-destination", `blog-${locale}`] }
+      limit?.toString() || "unlimited"
+    )
   );
 
   return cachedFn();
@@ -480,8 +477,7 @@ export async function getBlogPostsByTag(
         throw error;
       }
     },
-    ["blog-posts-by-tag", tag, locale, limit?.toString() || "unlimited"],
-    { tags: ["blog", "blog-by-tag", `blog-${locale}`] }
+    ...cacheEntry.blogPostsByTag(tag, locale, limit?.toString() || "unlimited")
   );
 
   return cachedFn();
@@ -688,15 +684,13 @@ export async function getRelatedBlogPostsOptimized(
         throw error;
       }
     },
-    [
-      "related-blog-posts-optimized",
+    ...cacheEntry.relatedBlogPostsOptimized(
       currentPostSlug,
       locale,
       destinations.join(","),
       tags.join(","),
-      limit?.toString() || "3",
-    ],
-    { tags: ["blog", "blog-related", `blog-${locale}`] }
+      limit?.toString() || "3"
+    )
   );
 
   return cachedFn();
@@ -771,8 +765,11 @@ export async function getRelatedBlogPosts(
         throw error;
       }
     },
-    ["related-blog-posts", destination, locale, limit?.toString() || "3"],
-    { tags: ["blog", "blog-related", `blog-${locale}`] }
+    ...cacheEntry.relatedBlogPosts(
+      destination,
+      locale,
+      limit?.toString() || "3"
+    )
   );
 
   return cachedFn();
@@ -850,8 +847,7 @@ export async function getBlogPostBySlug(
     // Cache the found result
     const cachedFn = unstable_cache(
       async () => convertDbToBlogPostData(result.post, result.i18n, tags),
-      ["blog-post-by-slug", slug, locale],
-      { tags: ["blog", `blog-${locale}`, `blog-${slug}`], revalidate: 2592000 }
+      ...cacheEntry.blogPostBySlug(slug, locale)
     );
 
     return cachedFn();
@@ -897,8 +893,7 @@ export async function getTagDisplayName(
         throw error;
       }
     },
-    ["tag-name", slug, locale],
-    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+    ...cacheEntry.tagName(slug, locale)
   );
 
   return cachedFn();
@@ -929,8 +924,7 @@ export async function getAllTagsForLocale(locale: string): Promise<string[]> {
         throw error;
       }
     },
-    ["all-tags-for-locale", locale],
-    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+    ...cacheEntry.allTagsForLocale(locale)
   );
 
   return cachedFn();
@@ -973,8 +967,7 @@ export async function getIndexableTagsForLocale(
         throw error;
       }
     },
-    ["indexable-tags-for-locale", locale],
-    { tags: ["blog", "blog-tags", `blog-${locale}`], revalidate: 86400 }
+    ...cacheEntry.indexableTagsForLocale(locale)
   );
 
   return cachedFn();
@@ -1020,8 +1013,7 @@ export async function getAllDestinationsForLocale(
         throw error;
       }
     },
-    ["all-destinations-for-locale", locale],
-    { tags: ["blog", "blog-destinations", `blog-${locale}`] }
+    ...cacheEntry.allDestinationsForLocale(locale)
   );
 
   return cachedFn();
@@ -1156,8 +1148,7 @@ export async function getFeaturedBlogPosts(
         throw error;
       }
     },
-    ["featured-blog-posts", locale],
-    { tags: ["blog", "blog-featured", `blog-${locale}`], revalidate: 86400 }
+    ...cacheEntry.featuredBlogPosts(locale)
   );
 
   return cachedFn();
@@ -1202,8 +1193,7 @@ export async function getPublishedLocalesForBlogSlug(
         throw error;
       }
     },
-    ["blog-post-locales-by-slug", slug],
-    { tags: ["blog", `blog-${slug}`], revalidate: 2592000 }
+    ...cacheEntry.blogPostLocalesBySlug(slug)
   );
 
   return cachedFn();
@@ -1241,8 +1231,7 @@ export async function getLocalesWithDestinationBlogPosts(
         throw error;
       }
     },
-    ["destination-blog-locales", destination],
-    { tags: ["blog", "blog-by-destination"], revalidate: 86400 }
+    ...cacheEntry.destinationBlogLocales(destination)
   );
 
   return cachedFn();
@@ -1277,8 +1266,7 @@ export async function getAllUniqueTagsAcrossLocales(): Promise<string[]> {
         throw error;
       }
     },
-    ["all-unique-tags-across-locales"],
-    { tags: ["blog", "blog-tags-all-locales"], revalidate: 86400 }
+    ...cacheEntry.allUniqueTagsAcrossLocales()
   );
 
   return cachedFn();
