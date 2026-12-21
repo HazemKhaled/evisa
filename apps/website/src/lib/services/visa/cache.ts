@@ -6,29 +6,42 @@
  */
 
 import {
-  affiliatePartners,
   and,
-  asc,
   countries,
   countriesI18n,
-  desc,
   eq,
   getDb,
   inArray,
   isNull,
-  sql,
   visaEligibility,
   visaEligibilityI18n,
-  visaTypeAffiliatePartners,
-  visaTypes,
-  visaTypesI18n,
 } from "@repo/database";
 import { unstable_cache } from "next/cache";
 
 import { cacheEntry } from "@/lib/cache/keys";
-import { formatVisaTypeLabel } from "@/lib/utils/visa-type-utils";
 import { isVisaRecordVerified } from "@/lib/utils/visa-verification";
 
+import type { PassportIndexStat } from "./mappers";
+import {
+  mapActiveCountryNames,
+  mapAffiliatePartnersForVisaType,
+  mapAllVisaTypes,
+  mapPassportCodesWithEligibility,
+  mapPassportIndexStats,
+  mapRandomVisaTypes,
+  mapVisaTypeById,
+  mapVisaTypesByDestination,
+} from "./mappers";
+import {
+  queryActiveCountryNames,
+  queryAffiliatePartnersForVisaType,
+  queryAllVisaTypes,
+  queryPassportCodesWithEligibility,
+  queryPassportIndexStats,
+  queryRandomVisaTypes,
+  queryVisaTypeById,
+  queryVisaTypesByDestination,
+} from "./queries";
 import type {
   AffiliateRoutingResult,
   EligibilityStatus,
@@ -278,32 +291,10 @@ export async function getPassportCodesWithEligibility(): Promise<string[]> {
   // eligibility data moves, so it is cached under the same `visas` tag the
   // ingest path already revalidates.
   const cachedFn = unstable_cache(
-    async (): Promise<string[]> => {
-      const db = getDb();
-      const rows = await db
-        .selectDistinct({ passportCode: visaEligibility.passportCode })
-        .from(visaEligibility)
-        .innerJoin(
-          countries,
-          and(
-            eq(visaEligibility.passportCode, countries.code),
-            eq(countries.isActive, true),
-            isNull(countries.deletedAt)
-          )
-        )
-        .where(
-          and(
-            eq(visaEligibility.isActive, true),
-            isNull(visaEligibility.deletedAt)
-          )
-        );
-      return rows
-        .map(row => row.passportCode?.trim().toUpperCase())
-        .filter(
-          (code): code is string => Boolean(code) && /^[A-Z]{2}$/.test(code)
-        )
-        .sort();
-    },
+    async (): Promise<string[]> =>
+      mapPassportCodesWithEligibility(
+        await queryPassportCodesWithEligibility()
+      ),
     ...cacheEntry.passportCodesWithEligibility()
   );
 
@@ -554,58 +545,8 @@ export async function getPassportMobility(
  * would come back empty.
  */
 const getPassportIndexStats = unstable_cache(
-  async (): Promise<
-    {
-      passportCode: string;
-      destinationCount: number;
-      mobilityScore: number;
-    }[]
-  > => {
-    const db = getDb();
-
-    // One row per passport-destination pair. `max` over the status column is
-    // "is any row for this pair a reachable one", which is exactly what
-    // `count(distinct case when … then destination end)` was counting.
-    const pairs = db
-      .select({
-        passportCode: visaEligibility.passportCode,
-        destinationCode: visaEligibility.destinationCode,
-        // `.as()` is required: drizzle refuses to reference a raw SQL field of a
-        // subquery without an alias, and throws while building the outer query.
-        isMobile:
-          sql<number>`max(case when ${visaEligibility.eligibilityStatus} in ('visa_free', 'on_arrival', 'eta') then 1 else 0 end)`.as(
-            "is_mobile"
-          ),
-      })
-      .from(visaEligibility)
-      .where(
-        and(
-          eq(visaEligibility.isActive, true),
-          isNull(visaEligibility.deletedAt),
-          sql`${visaEligibility.destinationCode} <> ${visaEligibility.passportCode}`,
-          // The active/deleted destination filter, kept as a membership test so
-          // it does not add one countries lookup per eligibility row.
-          sql`${visaEligibility.destinationCode} in (select ${countries.code} from ${countries} where ${countries.isActive} = 1 and ${countries.deletedAt} is null)`
-        )
-      )
-      .groupBy(visaEligibility.passportCode, visaEligibility.destinationCode)
-      .as("passport_destination_pairs");
-
-    const rows = await db
-      .select({
-        passportCode: pairs.passportCode,
-        destinationCount: sql<number>`count(*)`,
-        mobilityScore: sql<number>`sum(${pairs.isMobile})`,
-      })
-      .from(pairs)
-      .groupBy(pairs.passportCode);
-
-    return rows.map(row => ({
-      passportCode: (row.passportCode ?? "").trim().toUpperCase(),
-      destinationCount: Number(row.destinationCount) || 0,
-      mobilityScore: Number(row.mobilityScore) || 0,
-    }));
-  },
+  async (): Promise<PassportIndexStat[]> =>
+    mapPassportIndexStats(await queryPassportIndexStats()),
   ...cacheEntry.passportIndexStats()
 );
 
@@ -615,25 +556,8 @@ const getPassportIndexStats = unstable_cache(
  * plain rows for the same serialization reason as getPassportIndexStats.
  */
 const getActiveCountryNames = unstable_cache(
-  async (locale: string): Promise<{ code: string; name: string }[]> => {
-    const db = getDb();
-    const rows = await db
-      .select({ code: countries.code, name: countriesI18n.name })
-      .from(countries)
-      .leftJoin(
-        countriesI18n,
-        and(
-          eq(countries.code, countriesI18n.countryCode),
-          eq(countriesI18n.locale, locale)
-        )
-      )
-      .where(and(eq(countries.isActive, true), isNull(countries.deletedAt)));
-
-    return rows.map(row => ({
-      code: (row.code ?? "").trim().toUpperCase(),
-      name: row.name ?? "",
-    }));
-  },
+  async (locale: string): Promise<{ code: string; name: string }[]> =>
+    mapActiveCountryNames(await queryActiveCountryNames(locale)),
   ...cacheEntry.activeCountryNames()
 );
 
@@ -864,83 +788,7 @@ export async function getRandomVisaTypes(
   const cachedFn = unstable_cache(
     async (): Promise<VisaTypeWithI18n[]> => {
       try {
-        const db = getDb();
-
-        const results = await db
-          .select({
-            id: visaTypes.id,
-            destinationCode: visaTypes.destinationCode,
-            type: visaTypes.type,
-            duration: visaTypes.duration,
-            maxStay: visaTypes.maxStay,
-            processingTime: visaTypes.processingTime,
-            fee: visaTypes.fee,
-            currency: visaTypes.currency,
-            isFree: visaTypes.isFree,
-            sourceUrl: visaTypes.sourceUrl,
-            lastVerifiedAt: visaTypes.lastVerifiedAt,
-            maxStaySourceUrl: visaTypes.maxStaySourceUrl,
-            maxStayUpdatedAt: visaTypes.maxStayUpdatedAt,
-            requiresInterview: visaTypes.requiresInterview,
-            isMultiEntry: visaTypes.isMultiEntry,
-            requirements: visaTypes.requirements,
-            documents: visaTypes.documents,
-            // Localized text from visa_types_i18n; null means "use the base row".
-            localizedRequirements: visaTypesI18n.requirements,
-            localizedDocuments: visaTypesI18n.documents,
-            name: visaTypesI18n.name,
-            description: visaTypesI18n.description,
-            destinationName: countriesI18n.name,
-          })
-          .from(visaTypes)
-          .leftJoin(
-            visaTypesI18n,
-            and(
-              eq(visaTypes.id, visaTypesI18n.visaTypeId),
-              eq(visaTypesI18n.locale, locale)
-            )
-          )
-          .innerJoin(countries, eq(visaTypes.destinationCode, countries.code))
-          .leftJoin(
-            countriesI18n,
-            and(
-              eq(countries.code, countriesI18n.countryCode),
-              eq(countriesI18n.locale, locale)
-            )
-          )
-          .where(
-            and(
-              eq(visaTypes.isActive, true),
-              isNull(visaTypes.deletedAt),
-              eq(countries.isActive, true),
-              isNull(countries.deletedAt)
-            )
-          )
-          .orderBy(sql`RANDOM()`)
-          .limit(limit);
-
-        return results.map(result => ({
-          id: result.id,
-          type: result.type,
-          duration: result.duration,
-          maxStay: result.maxStay,
-          processingTime: result.processingTime,
-          fee: result.fee,
-          currency: result.currency,
-          isFree: result.isFree,
-          sourceUrl: result.sourceUrl,
-          lastVerifiedAt: result.lastVerifiedAt,
-          maxStaySourceUrl: result.maxStaySourceUrl,
-          maxStayUpdatedAt: result.maxStayUpdatedAt,
-          requiresInterview: result.requiresInterview,
-          isMultiEntry: result.isMultiEntry,
-          requirements: result.localizedRequirements ?? result.requirements,
-          documents: result.localizedDocuments ?? result.documents,
-          name: result.name || formatVisaTypeLabel(result.type),
-          description: result.description,
-          destinationCode: result.destinationCode,
-          destinationName: result.destinationName || result.destinationCode,
-        }));
+        return mapRandomVisaTypes(await queryRandomVisaTypes(locale, limit));
       } catch (error) {
         console.warn(
           `Failed to get random visa types for locale ${locale}:`,
@@ -966,79 +814,9 @@ export async function getVisaTypesByDestination(
   const cachedFn = unstable_cache(
     async (): Promise<VisaTypeWithI18n[]> => {
       try {
-        const db = getDb();
-
-        const results = await db
-          .select({
-            id: visaTypes.id,
-            destinationCode: visaTypes.destinationCode,
-            type: visaTypes.type,
-            duration: visaTypes.duration,
-            maxStay: visaTypes.maxStay,
-            processingTime: visaTypes.processingTime,
-            fee: visaTypes.fee,
-            currency: visaTypes.currency,
-            isFree: visaTypes.isFree,
-            sourceUrl: visaTypes.sourceUrl,
-            lastVerifiedAt: visaTypes.lastVerifiedAt,
-            requiresInterview: visaTypes.requiresInterview,
-            isMultiEntry: visaTypes.isMultiEntry,
-            requirements: visaTypes.requirements,
-            documents: visaTypes.documents,
-            // Localized text from visa_types_i18n; null means "use the base row".
-            localizedRequirements: visaTypesI18n.requirements,
-            localizedDocuments: visaTypesI18n.documents,
-            name: visaTypesI18n.name,
-            description: visaTypesI18n.description,
-            destinationName: countriesI18n.name,
-          })
-          .from(visaTypes)
-          .leftJoin(
-            visaTypesI18n,
-            and(
-              eq(visaTypes.id, visaTypesI18n.visaTypeId),
-              eq(visaTypesI18n.locale, locale)
-            )
-          )
-          .innerJoin(countries, eq(visaTypes.destinationCode, countries.code))
-          .leftJoin(
-            countriesI18n,
-            and(
-              eq(countries.code, countriesI18n.countryCode),
-              eq(countriesI18n.locale, locale)
-            )
-          )
-          .where(
-            and(
-              eq(countries.code, destinationCode),
-              eq(visaTypes.isActive, true),
-              isNull(visaTypes.deletedAt),
-              eq(countries.isActive, true),
-              isNull(countries.deletedAt)
-            )
-          )
-          .orderBy(desc(visaTypes.createdAt));
-
-        return results.map(result => ({
-          id: result.id,
-          type: result.type,
-          duration: result.duration,
-          maxStay: result.maxStay,
-          processingTime: result.processingTime,
-          fee: result.fee,
-          currency: result.currency,
-          isFree: result.isFree,
-          sourceUrl: result.sourceUrl,
-          lastVerifiedAt: result.lastVerifiedAt,
-          requiresInterview: result.requiresInterview,
-          isMultiEntry: result.isMultiEntry,
-          requirements: result.localizedRequirements ?? result.requirements,
-          documents: result.localizedDocuments ?? result.documents,
-          name: result.name || formatVisaTypeLabel(result.type),
-          description: result.description,
-          destinationCode: result.destinationCode,
-          destinationName: result.destinationName || result.destinationCode,
-        }));
+        return mapVisaTypesByDestination(
+          await queryVisaTypesByDestination(destinationCode, locale)
+        );
       } catch (error) {
         console.warn(
           `Failed to get visa types for destination ${destinationCode}:`,
@@ -1063,78 +841,7 @@ export async function getAllVisaTypes(
   const cachedFn = unstable_cache(
     async (): Promise<VisaTypeWithI18n[]> => {
       try {
-        const db = getDb();
-
-        const results = await db
-          .select({
-            id: visaTypes.id,
-            destinationCode: visaTypes.destinationCode,
-            type: visaTypes.type,
-            duration: visaTypes.duration,
-            maxStay: visaTypes.maxStay,
-            processingTime: visaTypes.processingTime,
-            fee: visaTypes.fee,
-            currency: visaTypes.currency,
-            isFree: visaTypes.isFree,
-            sourceUrl: visaTypes.sourceUrl,
-            lastVerifiedAt: visaTypes.lastVerifiedAt,
-            requiresInterview: visaTypes.requiresInterview,
-            isMultiEntry: visaTypes.isMultiEntry,
-            requirements: visaTypes.requirements,
-            documents: visaTypes.documents,
-            // Localized text from visa_types_i18n; null means "use the base row".
-            localizedRequirements: visaTypesI18n.requirements,
-            localizedDocuments: visaTypesI18n.documents,
-            name: visaTypesI18n.name,
-            description: visaTypesI18n.description,
-            destinationName: countriesI18n.name,
-          })
-          .from(visaTypes)
-          .leftJoin(
-            visaTypesI18n,
-            and(
-              eq(visaTypes.id, visaTypesI18n.visaTypeId),
-              eq(visaTypesI18n.locale, locale)
-            )
-          )
-          .innerJoin(countries, eq(visaTypes.destinationCode, countries.code))
-          .leftJoin(
-            countriesI18n,
-            and(
-              eq(countries.code, countriesI18n.countryCode),
-              eq(countriesI18n.locale, locale)
-            )
-          )
-          .where(
-            and(
-              eq(visaTypes.isActive, true),
-              isNull(visaTypes.deletedAt),
-              eq(countries.isActive, true),
-              isNull(countries.deletedAt)
-            )
-          )
-          .orderBy(desc(visaTypes.createdAt));
-
-        return results.map(result => ({
-          id: result.id,
-          type: result.type,
-          duration: result.duration,
-          maxStay: result.maxStay,
-          processingTime: result.processingTime,
-          fee: result.fee,
-          currency: result.currency,
-          isFree: result.isFree,
-          sourceUrl: result.sourceUrl,
-          lastVerifiedAt: result.lastVerifiedAt,
-          requiresInterview: result.requiresInterview,
-          isMultiEntry: result.isMultiEntry,
-          requirements: result.localizedRequirements ?? result.requirements,
-          documents: result.localizedDocuments ?? result.documents,
-          name: result.name || formatVisaTypeLabel(result.type),
-          description: result.description,
-          destinationCode: result.destinationCode,
-          destinationName: result.destinationName || result.destinationCode,
-        }));
+        return mapAllVisaTypes(await queryAllVisaTypes(locale));
       } catch (error) {
         console.warn(
           `Failed to get all visa types for locale ${locale}:`,
@@ -1160,84 +867,7 @@ export async function getVisaTypeById(
   const cachedFn = unstable_cache(
     async (): Promise<VisaTypeWithI18n | null> => {
       try {
-        const db = getDb();
-
-        const results = await db
-          .select({
-            id: visaTypes.id,
-            destinationCode: visaTypes.destinationCode,
-            type: visaTypes.type,
-            duration: visaTypes.duration,
-            maxStay: visaTypes.maxStay,
-            processingTime: visaTypes.processingTime,
-            fee: visaTypes.fee,
-            currency: visaTypes.currency,
-            isFree: visaTypes.isFree,
-            sourceUrl: visaTypes.sourceUrl,
-            lastVerifiedAt: visaTypes.lastVerifiedAt,
-            requiresInterview: visaTypes.requiresInterview,
-            isMultiEntry: visaTypes.isMultiEntry,
-            requirements: visaTypes.requirements,
-            documents: visaTypes.documents,
-            // Localized text from visa_types_i18n; null means "use the base row".
-            localizedRequirements: visaTypesI18n.requirements,
-            localizedDocuments: visaTypesI18n.documents,
-            name: visaTypesI18n.name,
-            description: visaTypesI18n.description,
-            destinationName: countriesI18n.name,
-          })
-          .from(visaTypes)
-          .leftJoin(
-            visaTypesI18n,
-            and(
-              eq(visaTypes.id, visaTypesI18n.visaTypeId),
-              eq(visaTypesI18n.locale, locale)
-            )
-          )
-          .innerJoin(countries, eq(visaTypes.destinationCode, countries.code))
-          .leftJoin(
-            countriesI18n,
-            and(
-              eq(countries.code, countriesI18n.countryCode),
-              eq(countriesI18n.locale, locale)
-            )
-          )
-          .where(
-            and(
-              eq(visaTypes.id, visaTypeId),
-              eq(visaTypes.isActive, true),
-              isNull(visaTypes.deletedAt),
-              eq(countries.isActive, true),
-              isNull(countries.deletedAt)
-            )
-          )
-          .limit(1);
-
-        if (results.length === 0) {
-          return null;
-        }
-
-        const result = results[0];
-        return {
-          id: result.id,
-          type: result.type,
-          duration: result.duration,
-          maxStay: result.maxStay,
-          processingTime: result.processingTime,
-          fee: result.fee,
-          currency: result.currency,
-          isFree: result.isFree,
-          sourceUrl: result.sourceUrl,
-          lastVerifiedAt: result.lastVerifiedAt,
-          requiresInterview: result.requiresInterview,
-          isMultiEntry: result.isMultiEntry,
-          requirements: result.localizedRequirements ?? result.requirements,
-          documents: result.localizedDocuments ?? result.documents,
-          name: result.name || formatVisaTypeLabel(result.type),
-          description: result.description,
-          destinationCode: result.destinationCode,
-          destinationName: result.destinationName || result.destinationCode,
-        };
+        return mapVisaTypeById(await queryVisaTypeById(visaTypeId, locale));
       } catch (error) {
         console.warn(`Failed to get visa type by ID ${visaTypeId}:`, error);
         throw error;
@@ -1262,82 +892,9 @@ export async function getAffiliatePartnersForVisaType(
   const cachedFn = unstable_cache(
     async (): Promise<AffiliateRoutingResult> => {
       try {
-        const db = getDb();
-
-        const results = await db
-          .select({
-            id: affiliatePartners.id,
-            name: affiliatePartners.name,
-            domain: affiliatePartners.domain,
-            baseUrl: affiliatePartners.baseUrl,
-            slug: affiliatePartners.slug,
-            logoUrl: affiliatePartners.logoUrl,
-            commissionRate: affiliatePartners.commissionRate,
-            priority: affiliatePartners.priority,
-            isActive: affiliatePartners.isActive,
-            isAvailable: affiliatePartners.isAvailable,
-            countryRestrictions: affiliatePartners.countryRestrictions,
-            visaTypeAvailable: visaTypeAffiliatePartners.isAvailable,
-            visaTypePrimary: visaTypeAffiliatePartners.isPrimary,
-          })
-          .from(affiliatePartners)
-          .leftJoin(
-            visaTypeAffiliatePartners,
-            and(
-              eq(
-                affiliatePartners.id,
-                visaTypeAffiliatePartners.affiliatePartnerId
-              ),
-              eq(visaTypeAffiliatePartners.visaTypeId, visaTypeId),
-              isNull(visaTypeAffiliatePartners.deletedAt)
-            )
-          )
-          .where(
-            and(
-              eq(affiliatePartners.isActive, true),
-              eq(affiliatePartners.isAvailable, true),
-              isNull(affiliatePartners.deletedAt),
-              eq(visaTypeAffiliatePartners.isAvailable, true)
-            )
-          )
-          .orderBy(asc(affiliatePartners.priority));
-
-        const primaryPartner =
-          results.find(r => r.visaTypePrimary) ?? results[0] ?? null;
-        const fallbackPartners = results.filter(
-          r => r.id !== primaryPartner?.id
+        return mapAffiliatePartnersForVisaType(
+          await queryAffiliatePartnersForVisaType(visaTypeId)
         );
-
-        return {
-          primaryPartner: primaryPartner
-            ? {
-                id: primaryPartner.id,
-                name: primaryPartner.name,
-                domain: primaryPartner.domain,
-                baseUrl: primaryPartner.baseUrl,
-                slug: primaryPartner.slug,
-                logoUrl: primaryPartner.logoUrl ?? null,
-                commissionRate: primaryPartner.commissionRate ?? null,
-                priority: primaryPartner.priority,
-                isActive: primaryPartner.isActive,
-                isAvailable: primaryPartner.isAvailable,
-                countryRestrictions: primaryPartner.countryRestrictions,
-              }
-            : null,
-          fallbackPartners: fallbackPartners.map(r => ({
-            id: r.id,
-            name: r.name,
-            domain: r.domain,
-            baseUrl: r.baseUrl,
-            slug: r.slug,
-            logoUrl: r.logoUrl ?? null,
-            commissionRate: r.commissionRate ?? null,
-            priority: r.priority,
-            isActive: r.isActive,
-            isAvailable: r.isAvailable,
-            countryRestrictions: r.countryRestrictions,
-          })),
-        };
       } catch (error) {
         console.error(
           `Failed to get affiliate partners for visa type ${visaTypeId}:`,
