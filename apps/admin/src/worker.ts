@@ -43,37 +43,69 @@ interface PublicSitePurgeEnv {
   CACHE_PURGE_SECRET?: string;
 }
 
-async function purgePublicSiteVisaCaches(env: CloudflareEnv): Promise<boolean> {
+/**
+ * The purge is the mechanism that keeps the week-long cache honest, so a purge
+ * that does not happen is not a warning: it is a week of visa data the site
+ * cannot correct. Retry once, then fail the invocation so Cloudflare records a
+ * failed cron rather than a log line nobody reads.
+ */
+class CachePurgeError extends Error {
+  constructor(
+    message: string,
+    readonly tags: readonly string[],
+    readonly cause?: unknown
+  ) {
+    super(message);
+    this.name = "CachePurgeError";
+  }
+}
+
+const PURGE_ATTEMPTS = 2;
+
+async function purgePublicSiteVisaCaches(env: CloudflareEnv): Promise<void> {
   const { NEXT_PUBLIC_WEBSITE_URL: baseUrl, CACHE_PURGE_SECRET: secret } =
     env as unknown as PublicSitePurgeEnv;
 
   if (!baseUrl || !secret) {
-    console.warn(
-      "cache purge not configured: NEXT_PUBLIC_WEBSITE_URL or CACHE_PURGE_SECRET is missing, so the site keeps its cached visa data"
+    throw new CachePurgeError(
+      "cache purge is not configured: NEXT_PUBLIC_WEBSITE_URL or CACHE_PURGE_SECRET is missing, so the site would serve these tags for a week",
+      PUBLIC_SITE_VISA_TAGS
     );
-    return false;
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/api/cache/purge`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${secret}`,
-      },
-      body: JSON.stringify({ tags: PUBLIC_SITE_VISA_TAGS }),
-    });
+  let lastError: unknown;
 
-    if (!response.ok) {
-      console.error(`cache purge failed with ${response.status}`);
-      return false;
+  for (let attempt = 1; attempt <= PURGE_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(`${baseUrl}/api/cache/purge`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${secret}`,
+        },
+        body: JSON.stringify({ tags: PUBLIC_SITE_VISA_TAGS }),
+      });
+
+      if (response.ok) {
+        return;
+      }
+
+      lastError = new Error(`cache purge returned ${response.status}`);
+    } catch (error) {
+      lastError = error;
     }
 
-    return true;
-  } catch (error) {
-    console.error("cache purge request failed:", error);
-    return false;
+    console.warn(
+      `cache purge attempt ${attempt} of ${PURGE_ATTEMPTS} failed`,
+      lastError
+    );
   }
+
+  throw new CachePurgeError(
+    `cache purge failed after ${PURGE_ATTEMPTS} attempts for tags ${PUBLIC_SITE_VISA_TAGS.join(", ")}; the public site keeps its previous entries for up to a week`,
+    PUBLIC_SITE_VISA_TAGS,
+    lastError
+  );
 }
 
 const worker = {
