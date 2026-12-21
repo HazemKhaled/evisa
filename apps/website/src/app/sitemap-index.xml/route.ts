@@ -1,10 +1,12 @@
 import { languages } from "@/app/i18n/settings";
-import { env } from "@/lib/consts";
+import { env, isPreview } from "@/lib/consts";
 import { SITEMAP_CONTENT_TYPE } from "@/lib/sitemap/xml";
 
 export const revalidate = 86400; // Revalidate every day
 
 export function GET() {
+  // A preview must not advertise sitemaps for URLs it does not own.
+  if (isPreview) return new Response("Not Found", { status: 404 });
   const base = env.baseUrl;
 
   const sitemaps: string[] = [

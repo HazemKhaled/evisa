@@ -1,4 +1,5 @@
 import { languages } from "@/app/i18n/settings";
+import { isPreview } from "@/lib/consts";
 import { buildDestinationSitemapEntries } from "@/lib/sitemap/build-destination-sitemap";
 import { sitemapEntriesToXml, xmlResponse } from "@/lib/sitemap/xml";
 
@@ -9,6 +10,8 @@ interface RouteParams {
 }
 
 export async function GET(_request: Request, { params }: RouteParams) {
+  // A preview must not advertise sitemaps for URLs it does not own.
+  if (isPreview) return new Response("Not Found", { status: 404 });
   const { locale } = await params;
 
   if (!languages.includes(locale)) {
