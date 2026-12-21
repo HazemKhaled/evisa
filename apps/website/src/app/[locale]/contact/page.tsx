@@ -21,8 +21,7 @@ import {
   generateFAQJsonLd,
   generateWebPageJsonLd,
 } from "@/lib/json-ld";
-import { defaultOpenGraphImages } from "@/lib/seo-metadata";
-import { generateAlternatesMetadata } from "@/lib/utils";
+import { generateStaticPageMetadata } from "@/lib/metadata/static-page-metadata";
 
 interface ContactPageProps {
   params: Promise<{ locale: string }>;
@@ -30,23 +29,10 @@ interface ContactPageProps {
 
 export async function generateMetadata({
   params,
-}: ContactPageProps): Promise<Metadata> {
-  const { locale } = await params;
-  const [{ t }, { t: tCommon }] = await Promise.all([
-    getTranslation(locale, "pages"),
-    getTranslation(locale, "common"),
-  ]);
-  const alternates = generateAlternatesMetadata(env.baseUrl, "contact", locale);
-
-  return {
-    title: t("contact.title"),
-    description: t("contact.subtitle"),
-    alternates,
-    openGraph: {
-      url: alternates.canonical,
-      images: defaultOpenGraphImages(tCommon("site.name")),
-    },
-  };
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  return generateStaticPageMetadata({ params, path: "contact" });
 }
 
 export default async function ContactPage({ params }: ContactPageProps) {
