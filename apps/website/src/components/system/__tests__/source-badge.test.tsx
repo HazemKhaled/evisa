@@ -9,7 +9,7 @@ import {
   toDate,
 } from "@/lib/system/provenance";
 
-import { SourceBadge, describeProvenance } from "../source-badge";
+import { describeProvenance, SourceBadge } from "../source-badge";
 
 /**
  * The rules that matter, and why this file exists:

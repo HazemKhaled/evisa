@@ -1,10 +1,10 @@
 "use client";
 
-import { ShieldCheck, Layers } from "lucide-react";
+import { Layers, ShieldCheck } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
 import type { Provenance } from "@/lib/system/provenance";
+import { cn } from "@/lib/utils";
 
 const ICON = { verified: ShieldCheck, multiple: Layers } as const;
 
@@ -64,10 +64,10 @@ export function SourceBadge({
         aria-expanded={open}
         aria-describedby={open ? id : undefined}
         className={cn(
-          "inline-flex items-center justify-center rounded-token",
+          "rounded-token inline-flex items-center justify-center",
           // a thumb has to be able to hit it: 44px on touch, compact on desktop
           "size-11 sm:size-5",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action/45 focus-visible:ring-offset-1",
+          "focus-visible:ring-action/45 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none",
           TONE[provenance.kind]
         )}
         onClick={() => setOpen(v => !v)}
@@ -85,15 +85,15 @@ export function SourceBadge({
           id={id}
           role="tooltip"
           className={cn(
-            "absolute end-0 top-full z-30 mt-1 w-72 sm:w-80 rounded-token",
-            "border border-line bg-ground px-2.5 py-2 text-small text-ink-soft shadow-elev-2"
+            "rounded-token absolute end-0 top-full z-30 mt-1 w-72 sm:w-80",
+            "border-line bg-ground text-small text-ink-soft shadow-elev-2 border px-2.5 py-2"
           )}
         >
           {sentence}
           {provenance.urls.map((url, i) => (
             <a
               key={url}
-              className="ms-1.5 font-medium text-action whitespace-nowrap"
+              className="text-action ms-1.5 font-medium whitespace-nowrap"
               href={url}
               rel="noopener"
               target="_blank"
