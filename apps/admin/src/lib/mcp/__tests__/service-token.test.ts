@@ -8,12 +8,12 @@ import {
   verifyServiceToken,
 } from "../service-token";
 
-const rows: Array<{
+const rows: {
   id: string;
   label: string;
   tokenHash: string;
   revokedAt: Date | null;
-}> = [];
+}[] = [];
 
 const selectChain = {
   from: () => selectChain,
@@ -38,9 +38,8 @@ jest.mock("@repo/database", () => ({
     revokedAt: "revoked_at",
     lastUsedAt: "last_used_at",
   },
-}));
-
-jest.mock("drizzle-orm", () => ({
+  // The operators come from the package's re-export, which is where the app
+  // imports them from; mocking them here keeps the query chain inspectable.
   and: (...parts: unknown[]) => parts,
   eq: (column: unknown, value: unknown) => [column, value],
   isNull: (column: unknown) => [column, null],
