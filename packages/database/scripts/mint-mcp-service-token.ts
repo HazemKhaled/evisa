@@ -23,10 +23,10 @@ const PREFIX = "mt_svc_";
 
 /**
  * What the Publisher agent's instructions say it uses: the content tools for
- * countries, visa types, eligibility and tags, the four blog write tools, and
- * the public revalidation tool. No delete tools, no bulk create, no cache
- * tools other than revalidate_public_paths, and no admin writes outside this
- * list.
+ * countries, visa types, eligibility and tags, the blog tools it needs to read
+ * a post, write it, write its locale rows and publish it, and the public
+ * revalidation tool. No delete tools, no bulk create, no cache tools other
+ * than revalidate_public_paths, and no admin writes outside this list.
  */
 const PUBLISHER_SCOPES = [
   "list_countries",
@@ -45,8 +45,11 @@ const PUBLISHER_SCOPES = [
   "get_tag",
   "create_tag",
   "update_tag",
+  "list_blog_posts",
+  "get_blog_post",
   "create_blog_post",
   "update_blog_post",
+  "upsert_blog_post_locale",
   "publish_blog_post",
   "unpublish_blog_post",
   "revalidate_public_paths",
