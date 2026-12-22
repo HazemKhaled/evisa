@@ -22,56 +22,75 @@ import { writeFileSync } from "node:fs";
 const PREFIX = "mt_svc_";
 
 /**
- * What the Publisher agent's instructions say it uses: the content tools for
- * countries, visa types, eligibility and tags, the blog tools it needs to read
- * a post, write it, write its locale rows and publish it, and the public
- * revalidation tool. No delete tools, no bulk create, no cache tools other
- * than revalidate_public_paths, and no admin writes outside this list.
+ * Named scope sets, one per agent shape. A token's row stores the tool names,
+ * not the preset name, so a preset is only how a token is minted: changing one
+ * here changes nothing for tokens already minted.
+ *
+ * Keep this list short and general. An agent whose needs differ from a preset
+ * by a tool or two should be minted with an explicit comma-separated list
+ * rather than growing a preset of its own, or this turns into a registry of
+ * one-agent special cases that nobody can review.
  */
-const PUBLISHER_SCOPES = [
-  "list_countries",
-  "get_country",
-  "create_country",
-  "update_country",
-  "list_visa_types",
-  "get_visa_type",
-  "create_visa_type",
-  "update_visa_type",
-  "list_eligibility",
-  "get_eligibility",
-  "create_eligibility",
-  "update_eligibility",
-  "list_tags",
-  "get_tag",
-  "create_tag",
-  "update_tag",
-  "list_blog_posts",
-  "get_blog_post",
-  "create_blog_post",
-  "update_blog_post",
-  "upsert_blog_post_locale",
-  "publish_blog_post",
-  "unpublish_blog_post",
-  "revalidate_public_paths",
-] as const;
+const PRESETS: Record<string, readonly string[]> = {
+  /**
+   * What the Publisher agent's instructions say it uses: the content tools for
+   * countries, visa types, eligibility and tags, the blog tools it needs to
+   * read a post, write it, write its locale rows and publish it, and the public
+   * revalidation tool. No delete tools, no bulk create, no cache tools other
+   * than revalidate_public_paths, and no admin writes outside this list.
+   */
+  publisher: [
+    "list_countries",
+    "get_country",
+    "create_country",
+    "update_country",
+    "list_visa_types",
+    "get_visa_type",
+    "create_visa_type",
+    "update_visa_type",
+    "list_eligibility",
+    "get_eligibility",
+    "create_eligibility",
+    "update_eligibility",
+    "list_tags",
+    "get_tag",
+    "create_tag",
+    "update_tag",
+    "list_blog_posts",
+    "get_blog_post",
+    "create_blog_post",
+    "update_blog_post",
+    "upsert_blog_post_locale",
+    "publish_blog_post",
+    "unpublish_blog_post",
+    "revalidate_public_paths",
+  ],
+
+  /**
+   * Read-only: what an autopilot needs to see what is already published and
+   * what countries exist before it briefs anything. No write, update, publish
+   * or cache tool at all.
+   */
+  reader: ["list_blog_posts", "get_blog_post", "list_countries", "get_country"],
+};
 
 const label = process.argv[2]?.trim();
 const scopeArg = process.argv[3]?.trim();
 
 if (!label || !scopeArg) {
   console.error(
-    'Usage: mint-mcp-service-token.ts "<label>" <publisher|"tool_one,tool_two">'
+    `Usage: mint-mcp-service-token.ts "<label>" <${Object.keys(PRESETS).join("|")}|"tool_one,tool_two">`
   );
   process.exit(1);
 }
 
-const scopes =
-  scopeArg === "publisher"
-    ? [...PUBLISHER_SCOPES]
-    : scopeArg
-        .split(",")
-        .map(scope => scope.trim())
-        .filter(Boolean);
+const preset = PRESETS[scopeArg];
+const scopes = preset
+  ? [...preset]
+  : scopeArg
+      .split(",")
+      .map(scope => scope.trim())
+      .filter(Boolean);
 
 if (scopes.length === 0) {
   console.error("A token with no scopes may call nothing; pass at least one.");
