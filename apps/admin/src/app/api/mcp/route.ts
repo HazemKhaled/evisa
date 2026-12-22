@@ -66,9 +66,11 @@ export async function POST(request: NextRequest) {
     const { handleMcpPost } = await import("./handle-post");
     return handleMcpPost(request, {
       authInfo: {
+        // The label, not the row id: the audit line should name the agent that
+        // acted (`client:service:publisher-agent`). The id stays in `extra` so
+        // a row can still be found from a log line when one is disputed.
         clientId: `service:${serviceIdentity.label}`,
         extra: {
-          userId: `service:${serviceIdentity.tokenId}`,
           serviceTokenId: serviceIdentity.tokenId,
         },
       } as unknown as McpAuthInfo,
