@@ -2,6 +2,7 @@ import { clerkInstrumentHandler } from "@clerk/mcp-tools/next";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { MCP_REQUIRED_SCOPES, MCP_RESOURCE_URL } from "@/lib/mcp/oauth";
+import { verifyServiceToken } from "@/lib/mcp/service-token";
 
 import type { McpAuthInfo } from "./handle-post";
 
@@ -54,6 +55,28 @@ const authedPost = clerkInstrumentHandler(
   }
 );
 
+/**
+ * Service-token requests are answered here, before Clerk sees them, so the
+ * OAuth path stays exactly as it was for every other caller. A request without
+ * the service prefix falls through to `authedPost` unchanged.
+ */
 export async function POST(request: NextRequest) {
+  const serviceIdentity = await verifyServiceToken(request);
+  if (serviceIdentity) {
+    const { handleMcpPost } = await import("./handle-post");
+    return handleMcpPost(request, {
+      authInfo: {
+        // The label, not the row id: the audit line should name the agent that
+        // acted (`client:service:publisher-agent`). The id stays in `extra` so
+        // a row can still be found from a log line when one is disputed.
+        clientId: `service:${serviceIdentity.label}`,
+        extra: {
+          serviceTokenId: serviceIdentity.tokenId,
+          serviceTokenScopes: serviceIdentity.scopes,
+        },
+      } as unknown as McpAuthInfo,
+    });
+  }
+
   return authedPost(request);
 }

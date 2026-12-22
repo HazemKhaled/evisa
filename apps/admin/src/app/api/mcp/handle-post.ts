@@ -267,9 +267,33 @@ export async function handleMcpPost(
           });
         }
 
+        // A service token carries its allowlist here; a Clerk caller carries
+        // none, so the dispatch point leaves it unrestricted as before.
+        const serviceScopes = options.authInfo?.extra?.["serviceTokenScopes"];
+        const allowedTools = Array.isArray(serviceScopes)
+          ? serviceScopes.filter(
+              (scope): scope is string => typeof scope === "string"
+            )
+          : undefined;
+
         const result = await callMcpTool(name, params?.arguments ?? {}, {
           actor: authResult.actor,
+          allowedTools,
         });
+
+        if (result.forbidden) {
+          return NextResponse.json(
+            {
+              jsonrpc: "2.0",
+              id,
+              error: {
+                code: -32003,
+                message: result.error ?? `Forbidden: tool '${name}'`,
+              },
+            },
+            { status: 403 }
+          );
+        }
 
         if (!result.ok && result.error?.includes("not found") && name) {
           const known = MCP_TOOLS.some(t => t.name === name);
