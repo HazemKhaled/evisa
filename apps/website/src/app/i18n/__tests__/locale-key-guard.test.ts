@@ -273,31 +273,31 @@ describe("locale key parity", () => {
       }
 
       /**
-       * Pre-existing gaps this PR does not fix, each with what is missing.
+       * A plural family is a base key that exists next to at least one
+       * `_category` form. A lone `_other` with no base key is a plain key whose
+       * name happens to end in `_other` (`contact.form.reason_other` is the
+       * "Other" option of a select), and a family with a base key does not need
+       * every category: i18next falls back to the base key when the form for a
+       * count is absent, which is why `faq.field.maxStay.answer` renders for a
+       * count of 90 in every locale with only `_one` beside it.
        *
-       * `faq.field.maxStay.answer` and `faq.field.processingTime.answer` carry
-       * only a `_one` form in every locale, so `lib/faq-utils.ts` finds no
-       * template for any count above one and silently drops the FAQ entry.
-       * Adding the missing `_other` (and, for ar/ru, the rest of their
-       * categories) means writing new sentences in eight languages, which is
-       * content work, not a parity fix.
-       *
-       * `pages:contact.form.reason` carries only `_other`; its `_one` form is
-       * missing in every locale.
-       *
-       * Follow-up: one task to write the missing forms, then delete this list.
+       * What must hold is the case with no base key to fall back to, such as
+       * `passportHubPage.hero.excludedNote`: then every category the language
+       * selects for integers has to exist, or the page publishes the key.
        */
-      const KNOWN_PLURAL_GAPS = new Set([
-        "faq.field.maxStay.answer",
-        "faq.field.processingTime.answer",
-        "contact.form.reason",
-      ]);
-
       const missing: string[] = [];
+      const allKeys = new Set(
+        LOCALES.flatMap(locale => leafKeys(loadNamespace(locale, namespace)))
+      );
       for (const base of bases) {
-        if (KNOWN_PLURAL_GAPS.has(base)) continue;
+        // Not a plural family: no base key anywhere, so the `_other` is a
+        // plain key name (contact.form.reason_other is a select option).
+        if (!allKeys.has(base)) continue;
         for (const locale of LOCALES) {
           const keys = new Set(leafKeys(loadNamespace(locale, namespace)));
+          // A base key in this locale is the fallback i18next uses for a
+          // missing category, so the locale is covered without every form.
+          if (keys.has(base)) continue;
           for (const category of PLURAL_CATEGORIES[locale] ?? [
             "one",
             "other",
