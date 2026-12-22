@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
         clientId: `service:${serviceIdentity.label}`,
         extra: {
           serviceTokenId: serviceIdentity.tokenId,
+          serviceTokenScopes: serviceIdentity.scopes,
         },
       } as unknown as McpAuthInfo,
     });

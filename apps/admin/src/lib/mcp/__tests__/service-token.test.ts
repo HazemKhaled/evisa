@@ -12,6 +12,7 @@ const rows: {
   id: string;
   label: string;
   tokenHash: string;
+  scopes?: unknown;
   revokedAt: Date | null;
 }[] = [];
 
@@ -69,6 +70,7 @@ describe("service tokens", () => {
     await expect(verifyServiceToken(requestWith(token))).resolves.toEqual({
       tokenId: "token-1",
       label: "publisher-agent",
+      scopes: [],
     });
   });
 
@@ -78,6 +80,7 @@ describe("service tokens", () => {
       id: "token-2",
       label: "publisher-agent",
       tokenHash: await hashServiceToken(token),
+      scopes: ["list_countries"],
       revokedAt: new Date(),
     });
 
@@ -106,6 +109,57 @@ describe("service tokens", () => {
     await expect(
       verifyServiceToken(requestWith("clerk_access_token_value"))
     ).resolves.toBeNull();
+  });
+
+  it("returns the token's scopes", async () => {
+    const token = `${SERVICE_TOKEN_PREFIX}scoped`;
+    rows.push({
+      id: "token-5",
+      label: "publisher-agent",
+      tokenHash: await hashServiceToken(token),
+      scopes: ["list_countries", "revalidate_public_paths"],
+      revokedAt: null,
+    });
+
+    await expect(verifyServiceToken(requestWith(token))).resolves.toEqual({
+      tokenId: "token-5",
+      label: "publisher-agent",
+      scopes: ["list_countries", "revalidate_public_paths"],
+    });
+  });
+
+  it("allows nothing when a token has no scopes", async () => {
+    const token = `${SERVICE_TOKEN_PREFIX}unscoped`;
+    rows.push({
+      id: "token-6",
+      label: "publisher-agent",
+      tokenHash: await hashServiceToken(token),
+      scopes: undefined,
+      revokedAt: null,
+    });
+
+    await expect(verifyServiceToken(requestWith(token))).resolves.toEqual({
+      tokenId: "token-6",
+      label: "publisher-agent",
+      scopes: [],
+    });
+  });
+
+  it("drops scope entries that are not strings", async () => {
+    const token = `${SERVICE_TOKEN_PREFIX}odd-scopes`;
+    rows.push({
+      id: "token-7",
+      label: "publisher-agent",
+      tokenHash: await hashServiceToken(token),
+      scopes: ["list_countries", 7, null, { tool: "x" }],
+      revokedAt: null,
+    });
+
+    await expect(verifyServiceToken(requestWith(token))).resolves.toEqual({
+      tokenId: "token-7",
+      label: "publisher-agent",
+      scopes: ["list_countries"],
+    });
   });
 
   it("compares digests in constant time", () => {

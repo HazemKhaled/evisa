@@ -12,6 +12,11 @@ export const mcpServiceTokens = sqliteTable("mcp_service_tokens", {
   id: text("id").primaryKey(),
   tokenHash: text("token_hash").notNull().unique(),
   label: text("label").notNull(),
+  /**
+   * Tool names this token may call. Enforced at the MCP dispatch point; an
+   * empty list allows nothing. JSON text, like the other array columns here.
+   */
+  scopes: text("scopes", { mode: "json" }).$type<string[]>().notNull(),
   createdAt: integer("created_at", { mode: "timestamp" })
     .default(sql`(strftime('%s', 'now'))`)
     .notNull(),

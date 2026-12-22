@@ -113,6 +113,74 @@ jest.mock("../../public-site-cache", () => ({
     purgePublicSiteIncrementalCache(...args),
 }));
 
+describe("service-token scopes", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    selectQueue.length = 0;
+    resetChain();
+  });
+
+  it("runs a tool the token is scoped to", async () => {
+    resetChain([{ code: "JP", continent: "Asia" }]);
+    const result = await callMcpTool(
+      "list_countries",
+      { limit: 10 },
+      {
+        actor: "client:service:publisher-agent",
+        allowedTools: ["list_countries", "update_country"],
+      }
+    );
+    expect(result.ok).toBe(true);
+    expect(result.forbidden).toBeUndefined();
+  });
+
+  it("refuses a tool outside the allowlist without running it", async () => {
+    // Count the first thing any tool does — build a query — so "never
+    // executes" is an observation, not an assumption.
+    let queriesBuilt = 0;
+    (chain as Record<string, unknown>).from = () => {
+      queriesBuilt += 1;
+      return chain;
+    };
+    const result = await callMcpTool(
+      "flush_all_caches",
+      {},
+      {
+        actor: "client:service:publisher-agent",
+        allowedTools: ["list_countries"],
+      }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.forbidden).toBe(true);
+    expect(result.error).toContain("flush_all_caches");
+    expect(queriesBuilt).toBe(0);
+  });
+
+  it("allows nothing when the token has no scopes", async () => {
+    const result = await callMcpTool(
+      "list_countries",
+      {},
+      {
+        actor: "client:service:empty",
+        allowedTools: [],
+      }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.forbidden).toBe(true);
+  });
+
+  it("leaves a Clerk caller unrestricted", async () => {
+    resetChain([{ code: "JP", continent: "Asia" }]);
+    const result = await callMcpTool(
+      "list_countries",
+      { limit: 10 },
+      { actor: "user:user_test" }
+    );
+    expect(result.ok).toBe(true);
+    expect(result.forbidden).toBeUndefined();
+  });
+});
+
 describe("MCP direct-write tools", () => {
   const ctx = { actor: "user:user_test" };
 

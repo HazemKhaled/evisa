@@ -38,6 +38,16 @@ export function constantTimeEqual(left: string, right: string): boolean {
 export interface ServiceTokenIdentity {
   tokenId: string;
   label: string;
+  /** Tool names this token may call. Empty means it may call nothing. */
+  scopes: string[];
+}
+
+/** A stored scopes column is JSON text; anything unexpected allows nothing. */
+function parseScopes(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((scope): scope is string => typeof scope === "string");
+  }
+  return [];
 }
 
 /**
@@ -66,6 +76,7 @@ export async function verifyServiceToken(
       id: mcpServiceTokens.id,
       label: mcpServiceTokens.label,
       tokenHash: mcpServiceTokens.tokenHash,
+      scopes: mcpServiceTokens.scopes,
     })
     .from(mcpServiceTokens)
     .where(
@@ -86,5 +97,5 @@ export async function verifyServiceToken(
     .set({ lastUsedAt: new Date() })
     .where(eq(mcpServiceTokens.id, row.id));
 
-  return { tokenId: row.id, label: row.label };
+  return { tokenId: row.id, label: row.label, scopes: parseScopes(row.scopes) };
 }

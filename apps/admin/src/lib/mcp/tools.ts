@@ -99,12 +99,33 @@ function cachePurgeField(outcome: CachePurgeOutcome): {
 export interface ToolCallContext {
   /** Verified caller identity: the Clerk user id behind the OAuth token. */
   actor: string;
+  /**
+   * Set only for service-token callers: the tool names that token may call.
+   * `undefined` means the caller is not a service token (Clerk) and is not
+   * restricted here; an empty array allows nothing.
+   */
+  allowedTools?: readonly string[];
 }
 
 export interface ToolCallResult {
   ok: boolean;
   data?: unknown;
   error?: string;
+  /** The caller may not run this tool at all; the route answers 403. */
+  forbidden?: boolean;
+}
+
+/**
+ * One place decides whether a tool may run: the dispatch point below.
+ * A Clerk caller carries no `allowedTools` and reaches everything it reached
+ * before; a service token is limited to the names in its row.
+ */
+export function isToolAllowed(
+  name: string,
+  allowedTools: readonly string[] | undefined
+): boolean {
+  if (allowedTools === undefined) return true;
+  return allowedTools.includes(name);
 }
 
 function asString(value: unknown): string | undefined {
@@ -2799,6 +2820,14 @@ export async function callMcpTool(
   args: Record<string, unknown>,
   ctx: ToolCallContext
 ): Promise<ToolCallResult> {
+  if (!isToolAllowed(name, ctx.allowedTools)) {
+    return {
+      ok: false,
+      forbidden: true,
+      error: `Forbidden: this service token may not call '${name}'`,
+    };
+  }
+
   switch (name as McpToolName) {
     case "list_countries":
       return listCountries(ctx, args);
