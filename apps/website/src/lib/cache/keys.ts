@@ -23,9 +23,10 @@
  * - `countries` is written by `country-service` (`allCountries`) and by four
  *   `visa-service` entries: visa eligibility, passport mobility, passport index
  *   stats and passport index. Expiring `countries` drops all of them.
- * - `visas` is written by eleven `visa-service` entries and by the sitemap
+ * - `visas` is written by ten `visa-service` entries and by the sitemap
  *   loader's `sitemap-verified-visa-types`. Expiring `visas` drops the sitemap
- *   entry too.
+ *   entry too. The passport index stats used to be one of the ten and is now
+ *   on its own `passport-stats` tag, so a visa purge leaves it alone.
  * - `blog` is written by all fifteen `blog-service` entries and by the sitemap
  *   loader's `sitemap-blog-posts-v2`. Expiring `blog` drops the sitemap entry
  *   too.
@@ -45,6 +46,22 @@
  * times in an hour.
  */
 const PASSPORT_AGGREGATE_CACHE_SECONDS = 604800;
+
+/**
+ * Cache life for the passport index totals.
+ *
+ * Deliberately not tagged `visas`. Every visa purge - the nightly ingest's and
+ * every admin edit's - used to cold this entry, and a cold entry under
+ * concurrent traffic is recomputed by each request that misses: one ingest
+ * purge on 22 December produced eleven recomputes of a 80,000-row aggregate in
+ * one hour, 881,661 rows. Its own tag plus a six-hour window means a purge
+ * costs nothing here and the entry refreshes on its own cadence instead.
+ *
+ * The cost is staleness: the counts can lag the eligibility rows by up to six
+ * hours. They are a statistic - how many destinations a passport can reach
+ * visa-free - not a status claim, which is the trade this constant encodes.
+ */
+const PASSPORT_STATS_CACHE_SECONDS = 21600;
 
 /**
  * Cache life for a lookup keyed by the codes a page happens to show.
@@ -89,6 +106,7 @@ const T = {
   continents: "continents",
   countries: "countries",
   destinations: "destinations",
+  passportStats: "passport-stats",
   sitemapBlog: "sitemap-blog",
   sitemapDestinations: "sitemap-destinations",
   sitemapVisas: "sitemap-visas",
@@ -157,8 +175,8 @@ export const cacheEntry = {
   passportIndexStats: (): CacheEntry => [
     ["passport-index-stats"],
     {
-      tags: [T.visas, T.countries],
-      revalidate: PASSPORT_AGGREGATE_CACHE_SECONDS,
+      tags: [T.passportStats, T.countries],
+      revalidate: PASSPORT_STATS_CACHE_SECONDS,
     },
   ],
   countriesByCodes: (codesKey: string, locale: string): CacheEntry => [
