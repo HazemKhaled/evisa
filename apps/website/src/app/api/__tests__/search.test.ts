@@ -58,4 +58,28 @@ describe("Search API Route", () => {
     expect(body).toEqual(mockResults);
     expect(searchCountries).toHaveBeenCalledWith("europe", "en", 5);
   });
+
+  it("should send an explicit cache header on success", async () => {
+    (searchCountries as jest.Mock).mockResolvedValue([]);
+
+    const request = new NextRequest("http://localhost/api/search?q=visa", {
+      method: "GET",
+    });
+
+    const response = await GET(request);
+
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, stale-while-revalidate=86400"
+    );
+  });
+
+  it("should keep errors out of caches", async () => {
+    const request = new NextRequest("http://localhost/api/search", {
+      method: "GET",
+    });
+
+    const response = await GET(request);
+
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
 });
