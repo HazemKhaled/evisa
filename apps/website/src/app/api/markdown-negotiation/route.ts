@@ -103,6 +103,13 @@ function convertHtmlToMarkdown(html: string): string {
   return doc;
 }
 
+/** Redirect hops to follow before giving up, all of them same-origin. */
+const MAX_REDIRECTS = 3;
+
+function isRedirect(response: Response): boolean {
+  return response.status >= 300 && response.status < 400;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const targetPath = searchParams.get("url") || "/";
@@ -122,20 +129,47 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Set headers explicitly requesting text/html to avoid recursion loop
-    const fetchHeaders = new Headers();
-    fetchHeaders.set("accept", "text/html");
-
     // Forward the cookie header if it is set (e.g. for language choice)
     const cookie = request.headers.get("cookie");
-    if (cookie) {
-      fetchHeaders.set("cookie", cookie);
+
+    // Redirects are followed by hand rather than by fetch so that every hop is
+    // checked against the origin: the visitor's cookie must never travel to a
+    // host we did not start on, and a page that redirects off-site must not be
+    // fetched and returned as markdown.
+    let target = targetUrl;
+    let res: Response | null = null;
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      // Set headers explicitly requesting text/html to avoid recursion loop
+      const fetchHeaders = new Headers();
+      fetchHeaders.set("accept", "text/html");
+      if (cookie) {
+        fetchHeaders.set("cookie", cookie);
+      }
+
+      res = await fetch(target.toString(), {
+        headers: fetchHeaders,
+        redirect: "manual",
+      });
+
+      const location = res.headers.get("location");
+      if (!isRedirect(res) || !location) {
+        break;
+      }
+
+      const next = new URL(location, target);
+      if (next.origin !== origin) {
+        return new NextResponse("Refused to follow a redirect off this site.", {
+          status: 502,
+          headers: { "Content-Type": "text/plain" },
+        });
+      }
+      target = next;
     }
 
-    const res = await fetch(targetUrl.toString(), {
-      headers: fetchHeaders,
-      redirect: "follow",
-    });
+    if (!res) {
+      throw new Error("No response from the requested page.");
+    }
 
     if (!res.ok) {
       return new NextResponse(
