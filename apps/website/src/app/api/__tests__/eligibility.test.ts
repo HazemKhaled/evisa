@@ -87,4 +87,32 @@ describe("Eligibility API Route", () => {
     expect(body).toEqual(mockResult);
     expect(checkVisaEligibility).toHaveBeenCalledWith("US", "FR", "en");
   });
+
+  it("should send an explicit cache header on success", async () => {
+    (checkVisaEligibility as jest.Mock).mockResolvedValue({ allowed: true });
+
+    const request = new NextRequest(
+      "http://localhost/api/eligibility?passport=US&destination=FR",
+      { method: "GET" }
+    );
+
+    const response = await GET(request);
+
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, stale-while-revalidate=86400"
+    );
+  });
+
+  it("should keep errors out of caches", async () => {
+    (checkVisaEligibility as jest.Mock).mockResolvedValue(null);
+
+    const request = new NextRequest(
+      "http://localhost/api/eligibility?passport=US&destination=XY",
+      { method: "GET" }
+    );
+
+    const response = await GET(request);
+
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
 });
