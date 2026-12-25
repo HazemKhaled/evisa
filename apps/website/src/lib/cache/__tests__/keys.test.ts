@@ -66,7 +66,7 @@ const CASES: Case[] = [
     args: [],
     keyParts: ["passport-index-stats"],
     tags: ["passport-stats", "countries"],
-    revalidate: 21600,
+    revalidate: 86400,
   },
   {
     name: "countriesByCodes",
