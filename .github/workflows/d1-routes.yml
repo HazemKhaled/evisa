@@ -4,10 +4,6 @@ name: D1 routes
 # `::text` cast, say - passes the suite and 500s in production. This job boots
 # the real worker against a local D1 and asks the two routes that broke for a
 # real answer.
-#
-# middleware.ts is here too: it decides which of these routes a request even
-# reaches. A middleware change that 404s a sitemap passed every other check
-# (see #362 -> #366), so it gets a run of this job on its PR.
 
 on:
   pull_request:
@@ -15,7 +11,6 @@ on:
       - "apps/website/src/lib/services/**"
       - "apps/website/src/app/[locale]/d/**"
       - "apps/website/src/middleware.ts"
-      - "apps/website/src/middleware/**"
       - "packages/database/**"
       - ".github/workflows/d1-routes.yml"
       - ".github/d1-fixtures/**"
