@@ -44,7 +44,12 @@ import { stayAppliesTo } from "@/lib/utils/visa-display";
 import { getCountryFlagEmoji } from "@/lib/utils/visa-type-utils";
 import { getVisaFeeDisplayState } from "@/lib/utils/visa-verification";
 
-export const revalidate = 86400; // Revalidate every 24 hours
+// Pair pages are the bulk of this site's work: over 24h they served 164,060
+// requests (89% of all requests) and 14,137 CPU-seconds (73% of all CPU).
+// About 82,000 distinct pair URLs are walked per day at roughly two requests
+// each, so a 1-day TTL had already expired before the next visit and nearly
+// every request was a cold render. 30 days covers that walk many times over.
+export const revalidate = 2592000; // Revalidate every 30 days
 
 interface PassportDestinationPageProps {
   params: Promise<{
