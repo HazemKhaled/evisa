@@ -332,7 +332,7 @@ export default async function PassportHubPage({
       {/* What the score counts, out of the hero card and in the page body: it
           explains the number without competing with it. */}
       <div className="container mx-auto px-4 pt-5">
-        <p className="muted-foreground text-xs leading-relaxed">
+        <p className="text-muted-foreground text-xs leading-relaxed">
           {t("passportHubPage.hero.scoreDefinition")}
         </p>
       </div>
