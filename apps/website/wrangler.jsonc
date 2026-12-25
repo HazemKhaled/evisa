@@ -114,12 +114,6 @@
   // `wrangler secret put CACHE_PURGE_SECRET` on both workers (`gtv` and
   // `gtv-admin`); `/api/cache/purge` fails closed when it is missing.
   "vars": {
-    // Temporary diagnostics for the passport stats cache investigation:
-    // OpenNext's incremental cache and D1 tag cache log every get/set and
-    // every revalidation verdict to Workers Logs, which is how a cold entry
-    // gets told apart from one a tag purge expired. Remove once the cause of
-    // the repeated passport stats recomputes is settled.
-    "NEXT_PRIVATE_DEBUG_CACHE": "1",
     "NEXT_PUBLIC_SENTRY_DSN": "https://3b385ea99f6e37f235ec970a5e46cfad@o929566.ingest.us.sentry.io/4509917829005312",
     "NEXT_PUBLIC_SENTRY_ENVIRONMENT": "production",
     "NEXT_PUBLIC_GTM_ID": "GTM-5MVFP6KB",
