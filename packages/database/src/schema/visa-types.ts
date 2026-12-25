@@ -32,6 +32,16 @@ export const visaTypes = sqliteTable(
     requirements: text("requirements", { mode: "json" }).$type<string[]>(), // JSON array of requirement strings
     documents: text("documents", { mode: "json" }).$type<string[]>(), // JSON array of document type strings
     isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
+    /**
+     * Who the type applies to. "passport" (the default) means the answer lives
+     * in visa_eligibility, one row per passport. "all" means the type is open
+     * to every passport and carries its own answer, so it has no eligibility
+     * rows at all: the matrix cannot express it, and a sentinel passport code
+     * is impossible because passport_code is a foreign key to countries.
+     */
+    eligibilityScope: text("eligibility_scope")
+      .default("passport")
+      .notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
