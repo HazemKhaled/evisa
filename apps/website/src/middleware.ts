@@ -187,15 +187,20 @@ export function middleware(request: NextRequest) {
     });
   }
 
-  // A first segment with a dot in it can never be a locale. `/news-sitemap.xml/d/MU`,
-  // `/sitemap.txt/d/AZ` and `/sitemap.html/d/GF` used to fall through to the
-  // [locale] route, reach `localeCompare(..., locale)` inside the page render
-  // and throw "Invalid language tag"; the request then ran to the Worker's CPU
-  // limit (~32s) and answered 503. They get a real 404 here instead.
-  // Only the first segment is judged: a later segment with a dot keeps the old
-  // pass-through, so `/en/<dotted>` still renders the locale's own 404.
-  const firstSegment = pathname.split("/")[1] ?? "";
-  if (firstSegment.includes(".")) {
+  // A first segment with a dot in it, and more path after it, is never a locale
+  // route. `/news-sitemap.xml/d/MU`, `/sitemap.txt/d/AZ` and
+  // `/sitemap.html/d/GF` used to fall through to the [locale] route, reach
+  // `localeCompare(..., locale)` inside the page render and throw
+  // "Invalid language tag"; the request then ran to the Worker's CPU limit
+  // (~32s) and answered 503. They get a real 404 here instead.
+  //
+  // The second segment is what makes it junk. A dotted ROOT file is served as
+  // it is, and none of them may 404 here: every root path this repo actually
+  // answers with is listed in `knownRootStaticFiles` above, and
+  // `/.well-known/*` returns earlier. Only a dotted first segment with a path
+  // after it is rejected.
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length > 1 && segments[0].includes(".")) {
     return new NextResponse("Not Found", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8" },

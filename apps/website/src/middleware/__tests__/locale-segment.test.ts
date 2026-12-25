@@ -30,6 +30,32 @@ describe("a dotted first segment is never a locale", () => {
   });
 });
 
+describe("every root file the repo serves still passes through", () => {
+  // Enumerated from the app router and public/, not from memory:
+  //   app/sitemap.ts -> /sitemap.xml, app/robots.ts -> /robots.txt,
+  //   app/sitemap-index.xml/route.ts, app/ads.txt/route.ts,
+  //   app/favicon.ico, app/icon.svg, app/apple-icon.png,
+  //   public/llms.txt, public/llms-full.txt, public/openapi.json,
+  //   app/.well-known/* and public/.well-known/*
+  it.each([
+    "/sitemap.xml",
+    "/sitemap-index.xml",
+    "/robots.txt",
+    "/ads.txt",
+    "/favicon.ico",
+    "/icon.svg",
+    "/apple-icon.png",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/openapi.json",
+    "/.well-known/api-catalog",
+  ])("does not 404 %s", (path: string) => {
+    const response = middleware(request(path));
+    expect(response.status).not.toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+  });
+});
+
 describe("a real locale keeps its own routing", () => {
   it.each(["/en/d/EG", "/ar/passport/IS", "/en/d/EG/p/US"])(
     "lets %s through untouched",
