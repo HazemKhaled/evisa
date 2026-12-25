@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
-import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { CountryCard } from "@/components/destinations/country-card";
 import { DestinationHero } from "@/components/destinations/destination-hero";
@@ -34,6 +33,7 @@ import {
   validateCountryCode,
 } from "@/lib/services/country-service";
 import { getVisaRequirements } from "@/lib/services/visa-service";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 /**

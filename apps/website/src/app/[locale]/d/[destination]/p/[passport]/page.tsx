@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
-import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { PassportSync } from "@/components/destinations/passport-sync";
 import { RequiredDocuments } from "@/components/destinations/required-documents";
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
@@ -38,6 +37,7 @@ import {
   getVisaRequirements,
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 import { stayAppliesTo } from "@/lib/utils/visa-display";

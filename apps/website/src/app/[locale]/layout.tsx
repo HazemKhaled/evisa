@@ -12,13 +12,13 @@ import { JsonLd } from "@/components/json-ld";
 import { Footer, Header } from "@/components/layout";
 import { WebMcpDeclarative } from "@/components/webmcp-declarative";
 import { env, isPreview } from "@/lib/consts";
-import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import {
   generateOrganizationData,
   generateOrganizationJsonLd,
   generateWebSiteData,
   generateWebSiteJsonLd,
 } from "@/lib/json-ld";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 
 import { getTranslation } from "../i18n";
