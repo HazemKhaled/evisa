@@ -2,9 +2,14 @@
  * Where a visa status came from.
  *
  * Reads three inputs and nothing else: visa_eligibility.source_kind
- * ('authority' | 'aggregate'), visa_eligibility.source_urls (a list) and, per
- * kind, the date we are allowed to print — last_verified_at for an authority
- * row, last_updated_at for an aggregate one.
+ * ('authority' | 'aggregate' | 'proposal'), visa_eligibility.source_urls (a
+ * list) and, per kind, the date we are allowed to print — last_verified_at for
+ * an authority row, last_updated_at for an aggregate one.
+ *
+ * A 'proposal' row is a value the consensus ingest proposed and no editor has
+ * confirmed against a government page. It carries no source and no date, so it
+ * resolves as unverified by falling through: a proposal is a routing signal,
+ * never a source, and it must never render as verified.
  *
  * Two rules are load-bearing and both are tested:
  *  1. No date, no claim. A row with a source_url but no verification date is
@@ -15,7 +20,7 @@
  * A badge that claims more than the row knows is worse than no badge at all.
  */
 export type ProvenanceKind = "verified" | "multiple" | "unverified";
-export type SourceKind = "authority" | "aggregate";
+export type SourceKind = "authority" | "aggregate" | "proposal";
 /** What the date in the sentence means. Never mixed. */
 export type DateLabel = "verified" | "updated" | null;
 
