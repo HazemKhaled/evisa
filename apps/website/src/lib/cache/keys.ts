@@ -134,6 +134,17 @@ const P = {
  * `revalidate` is omitted where the original call omitted it: those entries
  * keep the framework default rather than a number this file invented.
  */
+/**
+ * TTL for the pair page's own copies of the readers it renders with.
+ *
+ * `unstable_cache` lowers a render's revalidate to the lowest entry it reads,
+ * so a pair page that read a shared one-day entry is capped at a day however
+ * long its own `revalidate` is. These entries are keyed by the pair and read
+ * only by the pair page, which lets it hold for 30 days without ageing the data
+ * behind the destination, visa-type and blog pages.
+ */
+const PAIR_PAGE_CACHE_SECONDS = 2592000;
+
 export const cacheEntry = {
   visaEligibility: (
     normalizedPassport: string,
@@ -463,6 +474,77 @@ export const cacheEntry = {
     {
       tags: [T.visas, T.sitemapVisas],
       revalidate: 86400,
+    },
+  ],
+
+  /**
+   * The pair page's own copies. Keyed by the pair, so no other page reads them
+   * and the shared entries above keep their one-day TTL. Tags are the same as
+   * their shared siblings on purpose: a tag purge expires both.
+   */
+  destinationForPair: (
+    destinationCode: string,
+    locale: string,
+    passportCode: string
+  ): CacheEntry => [
+    ["destination-pair", destinationCode, locale, passportCode],
+    {
+      tags: [
+        T.destinations,
+        `${P.destination}${destinationCode}`,
+        `${P.destinations}${locale}`,
+      ],
+      revalidate: PAIR_PAGE_CACHE_SECONDS,
+    },
+  ],
+  visaEligibilityForPair: (
+    normalizedPassport: string,
+    normalizedDestination: string,
+    locale: string
+  ): CacheEntry => [
+    [
+      "visa-eligibility-pair",
+      normalizedPassport,
+      normalizedDestination,
+      locale,
+    ],
+    {
+      tags: [
+        T.visas,
+        `${P.visaEligibility}${normalizedPassport}-${normalizedDestination}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: PAIR_PAGE_CACHE_SECONDS,
+    },
+  ],
+  visaRequirementsForPair: (
+    destinationCode: string,
+    locale: string,
+    passportCode: string
+  ): CacheEntry => [
+    ["visa-requirements-pair", destinationCode, locale, passportCode],
+    {
+      tags: [
+        T.visas,
+        `${P.visaRequirements}${destinationCode}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: PAIR_PAGE_CACHE_SECONDS,
+    },
+  ],
+  visaTypesDestinationForPair: (
+    destinationCode: string,
+    locale: string,
+    passportCode: string
+  ): CacheEntry => [
+    ["visa-types-destination-pair", destinationCode, locale, passportCode],
+    {
+      tags: [
+        T.visas,
+        `${P.visaTypes}${destinationCode}`,
+        `${P.visas}${locale}`,
+      ],
+      revalidate: PAIR_PAGE_CACHE_SECONDS,
     },
   ],
 } as const;

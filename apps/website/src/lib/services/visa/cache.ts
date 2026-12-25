@@ -74,7 +74,8 @@ import type {
 export async function checkVisaEligibility(
   passportCode: string,
   destinationCode: string,
-  locale: string
+  locale: string,
+  pairPage = false
 ): Promise<VisaEligibilityInfo | null> {
   const normalizedPassport = passportCode?.trim().toUpperCase() || "";
   const normalizedDestination = destinationCode?.trim().toUpperCase() || "";
@@ -211,7 +212,8 @@ export async function checkVisaEligibility(
         ) {
           const availableVisaTypes = await getVisaTypesByDestination(
             normalizedDestination,
-            locale
+            locale,
+            pairPage ? normalizedPassport : undefined
           );
           // Keep each visa type's eligibility status from its own row so a
           // per-visa-type restriction (e.g. not_allowed) is not masked by the
@@ -256,11 +258,17 @@ export async function checkVisaEligibility(
         throw error;
       }
     },
-    ...cacheEntry.visaEligibility(
-      normalizedPassport,
-      normalizedDestination,
-      locale
-    )
+    ...(pairPage
+      ? cacheEntry.visaEligibilityForPair(
+          normalizedPassport,
+          normalizedDestination,
+          locale
+        )
+      : cacheEntry.visaEligibility(
+          normalizedPassport,
+          normalizedDestination,
+          locale
+        ))
   );
 
   return cachedFn();
@@ -415,7 +423,8 @@ export async function getPassportIndex(
  */
 export async function getVisaRequirements(
   destinationCode: string,
-  locale: string
+  locale: string,
+  passportCode?: string
 ): Promise<VisaRequirements | null> {
   const cachedFn = cached(
     async (): Promise<VisaRequirements | null> => {
@@ -457,7 +466,7 @@ export async function getVisaRequirements(
         // the same pairs: the status travels with the passport code and is
         // bucketed below.
         const [visaTypesForDestination, statusRows] = await Promise.all([
-          getVisaTypesByDestination(destinationCode, locale),
+          getVisaTypesByDestination(destinationCode, locale, passportCode),
           db
             .selectDistinct({
               passportCode: visaEligibility.passportCode,
@@ -572,7 +581,13 @@ export async function getVisaRequirements(
         throw error;
       }
     },
-    ...cacheEntry.visaRequirements(destinationCode, locale)
+    ...(passportCode
+      ? cacheEntry.visaRequirementsForPair(
+          destinationCode,
+          locale,
+          passportCode
+        )
+      : cacheEntry.visaRequirements(destinationCode, locale))
   );
 
   return cachedFn();
@@ -610,7 +625,8 @@ export async function getRandomVisaTypes(
  */
 export async function getVisaTypesByDestination(
   destinationCode: string,
-  locale: string
+  locale: string,
+  passportCode?: string
 ): Promise<VisaTypeWithI18n[]> {
   const cachedFn = cached(
     async (): Promise<VisaTypeWithI18n[]> => {
@@ -626,7 +642,13 @@ export async function getVisaTypesByDestination(
         throw error;
       }
     },
-    ...cacheEntry.visaTypesDestination(destinationCode, locale)
+    ...(passportCode
+      ? cacheEntry.visaTypesDestinationForPair(
+          destinationCode,
+          locale,
+          passportCode
+        )
+      : cacheEntry.visaTypesDestination(destinationCode, locale))
   );
 
   return cachedFn();
