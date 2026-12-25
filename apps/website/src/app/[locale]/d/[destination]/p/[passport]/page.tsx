@@ -673,6 +673,7 @@ export default async function PassportDestinationPage({
               visaRequirements={visaRequirements}
               locale={locale}
               passportCode={passportCode}
+              pairPage
             />
           </section>
         )}

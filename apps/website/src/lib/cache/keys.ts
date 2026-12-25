@@ -139,9 +139,9 @@ const P = {
  *
  * `unstable_cache` lowers a render's revalidate to the lowest entry it reads,
  * so a pair page that read a shared one-day entry is capped at a day however
- * long its own `revalidate` is. These entries are keyed by the pair and read
- * only by the pair page, which lets it hold for 30 days without ageing the data
- * behind the destination, visa-type and blog pages.
+ * long its own `revalidate` is. These entries are read only by the pair page,
+ * which lets it hold for 30 days without ageing the data behind the
+ * destination, visa-type and blog pages.
  */
 const PAIR_PAGE_CACHE_SECONDS = 2592000;
 
@@ -478,10 +478,27 @@ export const cacheEntry = {
   ],
 
   /**
-   * The pair page's own copies. Keyed by the pair, so no other page reads them
-   * and the shared entries above keep their one-day TTL. Tags are the same as
-   * their shared siblings on purpose: a tag purge expires both.
+   * The pair page's own copies. Tags match their shared siblings so a tag
+   * purge expires both. The first two lookups share entries across pair
+   * pages with the same inputs; the remaining entries are keyed by pair.
    */
+  countriesByCodesForPairPage: (
+    codesKey: string,
+    locale: string
+  ): CacheEntry => [
+    ["countries-by-codes-pair-page", codesKey, locale],
+    {
+      tags: [T.countries, `${P.countries}${locale}`],
+      revalidate: PAIR_PAGE_CACHE_SECONDS,
+    },
+  ],
+  affiliatePartnersVisaTypeForPairPage: (visaTypeIdKey: string): CacheEntry => [
+    ["affiliate-partners-visa-type-pair-page", visaTypeIdKey],
+    {
+      tags: [T.affiliatePartners],
+      revalidate: PAIR_PAGE_CACHE_SECONDS,
+    },
+  ],
   destinationForPair: (
     destinationCode: string,
     locale: string,

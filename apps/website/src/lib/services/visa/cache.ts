@@ -710,7 +710,8 @@ export async function getVisaTypeById(
  * @returns Promise with primary partner and fallback partners
  */
 export async function getAffiliatePartnersForVisaType(
-  visaTypeId: number
+  visaTypeId: number,
+  pairPage = false
 ): Promise<AffiliateRoutingResult> {
   const cachedFn = cached(
     async (): Promise<AffiliateRoutingResult> => {
@@ -726,7 +727,9 @@ export async function getAffiliatePartnersForVisaType(
         throw error;
       }
     },
-    ...cacheEntry.affiliatePartnersVisaType(visaTypeId.toString())
+    ...(pairPage
+      ? cacheEntry.affiliatePartnersVisaTypeForPairPage(visaTypeId.toString())
+      : cacheEntry.affiliatePartnersVisaType(visaTypeId.toString()))
   );
 
   return cachedFn();
