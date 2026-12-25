@@ -34,8 +34,6 @@ interface PassportHubHeroProps {
   imageAlt: string;
   mobilityScore: number;
   mobilityScoreLabel: string;
-  /** What the score counts, stated beside the number. */
-  scoreDefinition: string;
   /** ISO date of the newest eligibility row behind the number, or null. */
   dataAsOf?: string | null;
   /** Localized "Data last updated {{date}}" line; rendered only with a date. */
@@ -71,7 +69,6 @@ export function PassportHubHero({
   imageAlt,
   mobilityScore,
   mobilityScoreLabel,
-  scoreDefinition,
   dataAsOf,
   dataAsOfLabel,
   excludedNote,
@@ -154,15 +151,11 @@ export function PassportHubHero({
             <div className="mt-1 text-4xl font-bold text-white">
               {mobilityScore}
             </div>
-            {/* The number carries its definition and its date. Without them a
-                visitor cannot tell what it counts or how old it is, and every
-                comparison with another index becomes a guess. */}
-            <p
-              data-testid="passport-hub-score-definition"
-              className="mt-2 text-xs leading-relaxed text-white/70"
-            >
-              {scoreDefinition}
-            </p>
+            {/* The number carries its date and what it leaves out. Without them
+                a visitor cannot tell how old it is or reconcile it with the
+                list below, and every comparison with another index becomes a
+                guess. What the score counts is stated in the page body, under
+                the hero, rather than inside this card. */}
             {dataAsOf && (
               <p
                 data-testid="passport-hub-score-as-of"
