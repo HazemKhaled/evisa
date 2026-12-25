@@ -309,7 +309,6 @@ export default async function PassportHubPage({
         })}
         mobilityScore={mobility.mobilityScore}
         mobilityScoreLabel={t("passportHubPage.hero.mobilityScoreLabel")}
-        scoreDefinition={t("passportHubPage.hero.scoreDefinition")}
         dataAsOf={mobility.dataAsOf}
         dataAsOfLabel={t("passportHubPage.hero.dataAsOf", {
           date: mobility.dataAsOf ?? "",
@@ -329,6 +328,14 @@ export default async function PassportHubPage({
           passports: tNav("breadcrumb.passports"),
         }}
       />
+
+      {/* What the score counts, out of the hero card and in the page body: it
+          explains the number without competing with it. */}
+      <div className="container mx-auto px-4 pt-5">
+        <p className="muted-foreground text-xs leading-relaxed">
+          {t("passportHubPage.hero.scoreDefinition")}
+        </p>
+      </div>
 
       {/* Filterable destination lists */}
       <section className="container mx-auto px-4 py-12">
