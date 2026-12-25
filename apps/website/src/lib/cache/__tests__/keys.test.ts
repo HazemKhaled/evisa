@@ -315,6 +315,20 @@ const CASES: Case[] = [
     revalidate: 86400,
   },
   {
+    name: "countriesByCodesForPairPage",
+    args: ["DE,FR", locale],
+    keyParts: ["countries-by-codes-pair-page", "DE,FR", locale],
+    tags: ["countries", `countries-${locale}`],
+    revalidate: 2592000,
+  },
+  {
+    name: "affiliatePartnersVisaTypeForPairPage",
+    args: [idKey],
+    keyParts: ["affiliate-partners-visa-type-pair-page", idKey],
+    tags: ["affiliate-partners"],
+    revalidate: 2592000,
+  },
+  {
     // The pair page's own copies: same tags as their shared siblings, keyed by
     // the pair so nothing else reads them, and 30 days so a pair render is not
     // capped at the shared one-day TTL.

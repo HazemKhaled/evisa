@@ -16,6 +16,7 @@ interface VisaOptionsGridProps {
   visaRequirements: VisaRequirements | null;
   locale: string;
   passportCode?: string;
+  pairPage?: boolean;
   className?: string;
 }
 
@@ -25,7 +26,8 @@ interface VisaOptionsGridProps {
  */
 async function getLocalizedCountryNames(
   requirements: VisaRequirements,
-  locale: string
+  locale: string,
+  pairPage: boolean
 ): Promise<Map<string, string>> {
   const codes = [
     ...new Set([
@@ -39,7 +41,7 @@ async function getLocalizedCountryNames(
   }
 
   try {
-    const countries = await getCountriesByCodes(codes, locale);
+    const countries = await getCountriesByCodes(codes, locale, pairPage);
     return new Map(
       countries.map(country => [country.code, country.localizedName])
     );
@@ -58,6 +60,7 @@ export async function VisaOptionsGrid({
   visaRequirements,
   locale,
   passportCode,
+  pairPage = false,
   className,
 }: VisaOptionsGridProps) {
   const { t } = await getTranslation(locale, "destination-page", {
@@ -94,7 +97,7 @@ export async function VisaOptionsGrid({
   }
 
   const countryNames = visaRequirements
-    ? await getLocalizedCountryNames(visaRequirements, locale)
+    ? await getLocalizedCountryNames(visaRequirements, locale, pairPage)
     : new Map<string, string>();
 
   return (
@@ -169,6 +172,7 @@ export async function VisaOptionsGrid({
               destination={destination}
               locale={locale}
               passportCode={passportCode}
+              pairPage={pairPage}
             />
           ))
         )}

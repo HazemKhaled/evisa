@@ -641,7 +641,8 @@ export async function getDestinationDetails(
  */
 export async function getCountriesByCodes(
   countryCodes: string[],
-  locale: string
+  locale: string,
+  pairPage = false
 ): Promise<CountryWithI18n[]> {
   if (countryCodes.length === 0) {
     return [];
@@ -652,6 +653,7 @@ export async function getCountriesByCodes(
   // runs of 151 rows today, for a list that changes only when a country does.
   // The key is sorted so two pages showing the same countries share an entry;
   // the response is re-ordered to the caller's array below.
+  const codesKey = [...new Set(countryCodes)].sort().join(",");
   const cachedFn = cached(
     async (): Promise<CountryWithI18n[]> => {
       const db = getDb();
@@ -686,10 +688,9 @@ export async function getCountriesByCodes(
         about: result.about,
       }));
     },
-    ...cacheEntry.countriesByCodes(
-      [...new Set(countryCodes)].sort().join(","),
-      locale
-    )
+    ...(pairPage
+      ? cacheEntry.countriesByCodesForPairPage(codesKey, locale)
+      : cacheEntry.countriesByCodes(codesKey, locale))
   );
 
   try {

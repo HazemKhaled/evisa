@@ -29,6 +29,7 @@ interface VisaTypeDetailCardProps {
   destination: DestinationWithVisaTypes;
   locale: string;
   passportCode?: string;
+  pairPage?: boolean;
   className?: string;
 }
 
@@ -37,6 +38,7 @@ export async function VisaTypeDetailCard({
   destination,
   locale,
   passportCode,
+  pairPage = false,
   className,
 }: VisaTypeDetailCardProps) {
   const [{ t }, { t: tPage }] = await Promise.all([
@@ -88,7 +90,10 @@ export async function VisaTypeDetailCard({
     ReturnType<typeof getAffiliatePartnersForVisaType>
   > = { primaryPartner: null, fallbackPartners: [] };
   try {
-    affiliatePartners = await getAffiliatePartnersForVisaType(visaType.id);
+    affiliatePartners = await getAffiliatePartnersForVisaType(
+      visaType.id,
+      pairPage
+    );
   } catch (error) {
     console.error(
       `Failed to load affiliate partners for visa type ${visaType.id}:`,

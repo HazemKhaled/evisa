@@ -17,9 +17,10 @@
 
 import { cached } from "@/lib/cache/cached";
 
-import { getDestinationDetails } from "../country/cache";
+import { getCountriesByCodes, getDestinationDetails } from "../country/cache";
 import {
   checkVisaEligibility,
+  getAffiliatePartnersForVisaType,
   getVisaRequirements,
   getVisaTypesByDestination,
 } from "../visa/cache";
@@ -71,7 +72,7 @@ describe("the pair page reads pair-keyed entries", () => {
   });
 });
 
-describe("every other caller keeps the shared one-day entries", () => {
+describe("every other caller keeps the shared entries", () => {
   it("getDestinationDetails", async () => {
     await getDestinationDetails("DE", "en", "TR");
     const [parts, options] = lastEntry();
@@ -99,4 +100,36 @@ describe("every other caller keeps the shared one-day entries", () => {
     expect(parts).toEqual(["visa-types-destination", "DE", "en"]);
     expect(options.revalidate).toBe(86400);
   });
+});
+
+describe("pair-page visa options keep separate cache entries", () => {
+  it.each([true, false])(
+    "selects the affiliate entry with pairPage=%s",
+    async pairPage => {
+      await getAffiliatePartnersForVisaType(123, pairPage);
+      const [parts, options] = lastEntry();
+      expect(parts).toEqual([
+        pairPage
+          ? "affiliate-partners-visa-type-pair-page"
+          : "affiliate-partners-visa-type",
+        "123",
+      ]);
+      expect(options.revalidate).toBe(pairPage ? 2592000 : 86400);
+    }
+  );
+
+  it.each([true, false])(
+    "selects the country entry with pairPage=%s",
+    async pairPage => {
+      cachedMock.mockImplementationOnce(() => async () => []);
+      await getCountriesByCodes(["TR", "DE", "TR"], "en", pairPage);
+      const [parts, options] = lastEntry();
+      expect(parts).toEqual([
+        pairPage ? "countries-by-codes-pair-page" : "countries-by-codes",
+        "DE,TR",
+        "en",
+      ]);
+      expect(options.revalidate).toBe(pairPage ? 2592000 : 604800);
+    }
+  );
 });
