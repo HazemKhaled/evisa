@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { CountryCard } from "@/components/destinations/country-card";
 import { DestinationHero } from "@/components/destinations/destination-hero";

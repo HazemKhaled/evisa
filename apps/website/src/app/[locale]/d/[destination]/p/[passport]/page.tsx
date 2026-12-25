@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
 import { languages } from "@/app/i18n/settings";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { PassportSync } from "@/components/destinations/passport-sync";
 import { RequiredDocuments } from "@/components/destinations/required-documents";
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
