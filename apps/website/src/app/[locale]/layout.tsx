@@ -5,7 +5,6 @@ import { cn } from "@repo/utils";
 import type { Metadata, Viewport } from "next";
 import { Cairo, Geist_Mono } from "next/font/google";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { ConsentGate } from "@/components/consent/consent-gate";
 import { DeferredThirdParties } from "@/components/deferred-third-parties";
@@ -13,6 +12,7 @@ import { JsonLd } from "@/components/json-ld";
 import { Footer, Header } from "@/components/layout";
 import { WebMcpDeclarative } from "@/components/webmcp-declarative";
 import { env, isPreview } from "@/lib/consts";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import {
   generateOrganizationData,
   generateOrganizationJsonLd,
@@ -22,11 +22,7 @@ import {
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 
 import { getTranslation } from "../i18n";
-import {
-  getLocaleWithRegion,
-  isSupportedLocale,
-  languages,
-} from "../i18n/settings";
+import { getLocaleWithRegion, languages } from "../i18n/settings";
 
 // Cairo font for Arabic, English, and other supported languages
 const cairo = Cairo({
@@ -59,9 +55,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  if (!isSupportedLocale(locale)) {
-    notFound();
-  }
+  assertSupportedLocale(locale);
   const { t } = await getTranslation(locale, "common");
   const alternates = generateAlternatesMetadata(env.baseUrl, "", locale);
 
@@ -122,9 +116,7 @@ export default async function LocaleLayout({
   // locales at all (`/api/d/CY`, `/foo/bar`). Reject those before any data is
   // read: rendering them used to throw "Invalid language tag" inside
   // localeCompare and run the request to the Worker's CPU limit (~32s, 503).
-  if (!isSupportedLocale(locale)) {
-    notFound();
-  }
+  assertSupportedLocale(locale);
   const direction = getTextDirection(locale);
   const [{ t }, { t: tCommon }] = await Promise.all([
     getTranslation(locale, "pages"),

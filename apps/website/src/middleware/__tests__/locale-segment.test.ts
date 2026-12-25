@@ -4,7 +4,16 @@
 import { NextRequest } from "next/server";
 
 import { isSupportedLocale } from "../../app/i18n/settings";
+import { assertSupportedLocale } from "../../lib/system/locale-guard";
 import { middleware } from "../../middleware";
+
+// The guard's contract is "call notFound() when the segment is not a locale".
+// next/navigation needs a server request store, so that boundary is mocked.
+jest.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
 
 function request(path: string): NextRequest {
   return new NextRequest(`https://gettravelvisa.com${path}`);
@@ -77,6 +86,22 @@ describe("a real locale keeps its own routing", () => {
     expect(response.headers.get("location")).toBeNull();
     expect(response.status).not.toBe(404);
   });
+});
+
+describe("assertSupportedLocale", () => {
+  it.each(["api", "news-sitemap.xml", "sitemap.txt", "SiteMap.aspx", "EN", ""])(
+    "rejects %p before anything renders",
+    (code: string) => {
+      expect(() => assertSupportedLocale(code)).toThrow("NEXT_NOT_FOUND");
+    }
+  );
+
+  it.each(["en", "ar", "de", "es", "fr", "it", "pt", "ru"])(
+    "lets the shipped locale %p through",
+    (code: string) => {
+      expect(() => assertSupportedLocale(code)).not.toThrow();
+    }
+  );
 });
 
 describe("isSupportedLocale", () => {
