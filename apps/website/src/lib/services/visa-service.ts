@@ -15,6 +15,7 @@ import {
   isNull,
   sql,
   visaEligibility,
+  visaTypes,
 } from "@repo/database";
 
 import { generateAffiliateUrl } from "./affiliate-url";
@@ -79,7 +80,7 @@ export async function getSourcedEligibilityPairs(
       )
     );
 
-  return new Set(
+  const pairs = new Set(
     rows
       .filter(row => row.destinationCode && row.passportCode)
       .map(
@@ -87,6 +88,42 @@ export async function getSourcedEligibilityPairs(
           `${row.destinationCode.trim().toUpperCase()}:${row.passportCode.trim().toUpperCase()}`
       )
   );
+
+  // A type open to every passport has no eligibility rows to read, so without
+  // this it would contribute no pair at all and every destination that answers
+  // only through it would drop out of the sitemap - a silent loss of pages the
+  // site can genuinely answer for. Sourced the same way: it counts only with a
+  // source URL behind it.
+  const openTypes = await db
+    .selectDistinct({ destinationCode: visaTypes.destinationCode })
+    .from(visaTypes)
+    .innerJoin(
+      countries,
+      and(
+        eq(visaTypes.destinationCode, countries.code),
+        eq(countries.isActive, true),
+        isNull(countries.deletedAt)
+      )
+    )
+    .where(
+      and(
+        eq(visaTypes.eligibilityScope, "all"),
+        eq(visaTypes.isActive, true),
+        isNull(visaTypes.deletedAt),
+        isNotNull(visaTypes.sourceUrl)
+      )
+    );
+
+  for (const row of openTypes) {
+    if (!row.destinationCode) continue;
+    const destination = row.destinationCode.trim().toUpperCase();
+    for (const passport of normalized) {
+      if (passport === destination) continue;
+      pairs.add(`${destination}:${passport}`);
+    }
+  }
+
+  return pairs;
 }
 
 /**
