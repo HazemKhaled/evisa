@@ -582,7 +582,11 @@ export async function getVisaRequirements(
       }
     },
     ...(passportCode
-      ? cacheEntry.visaRequirementsForPair(destinationCode, locale, passportCode)
+      ? cacheEntry.visaRequirementsForPair(
+          destinationCode,
+          locale,
+          passportCode
+        )
       : cacheEntry.visaRequirements(destinationCode, locale))
   );
 
