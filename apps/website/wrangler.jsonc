@@ -14,6 +14,15 @@
   "preview_urls": true,
   // Minification helps to keep the Worker bundle size down and improve start up time.
   "minify": true,
+  // CPU backstop, not a budget. Measured over 24h on production: the slowest
+  // legitimate page cost 1,394ms of CPU (p99 594ms, p99.9 1,006ms), so 5s
+  // leaves roughly 3.5x headroom over the slowest real render. Requests that
+  // reached a page with a non-locale first segment (`/api/d/CY`) used to run to
+  // the 30s default and cost 32.5s of CPU each; this ends a runaway render at
+  // 5s instead. Do not lower it without re-measuring the slowest page.
+  "limits": {
+    "cpu_ms": 5000,
+  },
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets",
