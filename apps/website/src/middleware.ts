@@ -207,6 +207,16 @@ export function middleware(request: NextRequest) {
     });
   }
 
+  // A dotted LAST segment is a file route under a folder: /en/d/sitemap.xml,
+  // /en/blog/sitemap.xml and the per-locale passport sitemap. The rule this
+  // replaced returned early for any path containing a dot, so removing it let
+  // these fall through to the destination ISO2 gate below, which answered 404
+  // for the destination sitemap of every locale.
+  const lastSegment = segments[segments.length - 1] ?? "";
+  if (lastSegment.includes(".")) {
+    return NextResponse.next();
+  }
+
   // Intercept requests containing the Accept: text/markdown header for GET/HEAD only
   const acceptHeader = request.headers.get("accept") || "";
   const isGetOrHead = request.method === "GET" || request.method === "HEAD";

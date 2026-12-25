@@ -126,3 +126,27 @@ describe("isSupportedLocale", () => {
     }
   });
 });
+
+/**
+ * A file route under a folder is not a locale page. Replacing the old
+ * "any path with a dot passes" early return with the first-segment rule left
+ * these falling through to the destination ISO2 gate, which answered 404 for
+ * the destination sitemap of every locale on production.
+ */
+describe("a dotted last segment is a file route, not a page", () => {
+  it.each([
+    "/en/d/sitemap.xml",
+    "/ar/d/sitemap.xml",
+    "/en/blog/sitemap.xml",
+    "/en/passport/sitemap.xml",
+  ])("lets %s through to the route handler", (path: string) => {
+    const response = middleware(request(path));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("still 404s a dotted first segment with a path after it", () => {
+    const response = middleware(request("/news-sitemap.xml/d/MU"));
+    expect(response.status).toBe(404);
+  });
+});
