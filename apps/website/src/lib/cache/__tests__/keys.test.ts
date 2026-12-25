@@ -314,6 +314,50 @@ const CASES: Case[] = [
     tags: ["visas", "sitemap-visas"],
     revalidate: 86400,
   },
+  {
+    // The pair page's own copies: same tags as their shared siblings, keyed by
+    // the pair so nothing else reads them, and 30 days so a pair render is not
+    // capped at the shared one-day TTL.
+    name: "destinationForPair",
+    args: [destinationCode, locale, passport],
+    keyParts: ["destination-pair", destinationCode, locale, passport],
+    tags: [
+      "destinations",
+      `destination-${destinationCode}`,
+      `destinations-${locale}`,
+    ],
+    revalidate: 2592000,
+  },
+  {
+    name: "visaEligibilityForPair",
+    args: [passport, destinationCode, locale],
+    keyParts: ["visa-eligibility-pair", passport, destinationCode, locale],
+    tags: [
+      "visas",
+      `visa-eligibility-${passport}-${destinationCode}`,
+      `visas-${locale}`,
+    ],
+    revalidate: 2592000,
+  },
+  {
+    name: "visaRequirementsForPair",
+    args: [destinationCode, locale, passport],
+    keyParts: ["visa-requirements-pair", destinationCode, locale, passport],
+    tags: ["visas", `visa-requirements-${destinationCode}`, `visas-${locale}`],
+    revalidate: 2592000,
+  },
+  {
+    name: "visaTypesDestinationForPair",
+    args: [destinationCode, locale, passport],
+    keyParts: [
+      "visa-types-destination-pair",
+      destinationCode,
+      locale,
+      passport,
+    ],
+    tags: ["visas", `visa-types-${destinationCode}`, `visas-${locale}`],
+    revalidate: 2592000,
+  },
 ];
 
 describe("cacheEntry builders reproduce the pre-refactor arrays", () => {

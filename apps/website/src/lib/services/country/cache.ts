@@ -466,7 +466,8 @@ export const getDestinationContinents = cached(
 export async function getDestinationDetails(
   destinationCode: string,
   locale: string,
-  passportCode?: string
+  passportCode?: string,
+  pairPage = false
 ): Promise<DestinationWithVisaTypes | null> {
   const cachedFn = cached(
     async (): Promise<DestinationWithVisaTypes | null> => {
@@ -626,7 +627,9 @@ export async function getDestinationDetails(
         throw error;
       }
     },
-    ...cacheEntry.destination(destinationCode, locale)
+    ...(pairPage && passportCode
+      ? cacheEntry.destinationForPair(destinationCode, locale, passportCode)
+      : cacheEntry.destination(destinationCode, locale))
   );
 
   return cachedFn();

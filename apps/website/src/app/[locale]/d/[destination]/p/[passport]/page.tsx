@@ -133,8 +133,8 @@ export async function generateMetadata({
   }
 
   const [destinationData, eligibilityInfo] = await Promise.all([
-    getDestinationDetails(destinationCode, locale, passportCode),
-    checkVisaEligibility(passportCode, destinationCode, locale),
+    getDestinationDetails(destinationCode, locale, passportCode, true),
+    checkVisaEligibility(passportCode, destinationCode, locale, true),
   ]);
 
   if (!destinationData || !eligibilityInfo) {
@@ -232,6 +232,11 @@ export default async function PassportDestinationPage({
     notFound();
   }
 
+  // The readers below take the pair's own cache entries. `unstable_cache`
+  // lowers a render's revalidate to the lowest entry it reads, so reading the
+  // shared one-day entries would cap this page at a day whatever its own
+  // `revalidate` says. The pair-keyed entries hold for 30 days and no other
+  // page reads them.
   const [
     destinationData,
     eligibilityInfo,
@@ -241,9 +246,9 @@ export default async function PassportDestinationPage({
     { t: tJsonLd },
     { t: tCommon },
   ] = await Promise.all([
-    getDestinationDetails(destinationCode, locale, passportCode),
-    checkVisaEligibility(passportCode, destinationCode, locale),
-    getVisaRequirements(destinationCode, locale),
+    getDestinationDetails(destinationCode, locale, passportCode, true),
+    checkVisaEligibility(passportCode, destinationCode, locale, true),
+    getVisaRequirements(destinationCode, locale, passportCode),
     getTranslation(locale, "destination-page"),
     getTranslation(locale, "navigation"),
     getTranslation(locale, "jsonld"),
