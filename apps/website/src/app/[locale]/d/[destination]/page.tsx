@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
-import { languages } from "@/app/i18n/settings";
+import { isSupportedLocale, languages } from "@/app/i18n/settings";
 import { BlogPostCard } from "@/components/blog/blog-post-card";
 import { CountryCard } from "@/components/destinations/country-card";
 import { DestinationHero } from "@/components/destinations/destination-hero";
@@ -86,6 +86,12 @@ export async function generateMetadata({
 }: DestinationPageProps): Promise<Metadata> {
   const { locale, destination } = await params;
 
+  // An unknown first segment reaches this page as `locale` (e.g. `/api/d/CY`).
+  // Reject it before any query runs or any string is compared with it.
+  if (!isSupportedLocale(locale)) {
+    notFound();
+  }
+
   const { t } = await getTranslation(locale, "destination-page", {
     keyPrefix: "meta",
   });
@@ -154,6 +160,11 @@ export default async function DestinationPage({
   params,
 }: DestinationPageProps) {
   const { locale, destination } = await params;
+
+  // Reject a first segment that is not a shipped locale before any data read.
+  if (!isSupportedLocale(locale)) {
+    notFound();
+  }
 
   // Reject non-ISO2 codes before any streamed shell / dynamic work commits.
   if (!validateCountryCode(destination)) {

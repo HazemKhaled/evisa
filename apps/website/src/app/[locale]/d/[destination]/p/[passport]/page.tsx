@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
-import { languages } from "@/app/i18n/settings";
+import { isSupportedLocale, languages } from "@/app/i18n/settings";
 import { PassportSync } from "@/components/destinations/passport-sync";
 import { RequiredDocuments } from "@/components/destinations/required-documents";
 import { VisaOptionsGrid } from "@/components/destinations/visa-options-grid";
@@ -215,6 +215,11 @@ export default async function PassportDestinationPage({
   params,
 }: PassportDestinationPageProps) {
   const { locale, destination, passport } = await params;
+
+  // Reject a first segment that is not a shipped locale before any data read.
+  if (!isSupportedLocale(locale)) {
+    notFound();
+  }
 
   const destinationCode = normalizeAndValidateIso2(destination);
   const passportCode = normalizeAndValidateIso2(passport);
