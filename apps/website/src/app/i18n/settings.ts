@@ -11,6 +11,19 @@ export const languagesObj = [
 
 export const fallbackLng = "en";
 export const languages = languagesObj.map(lang => lang.code);
+
+/**
+ * Whether a first path segment is one of the locales this site ships.
+ *
+ * The `[locale]` route is a dynamic segment, so any first segment matches it:
+ * `/api/d/CY` reaches the destination page with `locale = "api"` and dies in
+ * `localeCompare` with "Invalid language tag" after running to the Worker's
+ * CPU limit. The layout and the hot pages reject anything this returns false
+ * for, before they read data.
+ */
+export function isSupportedLocale(value: string): boolean {
+  return languages.includes(value);
+}
 export const defaultNS = "common";
 export const cookieName = "i18next";
 

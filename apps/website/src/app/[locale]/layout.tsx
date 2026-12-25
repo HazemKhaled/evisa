@@ -18,6 +18,7 @@ import {
   generateWebSiteData,
   generateWebSiteJsonLd,
 } from "@/lib/json-ld";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 
 import { getTranslation } from "../i18n";
@@ -54,6 +55,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  assertSupportedLocale(locale);
   const { t } = await getTranslation(locale, "common");
   const alternates = generateAlternatesMetadata(env.baseUrl, "", locale);
 
@@ -110,6 +112,11 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  // `[locale]` is a dynamic segment, so it also catches segments that are not
+  // locales at all (`/api/d/CY`, `/foo/bar`). Reject those before any data is
+  // read: rendering them used to throw "Invalid language tag" inside
+  // localeCompare and run the request to the Worker's CPU limit (~32s, 503).
+  assertSupportedLocale(locale);
   const direction = getTextDirection(locale);
   const [{ t }, { t: tCommon }] = await Promise.all([
     getTranslation(locale, "pages"),

@@ -37,6 +37,7 @@ import {
   getVisaRequirements,
 } from "@/lib/services/visa-service";
 import { HIGH_PRIORITY_PASSPORTS } from "@/lib/sitemap/build-destination-sitemap";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { resolveProvenance, type SourceKind } from "@/lib/system/provenance";
 import { generateAlternatesMetadata, getTextDirection } from "@/lib/utils";
 import { stayAppliesTo } from "@/lib/utils/visa-display";
@@ -215,6 +216,9 @@ export default async function PassportDestinationPage({
   params,
 }: PassportDestinationPageProps) {
   const { locale, destination, passport } = await params;
+
+  // Reject a first segment that is not a shipped locale before any data read.
+  assertSupportedLocale(locale);
 
   const destinationCode = normalizeAndValidateIso2(destination);
   const passportCode = normalizeAndValidateIso2(passport);

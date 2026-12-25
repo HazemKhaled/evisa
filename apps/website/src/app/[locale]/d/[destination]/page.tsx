@@ -33,6 +33,7 @@ import {
   validateCountryCode,
 } from "@/lib/services/country-service";
 import { getVisaRequirements } from "@/lib/services/visa-service";
+import { assertSupportedLocale } from "@/lib/system/locale-guard";
 import { generateAlternatesMetadata } from "@/lib/utils";
 
 /**
@@ -85,6 +86,10 @@ export async function generateMetadata({
   params,
 }: DestinationPageProps): Promise<Metadata> {
   const { locale, destination } = await params;
+
+  // An unknown first segment reaches this page as `locale` (e.g. `/api/d/CY`).
+  // Reject it before any query runs or any string is compared with it.
+  assertSupportedLocale(locale);
 
   const { t } = await getTranslation(locale, "destination-page", {
     keyPrefix: "meta",
@@ -154,6 +159,9 @@ export default async function DestinationPage({
   params,
 }: DestinationPageProps) {
   const { locale, destination } = await params;
+
+  // Reject a first segment that is not a shipped locale before any data read.
+  assertSupportedLocale(locale);
 
   // Reject non-ISO2 codes before any streamed shell / dynamic work commits.
   if (!validateCountryCode(destination)) {
