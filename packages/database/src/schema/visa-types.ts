@@ -39,9 +39,7 @@ export const visaTypes = sqliteTable(
      * rows at all: the matrix cannot express it, and a sentinel passport code
      * is impossible because passport_code is a foreign key to countries.
      */
-    eligibilityScope: text("eligibility_scope")
-      .default("passport")
-      .notNull(),
+    eligibilityScope: text("eligibility_scope").default("passport").notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(strftime('%s', 'now'))`)
       .notNull(),
