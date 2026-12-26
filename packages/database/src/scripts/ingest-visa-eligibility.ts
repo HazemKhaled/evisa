@@ -1000,6 +1000,13 @@ export interface IngestDatabaseStore {
     records: readonly ProposalRecord[],
     batchSize: number
   ) => Promise<void>;
+  /**
+   * Close pending proposals whose pair now carries an authority rule. An
+   * editor read that pair on a government page, so the disagreement the
+   * proposal was filed for is settled, and the row must not sit in the queue
+   * waiting for a decision nobody needs to make. Returns how many closed.
+   */
+  supersedeProposalsWithAuthorityRule: (now: Date) => Promise<number>;
 }
 
 export interface IngestLogger {
@@ -1041,6 +1048,8 @@ export interface IngestSummary {
   skippedInactiveRule: number;
   /** Rows skipped because an editor had verified them against a government page. */
   skippedAuthority: number;
+  /** Pending proposals closed because an authority rule now covers their pair. */
+  supersededProposals: number;
   /** Rows whose valid_until has passed, and whose valid_from has not opened. */
   windowExpired: number;
   windowNotStarted: number;
@@ -1194,6 +1203,12 @@ export async function runVisaEligibilityIngest(
     await store.upsertProposals(plan.proposals, batchSize);
   }
 
+  // A pair verified after its proposal was filed would otherwise stay in the
+  // queue forever: the authority branch above skips the pair, so the ingest
+  // never reaches the old row again. Close those here, once per run.
+  const supersededProposals =
+    await store.supersedeProposalsWithAuthorityRule(now);
+
   const summary: IngestSummary = {
     travelnowRows: travelnow.totalRows,
     riedelRows: riedel.totalRows,
@@ -1208,6 +1223,7 @@ export async function runVisaEligibilityIngest(
     skippedNoVisaType: plan.skippedNoVisaType,
     skippedInactiveRule: plan.skippedInactiveRule,
     skippedAuthority: plan.skippedAuthority,
+    supersededProposals,
     windowExpired: windowProposals.expired,
     windowNotStarted: windowProposals.notStarted,
     windowUnqueued: windowProposals.unqueued,
@@ -1297,6 +1313,8 @@ export async function createD1IngestStore(
   ]);
 
   const db = drizzle(d1, { schema });
+
+  const SUPERSEDED_NOTE = "closed: an authority rule covers this pair";
 
   return {
     async getActiveCountryCodes(): Promise<string[]> {
@@ -1414,6 +1432,29 @@ export async function createD1IngestStore(
             where: sql`${schema.visaEligibility.isActive} = true AND ${schema.visaEligibility.deletedAt} IS NULL`,
           });
       }
+    },
+
+    async supersedeProposalsWithAuthorityRule(now: Date): Promise<number> {
+      const result = await d1
+        .prepare(
+          `UPDATE visa_eligibility_proposals
+              SET state = 'superseded',
+                  decided_at = ?,
+                  decision_note = ?
+            WHERE state = 'pending'
+              AND EXISTS (
+                SELECT 1
+                  FROM visa_eligibility v
+                 WHERE v.destination_code = visa_eligibility_proposals.destination_code
+                   AND v.passport_code = visa_eligibility_proposals.passport_code
+                   AND v.visa_type_id = visa_eligibility_proposals.visa_type_id
+                   AND v.source_kind = 'authority'
+                   AND v.deleted_at IS NULL
+              )`
+        )
+        .bind(Math.floor(now.getTime() / 1000), SUPERSEDED_NOTE)
+        .run();
+      return result.meta?.changes ?? 0;
     },
 
     async upsertProposals(

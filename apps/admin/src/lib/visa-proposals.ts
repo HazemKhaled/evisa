@@ -196,6 +196,12 @@ export async function getProposalCounts(): Promise<{
   pending: number;
   approved: number;
   rejected: number;
+  /**
+   * Closed without a decision: an authority rule now covers the pair, so the
+   * disagreement the proposal was filed for is settled. Counted here so it is
+   * visible instead of vanishing from the totals.
+   */
+  superseded: number;
 }> {
   const db = getDb();
   const rows = await db
@@ -208,6 +214,7 @@ export async function getProposalCounts(): Promise<{
     pending: byState.get("pending") ?? 0,
     approved: byState.get("approved") ?? 0,
     rejected: byState.get("rejected") ?? 0,
+    superseded: byState.get("superseded") ?? 0,
   };
 }
 
