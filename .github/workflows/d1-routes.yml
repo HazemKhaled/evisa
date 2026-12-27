@@ -10,6 +10,7 @@ on:
     paths:
       - "apps/website/src/lib/services/**"
       - "apps/website/src/app/[locale]/d/**"
+      - "apps/website/src/middleware.ts"
       - "packages/database/**"
       - ".github/workflows/d1-routes.yml"
       - ".github/d1-fixtures/**"
