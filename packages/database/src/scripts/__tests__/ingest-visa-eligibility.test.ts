@@ -627,6 +627,7 @@ function fakeStore(existingRows: ExistingEligibilityRecord[] = []): FakeStore {
     upsertProposals: async records => {
       proposed.push([...records]);
     },
+    supersedeProposalsWithAuthorityRule: async () => 0,
   };
 }
 

@@ -280,6 +280,7 @@ describe("proposal queue reads", () => {
       pending: 3,
       approved: 2,
       rejected: 0,
+      superseded: 0,
     });
   });
 });

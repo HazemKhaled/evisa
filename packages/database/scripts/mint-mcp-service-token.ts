@@ -52,6 +52,13 @@ const PRESETS: Record<string, readonly string[]> = {
     "get_eligibility",
     "create_eligibility",
     "update_eligibility",
+    // The proposal queue: read what the two live sources disagree about, and
+    // record an approve or reject decision. Approving writes the chosen
+    // source's values into visa eligibility.
+    "list_visa_eligibility_proposals",
+    "count_visa_eligibility_proposals",
+    "approve_visa_eligibility_proposal",
+    "reject_visa_eligibility_proposal",
     "list_tags",
     "get_tag",
     "create_tag",
