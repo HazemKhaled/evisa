@@ -15,7 +15,6 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { checkContent } from "../apps/admin/src/lib/content-rules/check.mjs";
 import { LOCALES } from "../apps/admin/src/lib/content-rules/rules.mjs";

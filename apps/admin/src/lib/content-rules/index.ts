@@ -6,6 +6,9 @@
  * so the admin worker and the audit tool run the same code.
  */
 
+// The evaluator is ESM so scripts/content-audit.mjs can run it without a build.
+import { checkContent as evaluate, countWords as count } from "./check.mjs";
+
 export interface ContentViolation {
   id: string;
   severity: "block" | "warn";
@@ -32,9 +35,6 @@ export interface ContentInput {
   content?: string;
   metaKeywords?: string;
 }
-
-// The evaluator is ESM so scripts/content-audit.mjs can run it without a build.
-import { checkContent as evaluate, countWords as count } from "./check.mjs";
 
 export const checkContent = evaluate as (input: ContentInput) => CheckResult;
 export const countWords = count as (text: string) => number;

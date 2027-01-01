@@ -63,6 +63,18 @@ const LATIN_ALLOWLIST = new Set([
   "elettiva",
 ]);
 
+/** A placeholder token the writer left behind, per language. */
+const TBD_REPLACEMENTS = {
+  en: "not yet announced",
+  de: "noch offen",
+  fr: "à confirmer",
+  it: "da confermare",
+  ru: "не объявлено",
+  es: "por confirmar",
+  pt: "a confirmar",
+  ar: "لم يُعلن بعد",
+};
+
 const AR_LEFTOVERS = [
   [/\bplus\b/giu, "بالإضافة إلى"],
   [/적용/g, "تنطبق"],
@@ -73,6 +85,9 @@ const AR_LEFTOVERS = [
 /** Parentheticals about the tooling rather than the subject. */
 const OPERATIONAL_NOTE =
   /\s*\([^)]*(?:blocked by cloudflare|js-rendered|static fetch|official rate unavailable|site was blocked)[^)]*\)/giu;
+
+/** "commonly cited figure; verify." left inside a sentence. */
+const CITED_NOTE = /\s*[—–-]?\s*commonly cited figure[;,]?\s*verify\.?/giu;
 
 /** "(verify rate)", "(verify before paying)": a note to the writer, not to the reader. */
 const VERIFY_PARENTHETICAL = /\s*\(\s*verify\b[^)]*\)/giu;
@@ -139,6 +154,12 @@ export function stripDraftScaffolding(content) {
     changes.push(`removed ${verifyHits} verification note(s)`);
   }
 
+  const citedHits = next.match(CITED_NOTE)?.length ?? 0;
+  if (citedHits > 0) {
+    next = next.replace(CITED_NOTE, ".");
+    changes.push(`removed ${citedHits} "commonly cited figure" note(s)`);
+  }
+
   const verifyParenHits = next.match(VERIFY_PARENTHETICAL)?.length ?? 0;
   if (verifyParenHits > 0) {
     next = next.replace(VERIFY_PARENTHETICAL, "");
@@ -187,6 +208,34 @@ export function metaDescriptionFromBlock(content) {
 }
 
 /**
+ * A usable description from the article's own opening: the first paragraph that
+ * is prose, cut at a word boundary near 155 characters.
+ *
+ * @param {string} content
+ * @returns {string | null}
+ */
+export function deriveDescription(content) {
+  const paragraphs = content
+    .split(/\n{2,}/)
+    .map(block => block.replace(/\n/g, " ").trim())
+    .filter(
+      block =>
+        block.length >= 80 && !/^#{1,6}\s/.test(block) && !/^[-*|>]/.test(block)
+    );
+  const first = paragraphs[0];
+  if (!first) return null;
+  const plain = first
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= 160) return plain;
+  const cut = plain.slice(0, 158);
+  const boundary = cut.lastIndexOf(" ");
+  return `${cut.slice(0, boundary > 100 ? boundary : 158)}…`;
+}
+
+/**
  * @param {string} text
  * @returns {string}
  */
@@ -218,6 +267,12 @@ export function fixLocaleText(locale, content) {
   const stripped = stripDraftScaffolding(next);
   next = stripped.content;
   changes.push(...stripped.changes);
+
+  if (TBD_REPLACEMENTS[locale] && /\bTBD\b/.test(next)) {
+    const hits = next.match(/\bTBD\b/g)?.length ?? 0;
+    next = next.replace(/\bTBD\b/g, TBD_REPLACEMENTS[locale]);
+    changes.push(`replaced ${hits} "TBD" placeholder(s)`);
+  }
 
   if (locale === "ar") {
     for (const [pattern, replacement] of AR_LEFTOVERS) {
@@ -261,6 +316,7 @@ export function fixMetaKeywords(locale, keywords) {
   if (locale !== "ar" && locale !== "ru") return { keywords, changes: [] };
   const kept = [];
   const dropped = [];
+  const changes = [];
   for (const token of keywords.split(/[,،]/)) {
     const trimmed = token.trim();
     if (!trimmed) continue;
@@ -283,7 +339,8 @@ export function fixMetaKeywords(locale, keywords) {
       dropped.push(trimmed);
     }
   }
-  if (dropped.length === 0) return { keywords, changes: [] };
+  if (dropped.length === 0 && changes.length === 0)
+    return { keywords, changes: [] };
   if (dropped.length > 0)
     changes.push(`dropped untranslated keywords: ${dropped.join(" / ")}`);
   return { keywords: kept.join(", "), changes };
