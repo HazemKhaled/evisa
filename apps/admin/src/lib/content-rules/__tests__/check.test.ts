@@ -112,6 +112,66 @@ describe("checkContent", () => {
     expect(result.violations.map(v => v.id)).not.toContain("english-in-locale");
   });
 
+  it("does not flag a proper name inside Russian copy", () => {
+    const result = checkContent({
+      locale: "ru",
+      title: "Национальные парки США",
+      content:
+        "## Обзор\n\nЗдесь стоит увидеть Grand Canyon of the Yellowstone и Art Institute of Chicago, а также Old Man of Storr.\n",
+    });
+    expect(result.violations.map(v => v.id)).not.toContain("english-in-locale");
+  });
+
+  it("does not flag an all-capitalised programme name inside Russian copy", () => {
+    const result = checkContent({
+      locale: "ru",
+      title: "Поездки в США",
+      content:
+        "## Обзор\n\nПеред поездкой нужна Electronic System for Travel Authorization.\n",
+    });
+    expect(result.violations.map(v => v.id)).not.toContain("english-in-locale");
+  });
+
+  it("still blocks an English byline inside Russian copy", () => {
+    const result = checkContent({
+      locale: "ru",
+      title: "Виза в Италию",
+      content:
+        "## Обзор\n\nGTV visa-requirements specialist for Asia, covering Italian residency.\n",
+    });
+    expect(result.violations.map(v => v.id)).toContain("english-in-locale");
+  });
+
+  it("still blocks an English bio sentence inside Russian copy", () => {
+    const result = checkContent({
+      locale: "ru",
+      title: "Виза в Италию",
+      content:
+        "## Обзор\n\nShe has worked in visa policy for more than ten years and answers reader questions every week.\n",
+    });
+    expect(result.violations.map(v => v.id)).toContain("english-in-locale");
+  });
+
+  it("still blocks an English headline inside Russian copy", () => {
+    const result = checkContent({
+      locale: "ru",
+      title: "Виза в США",
+      content:
+        "## Обзор\n\nVenezuela Online Visa Processing and Dependent Sponsorship Eligibility Expanded from next month.\n",
+    });
+    expect(result.violations.map(v => v.id)).toContain("english-in-locale");
+  });
+
+  it("still blocks a heading fragment that spans a line break", () => {
+    const result = checkContent({
+      locale: "ru",
+      title: "Порог зарплаты",
+      content:
+        "## Обзор\n\nSalary Threshold Structure\nFrom the Home Office guidance.\n",
+    });
+    expect(result.violations.map(v => v.id)).toContain("english-in-locale");
+  });
+
   it("counts a tell as a density, not a single hit", () => {
     const body = `## Notes\n\n${"It is genuinely good. ".repeat(40)}`;
     const result = checkContent({

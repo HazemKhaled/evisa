@@ -35,6 +35,51 @@ function regex(source, caseSensitive = false) {
 }
 
 /**
+ * Long Latin names that a translated page legitimately carries. Each entry is a
+ * place, institution or programme name that reads as English to the run
+ * detector but is a name, not a sentence. Grow this from real hits only.
+ */
+const LATIN_NAME_ALLOWLIST = new Set([
+  "grand canyon of the yellowstone",
+  "old man of storr",
+  "region of crete tourism",
+  "life in the uk",
+  "plain of six glaciers",
+  "art institute of chicago",
+  "turkish ministry of culture",
+  "at the top sky",
+  "electronic system for travel authorization",
+  "european travel information and authorisation system",
+  "museum of pop culture",
+  "america the beautiful pass",
+  "customs and border protection",
+  "general directorate of residency and foreigners affairs dubai",
+  "the leap of faith",
+  "customs and port security",
+  "the view at the palm",
+  "federal authority for identity",
+  "national parks and federal recreational lands pass",
+]);
+
+/**
+ * A Latin run is a name, not English prose, when it is short or every word is
+ * capitalised. A run that spans a line break is a heading or a table fragment,
+ * and a word with a verb ending makes it a sentence, so neither passes.
+ *
+ * @param {string} run
+ * @returns {boolean}
+ */
+function looksLikeProperName(run) {
+  const text = run.trim();
+  if (LATIN_NAME_ALLOWLIST.has(text.toLowerCase())) return true;
+  if (/\n/.test(text)) return false;
+  const words = text.split(/\s+/);
+  if (words.length <= 3) return true;
+  if (!words.every(word => /^[A-Z]/.test(word))) return false;
+  return !words.some(word => /(?:ing|ed)$/i.test(word));
+}
+
+/**
  * @param {string} text
  * @returns {number}
  */
@@ -153,7 +198,11 @@ const specialChecks = {
       );
       const found = [...text.matchAll(latinRun)]
         .map(match => match[0].trim())
-        .filter(run => englishWord.test(run) || run.split(/\s+/).length >= 9);
+        .filter(
+          run =>
+            (englishWord.test(run) || run.split(/\s+/).length >= 9) &&
+            !looksLikeProperName(run)
+        );
       if (found.length) findings.push(`Latin run "${found[0]}"`);
 
       // A lowercase Latin word wedged between two Arabic words is a translation
