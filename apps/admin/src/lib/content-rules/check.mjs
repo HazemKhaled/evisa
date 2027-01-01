@@ -16,6 +16,7 @@ import {
   HEADING_ALLOWLIST,
   NON_LATIN_LOCALES,
   RULES,
+  SOURCES_HEADINGS,
 } from "./rules.mjs";
 
 const compiled = new Map();
@@ -137,9 +138,17 @@ function headings(text) {
 }
 
 /**
- * @param {string} text
- * @returns {string}
+ * Matches a sources heading in any locale the site publishes.
+ *
+ * @returns {RegExp}
  */
+function sourcesHeading() {
+  const words = SOURCES_HEADINGS.map(word =>
+    word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  ).join("|");
+  return new RegExp(`^#{1,6}\\s*(${words})\\s*$`, "im");
+}
+
 function withoutUrls(text) {
   return text.replace(/https?:\/\/\S+/g, " ");
 }
@@ -249,10 +258,7 @@ const specialChecks = {
     const aboutRules =
       /visa|passport|entry|residence|permit|etias|ees|eta\b/i.test(title);
     if (!aboutRules || words < 400) return null;
-    const hasSources =
-      /^#{1,6}\s*(sources|official sources|references|sources & references)\s*$/im.test(
-        content
-      );
+    const hasSources = sourcesHeading().test(content);
     if (hasSources) return null;
     return { count: 1, examples: [`${words} words, no Sources section`] };
   },
@@ -398,9 +404,7 @@ export function checkContent(rawInput) {
       hasFaq: /^#{1,6}\s*(faq|frequently asked questions)\s*$/im.test(
         input.content
       ),
-      hasSources: /^#{1,6}\s*(sources|official sources|references)\s*$/im.test(
-        input.content
-      ),
+      hasSources: sourcesHeading().test(input.content),
       headings: headings(input.content).length,
     },
   };

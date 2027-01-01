@@ -24,6 +24,24 @@ export const HEADING_ALLOWLIST = {
   fr: ["FAQ", "Sources"],
 };
 
+/**
+ * Headings that count as a sources section, in every locale the site publishes.
+ * A translated article writes "Fuentes" or "Источники", and the sources rule
+ * must see it: an English-only list reports a Spanish page as having none.
+ */
+export const SOURCES_HEADINGS = [
+  "sources",
+  "official sources",
+  "references",
+  "fuentes",
+  "fontes",
+  "quellen",
+  "fonti",
+  "références",
+  "источники",
+  "المصادر",
+];
+
 export const ENGLISH_SECTION_HEADINGS = [
   "Quick Summary",
   "Reader Fit",

@@ -172,6 +172,23 @@ describe("checkContent", () => {
     expect(result.violations.map(v => v.id)).toContain("english-in-locale");
   });
 
+  it("sees a sources section written in the article's own language", () => {
+    const body = `## Requisitos\n\n${"El consulado revisa el expediente y los ingresos declarados. ".repeat(50)}\n\n## Fuentes\n\n- Ministerio de Asuntos Exteriores de Italia, portal de visados.\n`;
+    const es = checkContent({
+      locale: "es",
+      title: "Visado de residencia electiva en Italia",
+      content: body,
+    });
+    expect(es.violations.map(v => v.id)).not.toContain("sources-missing");
+
+    const ru = checkContent({
+      locale: "ru",
+      title: "Виза элективной резиденции в Италии",
+      content: `## Требования\n\n${"Консульство проверяет документы и заявленный доход. ".repeat(50)}\n\n## Источники\n\n- МИД Италии, визовый портал.\n`,
+    });
+    expect(ru.violations.map(v => v.id)).not.toContain("sources-missing");
+  });
+
   it("counts a tell as a density, not a single hit", () => {
     const body = `## Notes\n\n${"It is genuinely good. ".repeat(40)}`;
     const result = checkContent({
