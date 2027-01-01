@@ -68,7 +68,12 @@ describe("buildEntries", () => {
     const { entries } = buildEntries([row()], {
       destinationName: "Thailand",
       today: "2027-01-01",
-      pages: { "https://image.mfa.go.th/summary.pdf": { readable: false } },
+      pages: {
+        "https://image.mfa.go.th/summary.pdf": {
+          readable: false,
+          checkedToday: false,
+        },
+      },
     });
     expect(entries[0].text).toContain(
       "did not answer an automated read on 2027-01-01"
@@ -107,11 +112,7 @@ describe("buildEntries", () => {
 
 describe("formatSourcesSection", () => {
   it("states that nothing covers the pair when the database is empty", () => {
-    const text = formatSourcesSection({
-      entries: [],
-      review: [],
-      today: "2027-01-01",
-    });
+    const text = formatSourcesSection({ entries: [], review: [] });
     expect(text).toContain("No authority row covers this pair yet");
     expect(text).toContain("fees, processing times, document lists");
   });
