@@ -44,8 +44,8 @@ import {
   rejectProposal,
 } from "@/lib/visa-proposals";
 
-import { logMcpAudit } from "./audit";
 import { checkContent } from "../content-rules/index";
+import { logMcpAudit } from "./audit";
 import {
   type ContentViolationReport,
   findEnglishSectionHeadings,
