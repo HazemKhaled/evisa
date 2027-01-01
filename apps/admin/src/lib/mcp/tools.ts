@@ -44,9 +44,12 @@ import {
   rejectProposal,
 } from "@/lib/visa-proposals";
 
+import { checkContent } from "../content-rules/index";
 import { logMcpAudit } from "./audit";
 import {
+  type ContentViolationReport,
   findEnglishSectionHeadings,
+  logContentViolations,
   logEnglishSectionHeadings,
 } from "./content-warnings";
 import { type McpToolName } from "./tool-defs";
@@ -295,6 +298,50 @@ function warnOnEnglishHeadings(
       headings,
     });
   }
+}
+
+interface BlogLocaleDraft {
+  locale: string;
+  title?: string | null;
+  description?: string | null;
+  content: string;
+  metaKeywords?: string | null;
+}
+
+/**
+ * Runs the editorial rules over what is about to be written and reports the
+ * findings back with the write. It does not change the write: an agent that is
+ * still drafting a locale must be able to save it, and publish_blog_post is the
+ * gate that refuses to put drafting notes on the live site.
+ */
+function reportContentViolations(
+  ctx: ToolCallContext,
+  tool: McpToolName,
+  postId: number | null,
+  items: BlogLocaleDraft[]
+): ContentViolationReport[] {
+  const violations: ContentViolationReport[] = [];
+  for (const item of items) {
+    const result = checkContent({
+      locale: item.locale,
+      title: item.title ?? "",
+      description: item.description ?? "",
+      content: item.content,
+      metaKeywords: item.metaKeywords ?? "",
+    });
+    for (const violation of result.violations) {
+      violations.push({
+        locale: item.locale,
+        id: violation.id,
+        severity: violation.severity as "block" | "warn",
+        count: violation.count,
+        message: violation.message,
+        examples: violation.examples,
+      });
+    }
+  }
+  logContentViolations({ actor: ctx.actor, tool, postId, violations });
+  return violations;
 }
 
 function parseCountryI18n(value: unknown):
@@ -1749,6 +1796,12 @@ async function createBlogPost(
     });
   }
   warnOnEnglishHeadings(ctx, "create_blog_post", created.id, i18n.items);
+  const createViolations = reportContentViolations(
+    ctx,
+    "create_blog_post",
+    created.id,
+    i18n.items
+  );
   if (Array.isArray(args.tagIds) && args.tagIds.length > 0) {
     const tagIds = [
       ...new Set(
@@ -1770,6 +1823,9 @@ async function createBlogPost(
     data: {
       id: created.id,
       isPublished: row.isPublished,
+      ...(createViolations.length > 0
+        ? { contentViolations: createViolations }
+        : {}),
       ...cachePurgeField(purge),
     },
   });
@@ -1916,6 +1972,12 @@ async function upsertBlogPostLocale(
   warnOnEnglishHeadings(ctx, "upsert_blog_post_locale", postId, [
     { locale, content },
   ]);
+  const upsertViolations = reportContentViolations(
+    ctx,
+    "upsert_blog_post_locale",
+    postId,
+    [{ locale, title, description, content, metaKeywords }]
+  );
 
   // Invalidate cache for this locale's routes
   invalidatePublicBlog();
@@ -1925,7 +1987,14 @@ async function upsertBlogPostLocale(
 
   return audit(ctx, "upsert_blog_post_locale", "blog_post_locale", postId, {
     ok: true,
-    data: { postId, locale, ...cachePurgeField(purge) },
+    data: {
+      postId,
+      locale,
+      ...(upsertViolations.length > 0
+        ? { contentViolations: upsertViolations }
+        : {}),
+      ...cachePurgeField(purge),
+    },
   });
 }
 
@@ -1954,6 +2023,7 @@ async function updateBlogPost(
   }
 
   const patch: Record<string, unknown> = { updatedAt: new Date() };
+  let updateViolations: ContentViolationReport[] = [];
   if (args.slug !== undefined) {
     const slug = asString(args.slug);
     if (!slug) {
@@ -2013,6 +2083,12 @@ async function updateBlogPost(
       }))
     );
     warnOnEnglishHeadings(ctx, "update_blog_post", id, i18n.items);
+    updateViolations = reportContentViolations(
+      ctx,
+      "update_blog_post",
+      id,
+      i18n.items
+    );
   }
 
   if (args.tagIds !== undefined) {
@@ -2041,7 +2117,13 @@ async function updateBlogPost(
   );
   return audit(ctx, "update_blog_post", "blog_post", id, {
     ok: true,
-    data: { id, ...cachePurgeField(purge) },
+    data: {
+      id,
+      ...(updateViolations.length > 0
+        ? { contentViolations: updateViolations }
+        : {}),
+      ...cachePurgeField(purge),
+    },
   });
 }
 
@@ -2118,6 +2200,39 @@ async function setBlogPublished(
           `Cannot publish: missing ${missingLocales.length} locale(s): ${missingLocales.join(", ")}. ` +
           `All 8 locales (${VALID_LOCALES.join(", ")}) are required. ` +
           `Use upsert_blog_post_locale to add missing locales.`,
+      });
+    }
+
+    // Editorial gate: drafting notes, placeholders and untranslated text must not
+    // reach the live site. The rules live in content-rules/rules.mjs, shared with
+    // scripts/content-audit.mjs, so the gate and the audit cannot disagree.
+    const locales = await db
+      .select({
+        locale: blogPostsI18n.locale,
+        title: blogPostsI18n.title,
+        description: blogPostsI18n.description,
+        content: blogPostsI18n.content,
+        metaKeywords: blogPostsI18n.metaKeywords,
+      })
+      .from(blogPostsI18n)
+      .where(eq(blogPostsI18n.postId, id));
+    const violations = reportContentViolations(ctx, tool, id, locales);
+    const blocking = violations.filter(
+      violation => violation.severity === "block"
+    );
+    if (blocking.length > 0) {
+      return audit(ctx, tool, "blog_post", id, {
+        ok: false,
+        error:
+          `Cannot publish: ${blocking.length} editorial rule violation(s) must be fixed first. ` +
+          blocking
+            .slice(0, 12)
+            .map(
+              violation =>
+                `[${violation.locale}] ${violation.id} x${violation.count}: ${violation.message}`
+            )
+            .join(" "),
+        data: { violations: blocking },
       });
     }
   }

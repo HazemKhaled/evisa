@@ -1,0 +1,32 @@
+[
+  {
+    "locale": "en",
+    "find": "(Verify on Embassy Websites Before Calling)",
+    "replace": "(Embassy contacts)"
+  },
+  {
+    "locale": "en",
+    "find": " (verify at k-eta.go.kr as of 2026-12-14)",
+    "replace": ""
+  },
+  {
+    "locale": "de",
+    "find": "Hafendetails TBD über Pressemitteilung des Ministeriums für Ozeane und Fischerei (MOF)",
+    "replace": "Hafendetails folgen über eine Pressemitteilung des Ministeriums für Ozeane und Fischerei (MOF)"
+  },
+  {
+    "locale": "fr",
+    "find": "détails ports TBD via communiqué Ministère Océans et Pêches (MOF)",
+    "replace": "détails des ports à venir via un communiqué du Ministère des Océans et des Pêches (MOF)"
+  },
+  {
+    "locale": "it",
+    "find": "dettagli porti TBD via comunicato Ministero Oceani e Pesca (MOF)",
+    "replace": "dettagli dei porti in arrivo tramite comunicato del Ministero degli Oceani e della Pesca (MOF)"
+  },
+  {
+    "locale": "ru",
+    "find": "детали порта TBD через пресс-релиз",
+    "replace": "детали порта ожидаются в пресс-релизе"
+  }
+]
