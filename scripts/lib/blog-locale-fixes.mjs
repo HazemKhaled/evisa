@@ -1,0 +1,280 @@
+/**
+ * Repairs a published blog post in place: strips the drafting scaffolding the
+ * Publisher leaves in the body, removes verification notes, promotes the real
+ * meta description into the description field and clears leftover foreign text.
+ *
+ * Pure functions only, so both the fixer and its tests can call them without a
+ * network or a database.
+ */
+
+/** Notes the publisher leaves when it is not sure of a fact. */
+const VERIFY_NOTE =
+  /\[\s*(?:to verify|needs? verification|to be verified|تحتاج التحقق|تم التحقق|проверить|требует проверки|zu prüfen|à vérifier|a verificar|por confirmar|a confirmar|da verificare|da confermare)[^\]]*\]/giu;
+
+/** "[checked: 2026-12-29]" and its translations: a check that never happened. */
+const CHECKED_NOTE =
+  /\[\s*(?:checked|verified|verificado|geprüft|vérifié|verificato|проверено|تم التحقق)\s*:[^\]]*\]/giu;
+
+const METADATA_HEADING =
+  /(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?[ \t]*metadata[ \t]*\((?:proposed|draft|for packaging)[^)]*\)(?:\*\*)?[ \t]*\n/i;
+
+const METADATA_END = /(?:^|\n)[ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*secondary keywords/i;
+
+/**
+ * The author bio the publisher writes into the body, italic or plain, in the
+ * English it was drafted in.
+ */
+/** The author bio sentence itself, wherever the renderer jammed it. */
+const BYLINE_TEXT =
+  /(?:By\s+)?(?:a\s+)?GTV\s+(?:travel and visa specialist|Visa & Immigration Research Team|Visa-Content Researcher|Content Researcher|Travel Visa Research Desk)[^\n]{0,180}/gi;
+
+const BYLINE_LINE =
+  /(?:^|\n)[ \t]*(?:\*|_)?[ \t]*(?:by[ \t]+)?(?:a[ \t]+)?GTV[^\n]{0,200}(?:\*|_)?[ \t]*(?=\n|$)/i;
+
+/** Words that legitimately stay in Latin script inside Arabic or Russian copy. */
+const LATIN_ALLOWLIST = new Set([
+  "ETIAS",
+  "EES",
+  "EU",
+  "USA",
+  "UK",
+  "USD",
+  "EUR",
+  "GTV",
+  "PDF",
+  "ID",
+  "QR",
+  "FAQ",
+  "MOFA",
+  "MAECI",
+  "Questura",
+  "permesso",
+  "soggiorno",
+  "visto",
+  "residenza",
+  "elettiva",
+]);
+
+const AR_LEFTOVERS = [
+  [/\bplus\b/giu, "بالإضافة إلى"],
+  [/적용/g, "تنطبق"],
+];
+
+/**
+ * @param {string} content
+ * @returns {{ content: string, changes: string[] }}
+ */
+export function stripDraftScaffolding(content) {
+  const changes = [];
+  let next = content;
+
+  const heading = next.match(METADATA_HEADING);
+  if (heading) {
+    const start = heading.index ?? 0;
+    const tail = next.slice(start);
+    const end = tail.match(METADATA_END);
+    if (end) {
+      const cut = start + (end.index ?? 0) + end[0].length;
+      const lineEnd = next.indexOf("\n", cut);
+      next = next.slice(0, start) + next.slice(lineEnd === -1 ? next.length : lineEnd + 1);
+      changes.push("removed the metadata block");
+    }
+  }
+
+  const byline = next.match(BYLINE_LINE);
+  if (byline) {
+    next = next.replace(BYLINE_LINE, "\n");
+    changes.push("removed the duplicate byline");
+  }
+
+  const inlineBios = next.match(BYLINE_TEXT)?.length ?? 0;
+  if (inlineBios > 0) {
+    next = next.replace(BYLINE_TEXT, "");
+    changes.push(`removed ${inlineBios} English author bio line(s)`);
+  }
+
+  const verifyHits = next.match(VERIFY_NOTE)?.length ?? 0;
+  if (verifyHits > 0) {
+    next = next.replace(VERIFY_NOTE, "");
+    changes.push(`removed ${verifyHits} verification note(s)`);
+  }
+
+  const checkedHits = next.match(CHECKED_NOTE)?.length ?? 0;
+  if (checkedHits > 0) {
+    next = next.replace(CHECKED_NOTE, "");
+    changes.push(`removed ${checkedHits} check-date note(s)`);
+  }
+
+  return { content: next, changes };
+}
+
+/**
+ * Pulls the real meta description out of the metadata block before it is deleted.
+ *
+ * @param {string} content
+ * @returns {string | null}
+ */
+export function metaDescriptionFromBlock(content) {
+  const match = content.match(
+    /(?:^|\n)[ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*meta description[^:\n]*:[ \t]*(?:\*\*)?[ \t]*([^\n]+)/i
+  );
+  if (!match) return null;
+  return match[1].replace(/\*\*/g, "").trim();
+}
+
+/**
+ * @param {string} text
+ * @returns {string}
+ */
+function tidySpacing(text) {
+  return text
+    .replace(/[ \t]+([.,;:!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]+\n/g, "\n");
+}
+
+/**
+ * @param {string} locale
+ * @param {string} content
+ * @returns {{ content: string, changes: string[] }}
+ */
+export function fixLocaleText(locale, content) {
+  let next = content;
+  const changes = [];
+
+  // A heading that repeats the title renders the H1 twice on the page.
+  const titleEcho = next.match(/^\s*#\s+([^\n]+)\n/);
+  if (titleEcho) {
+    next = next.slice(titleEcho[0].length);
+    changes.push("removed the duplicated title heading");
+  }
+
+  const stripped = stripDraftScaffolding(next);
+  next = stripped.content;
+  changes.push(...stripped.changes);
+
+  if (locale === "ar") {
+    for (const [pattern, replacement] of AR_LEFTOVERS) {
+      if (pattern.test(next)) {
+        next = next.replace(pattern, replacement);
+        changes.push(`replaced leftover foreign text (${pattern.source})`);
+      }
+    }
+    const jammed = next.match(/([\u0600-\u06FF])([.،؟])([\u0600-\u06FF])/g)?.length ?? 0;
+    if (jammed > 0) {
+      next = next.replace(/([\u0600-\u06FF])([.،؟])([\u0600-\u06FF])/g, "$1$2 $3");
+      changes.push(`fixed ${jammed} jammed sentence break(s)`);
+    }
+  }
+
+  if (locale === "ru") {
+    const jammed = next.match(/([\u0400-\u04FF])(\.)([\u0400-\u04FF])/g)?.length ?? 0;
+    if (jammed > 0) {
+      next = next.replace(/([\u0400-\u04FF])(\.)([\u0400-\u04FF])/g, "$1$2 $3");
+      changes.push(`fixed ${jammed} jammed sentence break(s)`);
+    }
+  }
+
+  return { content: tidySpacing(next), changes };
+}
+
+/**
+ * Drops Latin-script keywords that leaked into an Arabic or Russian keyword list.
+ *
+ * @param {string} locale
+ * @param {string} keywords
+ * @returns {{ keywords: string, changes: string[] }}
+ */
+export function fixMetaKeywords(locale, keywords) {
+  if (!keywords) return { keywords, changes: [] };
+  if (locale !== "ar" && locale !== "ru") return { keywords, changes: [] };
+  const kept = [];
+  const dropped = [];
+  for (const token of keywords.split(/[,،]/)) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+    const foreign = (trimmed.match(/[A-Za-z]{3,}/g) ?? []).filter(
+      word => !LATIN_ALLOWLIST.has(word)
+    );
+    if (foreign.length === 0) {
+      kept.push(trimmed);
+      continue;
+    }
+    // Keep the translated part of a mixed keyword, drop only the leaked words.
+    const cleaned = trimmed
+      .replace(/[A-Za-z]{3,}/g, word => (LATIN_ALLOWLIST.has(word) ? word : ""))
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    if (/[\u0600-\u06FF\u0400-\u04FF]/.test(cleaned)) {
+      kept.push(cleaned);
+      changes.push(`trimmed untranslated words from "${trimmed}"`);
+    } else {
+      dropped.push(trimmed);
+    }
+  }
+  if (dropped.length === 0) return { keywords, changes: [] };
+  if (dropped.length > 0) changes.push(`dropped untranslated keywords: ${dropped.join(" / ")}`);
+  return { keywords: kept.join(", "), changes };
+}
+
+/**
+ * @typedef {object} LocaleFix
+ * @property {string} locale
+ * @property {string} title
+ * @property {string} description
+ * @property {string} content
+ * @property {string} metaKeywords
+ * @property {string[]} changes
+ */
+
+/**
+ * Applies every repair to one locale row.
+ *
+ * @param {{ locale: string, title: string, description: string, content: string, metaKeywords?: string | null }} row
+ * @param {{ descriptionOverride?: Record<string, string> }} [options]
+ * @returns {LocaleFix}
+ */
+export function fixBlogLocale(row, options = {}) {
+  const changes = [];
+  const fromBlock = metaDescriptionFromBlock(row.content);
+  const fixed = fixLocaleText(row.locale, row.content);
+  changes.push(...fixed.changes);
+
+  let description = row.description ?? "";
+  const override = options.descriptionOverride?.[row.locale];
+  const normalise = value =>
+    value
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/[^a-z0-9\u0600-\u06FF\u0400-\u04FF]+/gi, " ")
+      .trim()
+      .toLowerCase();
+
+  if (override) {
+    description = override;
+    changes.push("replaced the description with a written one");
+  } else if (fromBlock && fromBlock.length > 20) {
+    description = fromBlock;
+    changes.push("promoted the meta description out of the deleted block");
+  } else if (/^#{1,6}\s/.test(description.trim())) {
+    description = description.replace(/^#{1,6}\s*/, "").trim();
+    changes.push("removed the heading marker from the description");
+  }
+
+  if (description && normalise(description) === normalise(row.title)) {
+    changes.push("DESCRIPTION STILL REPEATS THE TITLE - needs a written description");
+  }
+
+  const keywords = fixMetaKeywords(row.locale, row.metaKeywords ?? "");
+  changes.push(...keywords.changes);
+
+  return {
+    locale: row.locale,
+    title: row.title,
+    description,
+    content: fixed.content,
+    metaKeywords: keywords.keywords,
+    changes,
+  };
+}

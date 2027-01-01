@@ -83,3 +83,51 @@ export function logEnglishSectionHeadings(
     })
   );
 }
+
+/**
+ * Editorial-rule findings for one write, as reported back to the caller.
+ * Blocking findings stop a publish; the rest travel with the write so the agent
+ * that wrote the copy can fix it before the article goes live.
+ */
+export interface ContentViolationReport {
+  locale: string;
+  id: string;
+  severity: "block" | "warn";
+  count: number;
+  message: string;
+  examples: string[];
+}
+
+/**
+ * Records one `mcp_audit` line per write that carried findings. Like the heading
+ * warning, this never alters the write; publish_blog_post is where a blocking
+ * finding refuses the change.
+ */
+export function logContentViolations(input: {
+  actor: string;
+  tool: string;
+  postId: number | null;
+  violations: ContentViolationReport[];
+}): void {
+  if (input.violations.length === 0) return;
+  console.info(
+    JSON.stringify({
+      type: "mcp_audit",
+      ts: new Date().toISOString(),
+      actor: input.actor,
+      tool: input.tool,
+      entity: "blog_post_locale",
+      id: input.postId,
+      result: "ok",
+      warning: "editorial_rules",
+      postId: input.postId,
+      blocking: input.violations.filter(v => v.severity === "block").length,
+      violations: input.violations.map(v => ({
+        locale: v.locale,
+        rule: v.id,
+        severity: v.severity,
+        count: v.count,
+      })),
+    })
+  );
+}
