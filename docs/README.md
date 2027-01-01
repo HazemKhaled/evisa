@@ -30,6 +30,7 @@ docs/
 ├── database-schema.md            # 🗄️ Complete Drizzle schema with indexes
 ├── deployment-guide.md           # ☁️ Cloudflare Workers deployment procedures
 ├── admin-panel.md                # 🛠️ Admin panel features and operations
+├── cache-invalidation.md         # ♻️ Public site cache layers, purges and stale 404s
 ├── testing-strategy.md           # 🧪 Comprehensive testing approach
 └── ui-architecture/              # 🏛️ UI Architecture Decision Records (legacy)
 ```
@@ -54,6 +55,7 @@ docs/
 | [`service-layer-api.md`](service-layer-api.md)         | Country, Visa, Blog service function APIs         | Developers         |
 | [`database-schema.md`](database-schema.md)             | Drizzle schema, tables, indexes, migrations       | Developers, DBAs   |
 | [`deployment-guide.md`](deployment-guide.md)           | Cloudflare Workers deployment, CI/CD, secrets     | DevOps, Developers |
+| [`cache-invalidation.md`](cache-invalidation.md)       | Cache layers, purge paths and stale 404 entries   | Developers, DevOps |
 | [`testing-strategy.md`](testing-strategy.md)           | Unit, integration, E2E, a11y, performance testing | QA, Developers     |
 
 ### 🎨 Design & UX
