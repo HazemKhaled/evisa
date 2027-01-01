@@ -82,7 +82,7 @@ export const RULES = [
     kind: "pattern",
     scope: ["content"],
     message:
-      "Internal verification note left in published copy ('[To verify: ...]', '— verify.', '[checked: ...]', '[geprüft: date]').",
+      "Internal verification note left in published copy ('[To verify: ...]', '(verify rate)', '[checked: ...]', '[geprüft: date]').",
     source:
       "GTV audit 2027-01-01: 9 notes on the Italy article in every locale, including invented check dates ('[vérifié : 2026-12-29]') that the English source still marks unverified; plus body notes on the Abu Dhabi and UAE desert guides.",
     patterns: [
@@ -103,8 +103,8 @@ export const RULES = [
       "Wikipedia:Signs of AI writing - phrasal templates and placeholder text.",
     caseSensitive: true,
     patterns: [
-      "(^|\\s)(TODO|TBD|FIXME)(\\s|$)",
-      "\\blorem ipsum\\b",
+      "(^|[\\s*_`>|(\\[])(TODO|TBD|FIXME)(?=[\\s*_`<)|.,:;!?\\]]|$)",
+      "[Ll]orem [Ii]psum",
       "\\[insert[^\\]]*\\]",
     ],
   },

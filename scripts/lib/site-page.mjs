@@ -52,6 +52,9 @@ export function toMarkdown(html) {
     .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, (_, inner) => `\n## ${inner}\n`)
     .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, (_, inner) => `\n### ${inner}\n`)
     .replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, (_, inner) => `\n#### ${inner}\n`)
+    .replace(/<h5[^>]*>([\s\S]*?)<\/h5>/gi, (_, inner) => `\n##### ${inner}\n`)
+    .replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, (_, inner) => `\n###### ${inner}\n`)
+    .replace(/<\/(td|th)>/gi, " | ")
     .replace(/<li[^>]*>/gi, "\n- ")
     .replace(/<\/(p|ul|ol|table|blockquote|div)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
@@ -73,13 +76,52 @@ export function pick(html, pattern) {
  * @param {string} html
  * @returns {{ title: string, description: string, metaKeywords: string, content: string }}
  */
+/**
+ * The inner HTML of the first element matching `openTag`, found by counting the
+ * tag's own depth so nested divs (tables) do not end the block early.
+ *
+ * @param {string} html
+ * @param {string} openTag
+ * @param {string} tagName
+ * @returns {string | null}
+ */
+function balancedBlock(html, openTag, tagName) {
+  const start = html.indexOf(openTag);
+  if (start === -1) return null;
+  const open = new RegExp(`<${tagName}\\b`, "gi");
+  const close = new RegExp(`</${tagName}>`, "gi");
+  let index = start + openTag.length;
+  let depth = 1;
+  while (index < html.length) {
+    open.lastIndex = index;
+    close.lastIndex = index;
+    const nextOpen = open.exec(html);
+    const nextClose = close.exec(html);
+    if (!nextClose) return null;
+    if (nextOpen && nextOpen.index < nextClose.index) {
+      depth += 1;
+      index = nextOpen.index + nextOpen[0].length;
+      continue;
+    }
+    depth -= 1;
+    if (depth === 0) return html.slice(start + openTag.length, nextClose.index);
+    index = nextClose.index + nextClose[0].length;
+  }
+  return null;
+}
+
+/** @param {string} html @returns {{ title: string, description: string, metaKeywords: string, content: string }} */
 export function parsePage(html) {
   const article =
-    html.match(
-      /<article class="prose prose-lg max-w-none">([\s\S]*?)<\/article>/
+    balancedBlock(
+      html,
+      '<article class="prose prose-lg max-w-none">',
+      "article"
     ) ??
-    html.match(
-      /<div class="prose prose-lg blog-prose max-w-none mb-12">([\s\S]*?)<\/div>/
+    balancedBlock(
+      html,
+      '<div class="prose prose-lg blog-prose max-w-none mb-12">',
+      "div"
     );
   return {
     title:
@@ -90,7 +132,14 @@ export function parsePage(html) {
       /<p[^>]*id="article-description"[^>]*>([\s\S]*?)<\/p>/
     ),
     metaKeywords: pick(html, /<meta[^>]*name="keywords"[^>]*content="([^"]*)"/),
-    content: toMarkdown(article ? article[1] : ""),
+    // Drop the related-articles cards and the footer link: they are page chrome,
+    // not article copy, and they would skew the word counts.
+    content: toMarkdown(article ?? "")
+      .split(
+        /\n#{1,6}\s*(?:related articles|مقالات ذات صلة|artículos relacionados|artigos relacionados|статьи по теме|verwandte artikel|articles connexes|articoli correlati)\s*\n/i
+      )[0]
+      .replace(/\n←\s*Back to Blog\s*$/i, "")
+      .trim(),
   };
 }
 

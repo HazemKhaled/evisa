@@ -13,7 +13,7 @@ const VERIFY_NOTE =
 
 /** "[checked: 2026-12-29]" and its translations: a check that never happened. */
 const OPEN_NOTE =
-  /\[?\s*\(?[^\n]{0,40}\b(unverified|not verified|needs verification|could not be verified|blocked on)\b[^\n]{0,60}\)?\s*\]?/giu;
+  /[\[(][^\])]{0,80}\b(unverified|not verified|needs verification|could not be verified|blocked on)\b[^\])]{0,60}[\])]/giu;
 
 const CHECKED_NOTE =
   /\[\s*(?:checked|verified|verificado|geprüft|vérifié|verificato|проверено|تم التحقق)\s*:[^\]]*\]/giu;
@@ -242,7 +242,12 @@ export function deriveDescription(content) {
 function tidySpacing(text) {
   return text
     .replace(/[ \t]+([.,;:!?])/g, "$1")
-    .replace(/[ \t]{2,}/g, " ")
+    .split("\n")
+    .map(line => {
+      const indent = line.match(/^\s*/)[0];
+      return indent + line.slice(indent.length).replace(/[ \t]{2,}/g, " ");
+    })
+    .join("\n")
     .replace(/\(\s*\)/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/[ \t]+\n/g, "\n");
@@ -253,13 +258,33 @@ function tidySpacing(text) {
  * @param {string} content
  * @returns {{ content: string, changes: string[] }}
  */
-export function fixLocaleText(locale, content) {
+export function fixLocaleText(locale, content, title = "") {
   let next = content;
   const changes = [];
 
+  // Prose replacements must never touch a link destination.
+  const urls = [];
+  next = next.replace(/https?:\/\/\S+/g, match => {
+    urls.push(match);
+    return `\u0000URL${urls.length - 1}\u0000`;
+  });
+  const restoreUrls = value =>
+    value.replace(
+      /\u0000URL(\d+)\u0000/g,
+      (_, index) => urls[Number(index)] ?? ""
+    );
+
   // A heading that repeats the title renders the H1 twice on the page.
   const titleEcho = next.match(/^\s*#\s+([^\n]+)\n/);
-  if (titleEcho) {
+  const normaliseHeading = value =>
+    value
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()
+      .toLowerCase();
+  if (
+    titleEcho &&
+    normaliseHeading(titleEcho[1]) === normaliseHeading(title ?? "")
+  ) {
     next = next.slice(titleEcho[0].length);
     changes.push("removed the duplicated title heading");
   }
@@ -301,7 +326,7 @@ export function fixLocaleText(locale, content) {
     }
   }
 
-  return { content: tidySpacing(next), changes };
+  return { content: restoreUrls(tidySpacing(next)), changes };
 }
 
 /**
@@ -366,7 +391,7 @@ export function fixMetaKeywords(locale, keywords) {
 export function fixBlogLocale(row, options = {}) {
   const changes = [];
   const fromBlock = metaDescriptionFromBlock(row.content);
-  const fixed = fixLocaleText(row.locale, row.content);
+  const fixed = fixLocaleText(row.locale, row.content, row.title ?? "");
   changes.push(...fixed.changes);
 
   let description = row.description ?? "";

@@ -86,7 +86,9 @@ function scan(text, re, limit = 2) {
  * @returns {string[]}
  */
 function headings(text) {
-  return [...text.matchAll(/^#{1,6}\s*(.+)$/gm)].map(m => m[1].trim());
+  return [...text.matchAll(/^#{1,6}\s*(.+)$/gm)].map(m =>
+    m[1].trim().replace(/:\s*$/, "")
+  );
 }
 
 /**
@@ -146,7 +148,9 @@ const specialChecks = {
         /(?:[A-Za-z][A-Za-z'’-]{1,}\s+){3,}[A-Za-z][A-Za-z'’-]{1,}/g;
       const englishWord =
         /\b(the|and|of|for|with|your|you|this|that|these|those|from|will|can|cannot|are|is|was|were|not|how|what|which|when|where|it's|we|our)\b/i;
-      const text = withoutUrls(content);
+      const text = withoutUrls(
+        [content, title, description, metaKeywords].join("\n")
+      );
       const found = [...text.matchAll(latinRun)]
         .map(match => match[0].trim())
         .filter(run => englishWord.test(run) || run.split(/\s+/).length >= 9);

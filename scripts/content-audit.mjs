@@ -60,7 +60,10 @@ async function main() {
   /** @type {string[]} */
   let urls = [];
   for (const group of groups) {
-    if (onlyLocale && group.locale !== onlyLocale) continue;
+    // The English row is the reference for the length and translation checks, so
+    // it stays even when a single locale is asked for.
+    if (onlyLocale && group.locale !== onlyLocale && group.locale !== "en")
+      continue;
     urls.push(...group.urls);
   }
   if (onlySlug) urls = urls.filter(url => slugOf(url) === onlySlug);
