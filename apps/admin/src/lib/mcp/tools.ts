@@ -45,7 +45,7 @@ import {
 } from "@/lib/visa-proposals";
 
 import { logMcpAudit } from "./audit";
-import { checkContent } from "./content-rules/check.mjs";
+import { checkContent } from "../content-rules/index";
 import {
   type ContentViolationReport,
   findEnglishSectionHeadings,
@@ -2217,7 +2217,9 @@ async function setBlogPublished(
       .from(blogPostsI18n)
       .where(eq(blogPostsI18n.postId, id));
     const violations = reportContentViolations(ctx, tool, id, locales);
-    const blocking = violations.filter(violation => violation.severity === "block");
+    const blocking = violations.filter(
+      violation => violation.severity === "block"
+    );
     if (blocking.length > 0) {
       return audit(ctx, tool, "blog_post", id, {
         ok: false,

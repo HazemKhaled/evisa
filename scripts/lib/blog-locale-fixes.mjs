@@ -12,24 +12,32 @@ const VERIFY_NOTE =
   /\[\s*(?:to verify|needs? verification|to be verified|تحتاج التحقق|تم التحقق|проверить|требует проверки|zu prüfen|à vérifier|a verificar|por confirmar|a confirmar|da verificare|da confermare)[^\]]*\]/giu;
 
 /** "[checked: 2026-12-29]" and its translations: a check that never happened. */
+const OPEN_NOTE =
+  /\[?\s*\(?[^\n]{0,40}\b(unverified|not verified|needs verification|could not be verified|blocked on)\b[^\n]{0,60}\)?\s*\]?/giu;
+
 const CHECKED_NOTE =
   /\[\s*(?:checked|verified|verificado|geprüft|vérifié|verificato|проверено|تم التحقق)\s*:[^\]]*\]/giu;
 
-const METADATA_HEADING =
-  /(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?[ \t]*metadata[ \t]*\((?:proposed|draft|for packaging)[^)]*\)(?:\*\*)?[ \t]*\n/i;
-
-const METADATA_END = /(?:^|\n)[ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*secondary keywords/i;
-
-/**
- * The author bio the publisher writes into the body, italic or plain, in the
- * English it was drafted in.
- */
 /** The author bio sentence itself, wherever the renderer jammed it. */
 const BYLINE_TEXT =
-  /(?:By\s+)?(?:a\s+)?GTV\s+(?:travel and visa specialist|Visa & Immigration Research Team|Visa-Content Researcher|Content Researcher|Travel Visa Research Desk)[^\n]{0,180}/gi;
+  /(?:By\s+)?(?:a\s+)?GTV\s+(?:travel and visa specialist|Visa & Immigration Research Team|Visa-Content Researcher|Content Researcher|Travel Visa Research Desk|Editorial Team)[^\n]{0,180}/gi;
 
+/**
+ * The author bio line the publisher writes into the body, italic or plain, in
+ * the English it was drafted in.
+ */
 const BYLINE_LINE =
   /(?:^|\n)[ \t]*(?:\*|_)?[ \t]*(?:by[ \t]+)?(?:a[ \t]+)?GTV[^\n]{0,200}(?:\*|_)?[ \t]*(?=\n|$)/i;
+
+const METADATA_HEADING =
+  /^\s*#{1,6}\s*.*(metadata|for packaging|seo brief|content brief).*$/i;
+
+/**
+ * A line that is a brief label rather than prose. Deliberately narrow: a bare
+ * "Notes:" or "Keywords:" can be real content, "Meta description:" cannot.
+ */
+const METADATA_LABEL =
+  /^\s*(?:[-*+]\s*)?(?:\*\*|__)?\s*(slug|url slug|meta title|seo title|meta description|seo description|primary keyword|secondary keywords?|localized primary keyword|localized secondary keywords?|target keyword|word count|reading time)\s*(?:\*\*|__)?\s*[:(]/i;
 
 /** Words that legitimately stay in Latin script inside Arabic or Russian copy. */
 const LATIN_ALLOWLIST = new Set([
@@ -58,7 +66,20 @@ const LATIN_ALLOWLIST = new Set([
 const AR_LEFTOVERS = [
   [/\bplus\b/giu, "بالإضافة إلى"],
   [/적용/g, "تنطبق"],
+  [/الـ\s*visa/giu, "التأشيرة"],
+  [/(?<![A-Za-z-])\bvisa\b/giu, "تأشيرة"],
 ];
+
+/** Parentheticals about the tooling rather than the subject. */
+const OPERATIONAL_NOTE =
+  /\s*\([^)]*(?:blocked by cloudflare|js-rendered|static fetch|official rate unavailable|site was blocked)[^)]*\)/giu;
+
+/** "(verify rate)", "(verify before paying)": a note to the writer, not to the reader. */
+const VERIFY_PARENTHETICAL = /\s*\(\s*verify\b[^)]*\)/giu;
+
+/** A flagged row about a source the writer could not read. */
+const FLAGGED_SOURCE =
+  /\s*⚠️\s*(?:Cloudflare|JS-rendered|site|source)[^|\n]{0,90}/giu;
 
 /**
  * @param {string} content
@@ -68,17 +89,36 @@ export function stripDraftScaffolding(content) {
   const changes = [];
   let next = content;
 
-  const heading = next.match(METADATA_HEADING);
-  if (heading) {
-    const start = heading.index ?? 0;
-    const tail = next.slice(start);
-    const end = tail.match(METADATA_END);
-    if (end) {
-      const cut = start + (end.index ?? 0) + end[0].length;
-      const lineEnd = next.indexOf("\n", cut);
-      next = next.slice(0, start) + next.slice(lineEnd === -1 ? next.length : lineEnd + 1);
-      changes.push("removed the metadata block");
+  const lines = next.split("\n");
+  const kept = [];
+  let removedLabels = 0;
+  let inMetadataBlock = false;
+  for (const line of lines) {
+    if (METADATA_HEADING.test(line)) {
+      inMetadataBlock = true;
+      removedLabels += 1;
+      continue;
     }
+    if (METADATA_LABEL.test(line)) {
+      removedLabels += 1;
+      continue;
+    }
+    if (inMetadataBlock) {
+      // The block ends at the first line that is neither a label nor blank.
+      if (line.trim() === "" || /^\s*(?:[-*+]|\*)/.test(line)) {
+        if (line.trim() === "") continue;
+        if (/^\s*[-*+]\s/.test(line)) {
+          removedLabels += 1;
+          continue;
+        }
+      }
+      inMetadataBlock = false;
+    }
+    kept.push(line);
+  }
+  if (removedLabels > 0) {
+    next = kept.join("\n");
+    changes.push(`removed ${removedLabels} metadata line(s)`);
   }
 
   const byline = next.match(BYLINE_LINE);
@@ -97,6 +137,30 @@ export function stripDraftScaffolding(content) {
   if (verifyHits > 0) {
     next = next.replace(VERIFY_NOTE, "");
     changes.push(`removed ${verifyHits} verification note(s)`);
+  }
+
+  const verifyParenHits = next.match(VERIFY_PARENTHETICAL)?.length ?? 0;
+  if (verifyParenHits > 0) {
+    next = next.replace(VERIFY_PARENTHETICAL, "");
+    changes.push(`removed ${verifyParenHits} "(verify …)" note(s)`);
+  }
+
+  const flaggedHits = next.match(FLAGGED_SOURCE)?.length ?? 0;
+  if (flaggedHits > 0) {
+    next = next.replace(FLAGGED_SOURCE, "");
+    changes.push(`removed ${flaggedHits} flagged-source note(s)`);
+  }
+
+  const operationalHits = next.match(OPERATIONAL_NOTE)?.length ?? 0;
+  if (operationalHits > 0) {
+    next = next.replace(OPERATIONAL_NOTE, "");
+    changes.push(`removed ${operationalHits} note about a blocked source`);
+  }
+
+  const openHits = next.match(OPEN_NOTE)?.length ?? 0;
+  if (openHits > 0) {
+    next = next.replace(OPEN_NOTE, "");
+    changes.push(`removed ${openHits} open-verification note(s)`);
   }
 
   const checkedHits = next.match(CHECKED_NOTE)?.length ?? 0;
@@ -162,15 +226,20 @@ export function fixLocaleText(locale, content) {
         changes.push(`replaced leftover foreign text (${pattern.source})`);
       }
     }
-    const jammed = next.match(/([\u0600-\u06FF])([.،؟])([\u0600-\u06FF])/g)?.length ?? 0;
+    const jammed =
+      next.match(/([\u0600-\u06FF])([.،؟])([\u0600-\u06FF])/g)?.length ?? 0;
     if (jammed > 0) {
-      next = next.replace(/([\u0600-\u06FF])([.،؟])([\u0600-\u06FF])/g, "$1$2 $3");
+      next = next.replace(
+        /([\u0600-\u06FF])([.،؟])([\u0600-\u06FF])/g,
+        "$1$2 $3"
+      );
       changes.push(`fixed ${jammed} jammed sentence break(s)`);
     }
   }
 
   if (locale === "ru") {
-    const jammed = next.match(/([\u0400-\u04FF])(\.)([\u0400-\u04FF])/g)?.length ?? 0;
+    const jammed =
+      next.match(/([\u0400-\u04FF])(\.)([\u0400-\u04FF])/g)?.length ?? 0;
     if (jammed > 0) {
       next = next.replace(/([\u0400-\u04FF])(\.)([\u0400-\u04FF])/g, "$1$2 $3");
       changes.push(`fixed ${jammed} jammed sentence break(s)`);
@@ -215,7 +284,8 @@ export function fixMetaKeywords(locale, keywords) {
     }
   }
   if (dropped.length === 0) return { keywords, changes: [] };
-  if (dropped.length > 0) changes.push(`dropped untranslated keywords: ${dropped.join(" / ")}`);
+  if (dropped.length > 0)
+    changes.push(`dropped untranslated keywords: ${dropped.join(" / ")}`);
   return { keywords: kept.join(", "), changes };
 }
 
@@ -263,7 +333,9 @@ export function fixBlogLocale(row, options = {}) {
   }
 
   if (description && normalise(description) === normalise(row.title)) {
-    changes.push("DESCRIPTION STILL REPEATS THE TITLE - needs a written description");
+    changes.push(
+      "DESCRIPTION STILL REPEATS THE TITLE - needs a written description"
+    );
   }
 
   const keywords = fixMetaKeywords(row.locale, row.metaKeywords ?? "");

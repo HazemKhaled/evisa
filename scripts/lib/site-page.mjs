@@ -15,7 +15,9 @@ export async function get(url) {
 
 /** @param {string} xml @returns {string[]} */
 export function locs(xml) {
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1].trim());
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match =>
+    match[1].trim()
+  );
 }
 
 /** @param {string} text @returns {string} */
@@ -27,7 +29,9 @@ export function decode(text) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16))
+    )
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)));
 }
 
@@ -71,13 +75,20 @@ export function pick(html, pattern) {
  */
 export function parsePage(html) {
   const article =
-    html.match(/<article class="prose prose-lg max-w-none">([\s\S]*?)<\/article>/) ??
-    html.match(/<div class="prose prose-lg blog-prose max-w-none mb-12">([\s\S]*?)<\/div>/);
+    html.match(
+      /<article class="prose prose-lg max-w-none">([\s\S]*?)<\/article>/
+    ) ??
+    html.match(
+      /<div class="prose prose-lg blog-prose max-w-none mb-12">([\s\S]*?)<\/div>/
+    );
   return {
     title:
       pick(html, /<h1[^>]*id="article-title"[^>]*>([\s\S]*?)<\/h1>/) ||
       pick(html, /<title>([\s\S]*?)<\/title>/),
-    description: pick(html, /<p[^>]*id="article-description"[^>]*>([\s\S]*?)<\/p>/),
+    description: pick(
+      html,
+      /<p[^>]*id="article-description"[^>]*>([\s\S]*?)<\/p>/
+    ),
     metaKeywords: pick(html, /<meta[^>]*name="keywords"[^>]*content="([^"]*)"/),
     content: toMarkdown(article ? article[1] : ""),
   };

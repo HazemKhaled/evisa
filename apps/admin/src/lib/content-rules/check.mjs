@@ -58,10 +58,7 @@ export function countWords(text) {
 function snippet(text, index, length) {
   const start = Math.max(0, index - 60);
   const end = Math.min(text.length, index + length + 60);
-  return text
-    .slice(start, end)
-    .replace(/\s+/g, " ")
-    .trim();
+  return text.slice(start, end).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -77,7 +74,8 @@ function scan(text, re, limit = 2) {
   let match;
   while ((match = re.exec(text)) !== null) {
     count += 1;
-    if (examples.length < limit) examples.push(snippet(text, match.index, match[0].length));
+    if (examples.length < limit)
+      examples.push(snippet(text, match.index, match[0].length));
     if (match[0].length === 0) re.lastIndex += 1;
   }
   return { count, examples };
@@ -108,7 +106,9 @@ const specialChecks = {
     const isHeading = /^#{1,6}\s+/.test(trimmed);
     const repeatsTitle =
       title.trim() !== "" &&
-      plain.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u0400-\u04FF]+/gi, " ") ===
+      plain
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0600-\u06FF\u0400-\u04FF]+/gi, " ") ===
         title
           .trim()
           .toLowerCase()
@@ -117,15 +117,17 @@ const specialChecks = {
     return {
       count: 1,
       examples: [trimmed.slice(0, 140)],
-      detail: isHeading ? "description starts with a markdown heading" : "description repeats the title",
+      detail: isHeading
+        ? "description starts with a markdown heading"
+        : "description repeats the title",
     };
   },
 
   english_in_locale(input) {
     const { locale, title, description, content, metaKeywords } = input;
     const findings = [];
-    const lines = [...headings(content), title, description, metaKeywords].map(l =>
-      l.trim().toLowerCase()
+    const lines = [...headings(content), title, description, metaKeywords].map(
+      l => l.trim().toLowerCase()
     );
     const allowed = new Set(
       (HEADING_ALLOWLIST[locale] ?? []).map(heading => heading.toLowerCase())
@@ -140,7 +142,8 @@ const specialChecks = {
       // terms and brand names are legitimate inside Arabic or Russian copy, so
       // the run must carry an English function word, or be long enough that no
       // single term explains it.
-      const latinRun = /(?:[A-Za-z][A-Za-z'’-]{1,}\s+){3,}[A-Za-z][A-Za-z'’-]{1,}/g;
+      const latinRun =
+        /(?:[A-Za-z][A-Za-z'’-]{1,}\s+){3,}[A-Za-z][A-Za-z'’-]{1,}/g;
       const englishWord =
         /\b(the|and|of|for|with|your|you|this|that|these|those|from|will|can|cannot|are|is|was|were|not|how|what|which|when|where|it's|we|our)\b/i;
       const text = withoutUrls(content);
@@ -149,24 +152,31 @@ const specialChecks = {
         .filter(run => englishWord.test(run) || run.split(/\s+/).length >= 9);
       if (found.length) findings.push(`Latin run "${found[0]}"`);
 
-      // A single lowercase foreign word wedged between two Arabic (or Russian)
-      // words is a translation artifact, not a term of art.
-      const stray = /[\u0600-\u06FF\u0400-\u04FF]\s+[a-z]{3,}\s+[\u0600-\u06FF\u0400-\u04FF]/g;
-      const strays = [...withoutUrls(content).matchAll(stray)].map(match => match[0].trim());
-      if (strays.length) findings.push(`stray foreign word "${strays[0]}"`);
+      // A lowercase Latin word wedged between two Arabic words is a translation
+      // artifact. Russian mixes in Latin loanwords (email, OTP) legitimately, so
+      // this only applies to Arabic.
+      if (locale === "ar") {
+        const stray = /[\u0600-\u06FF]\s+[a-z]{3,}\s+[\u0600-\u06FF]/g;
+        const strays = [...withoutUrls(content).matchAll(stray)].map(match =>
+          match[0].trim()
+        );
+        if (strays.length) findings.push(`stray foreign word "${strays[0]}"`);
+      }
     }
     if (!findings.length) return null;
     return { count: findings.length, examples: findings.slice(0, 3) };
   },
 
   stale_year({ title, content }) {
-    const stale = (year) => Number(year) < CURRENT_YEAR;
+    const stale = year => Number(year) < CURRENT_YEAR;
     const inTitle = [...title.matchAll(/\b(20\d{2})\b/g)]
       .map(m => m[1])
       .filter(stale);
     const datedPhrases = [
       ...content.matchAll(/\b(?:in|as of|updated|for|guide)\s+(20\d{2})\b/gi),
-      ...content.matchAll(/\b(20\d{2})\s+(?:guide|update|edition|prices?|fees?)\b/gi),
+      ...content.matchAll(
+        /\b(20\d{2})\s+(?:guide|update|edition|prices?|fees?)\b/gi
+      ),
     ]
       .map(m => m[1])
       .filter(stale);
@@ -175,22 +185,28 @@ const specialChecks = {
       ...datedPhrases.map(y => `copy: ${y}`),
     ];
     if (!examples.length) return null;
-    return { count: examples.length, examples: [...new Set(examples)].slice(0, 3) };
+    return {
+      count: examples.length,
+      examples: [...new Set(examples)].slice(0, 3),
+    };
   },
 
   sources_missing({ content, title }) {
     const words = countWords(content);
-    const aboutRules = /visa|passport|entry|residence|permit|etias|ees|eta\b/i.test(title);
+    const aboutRules =
+      /visa|passport|entry|residence|permit|etias|ees|eta\b/i.test(title);
     if (!aboutRules || words < 400) return null;
-    const hasSources = /^#{1,6}\s*(sources|official sources|references|sources & references)\s*$/im.test(
-      content
-    );
+    const hasSources =
+      /^#{1,6}\s*(sources|official sources|references|sources & references)\s*$/im.test(
+        content
+      );
     if (hasSources) return null;
     return { count: 1, examples: [`${words} words, no Sources section`] };
   },
 
   faq_every_article({ content }) {
-    if (!/^#{1,6}\s*(faq|frequently asked questions)\s*$/im.test(content)) return null;
+    if (!/^#{1,6}\s*(faq|frequently asked questions)\s*$/im.test(content))
+      return null;
     return { count: 1, examples: ["FAQ block"] };
   },
 };
@@ -315,7 +331,8 @@ export function checkContent(rawInput) {
   }
 
   const score = violations.reduce((total, violation) => {
-    const multiplier = violation.severity === "block" ? 1 : Math.min(violation.count, 10);
+    const multiplier =
+      violation.severity === "block" ? 1 : Math.min(violation.count, 10);
     return total + violation.weight * multiplier;
   }, 0);
 
@@ -325,8 +342,12 @@ export function checkContent(rawInput) {
     words,
     violations: violations.sort((a, b) => b.weight - a.weight),
     stats: {
-      hasFaq: /^#{1,6}\s*(faq|frequently asked questions)\s*$/im.test(input.content),
-      hasSources: /^#{1,6}\s*(sources|official sources|references)\s*$/im.test(input.content),
+      hasFaq: /^#{1,6}\s*(faq|frequently asked questions)\s*$/im.test(
+        input.content
+      ),
+      hasSources: /^#{1,6}\s*(sources|official sources|references)\s*$/im.test(
+        input.content
+      ),
       headings: headings(input.content).length,
     },
   };
@@ -339,5 +360,7 @@ export function checkContent(rawInput) {
  * @returns {Violation[]}
  */
 export function blockingViolations(input) {
-  return checkContent(input).violations.filter(violation => violation.severity === "block");
+  return checkContent(input).violations.filter(
+    violation => violation.severity === "block"
+  );
 }

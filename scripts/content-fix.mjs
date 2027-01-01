@@ -19,15 +19,21 @@ import path from "node:path";
 
 import { checkContent } from "../apps/admin/src/lib/content-rules/check.mjs";
 import { fixBlogLocale } from "./lib/blog-locale-fixes.mjs";
-import { blogSitemaps, get, parsePage, shingleOverlap } from "./lib/site-page.mjs";
+import {
+  blogSitemaps,
+  get,
+  parsePage,
+  shingleOverlap,
+} from "./lib/site-page.mjs";
 
 const BASE = process.env.GTV_BASE_URL ?? "https://gettravelvisa.com";
-const MCP_URL = process.env.GTV_MCP_URL ?? "https://admin.gettravelvisa.com/api/mcp";
+const MCP_URL =
+  process.env.GTV_MCP_URL ?? "https://admin.gettravelvisa.com/api/mcp";
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
   const index = args.indexOf(`--${name}`);
-  return index === -1 ? fallback : args[index + 1] ?? fallback;
+  return index === -1 ? fallback : (args[index + 1] ?? fallback);
 };
 const has = name => args.includes(`--${name}`);
 
@@ -41,7 +47,9 @@ if (!slug) {
   process.exit(2);
 }
 if (apply && !token) {
-  process.stderr.write("--apply needs GTV_MCP_TOKEN (Clerk OAuth access token for the admin MCP)\n");
+  process.stderr.write(
+    "--apply needs GTV_MCP_TOKEN (Clerk OAuth access token for the admin MCP)\n"
+  );
   process.exit(2);
 }
 
@@ -138,10 +146,14 @@ async function storedLocales() {
   const post = payload.post ?? payload;
   const i18n = payload.i18n ?? post.i18n ?? [];
   if (!Array.isArray(i18n) || i18n.length === 0) {
-    throw new Error(`get_blog_post returned no i18n rows: ${JSON.stringify(payload).slice(0, 300)}`);
+    throw new Error(
+      `get_blog_post returned no i18n rows: ${JSON.stringify(payload).slice(0, 300)}`
+    );
   }
   if (!post.id) {
-    throw new Error(`get_blog_post returned no post id: ${JSON.stringify(payload).slice(0, 200)}`);
+    throw new Error(
+      `get_blog_post returned no post id: ${JSON.stringify(payload).slice(0, 200)}`
+    );
   }
   return i18n.map(row => ({
     locale: row.locale,
@@ -156,31 +168,58 @@ async function storedLocales() {
 async function main() {
   const overrides = await descriptionOverrides();
   const patches = await manualPatches();
-  const rows = apply || has("stored") ? await storedLocales() : await liveLocales();
+  const rows =
+    apply || has("stored") ? await storedLocales() : await liveLocales();
   const postId = rows[0]?.postId ?? null;
 
   const english = rows.find(row => row.locale === "en");
   const report = [];
   for (const row of rows) {
     const before = checkContent(row);
-    if (english && row.locale !== "en" && shingleOverlap(row.content, english.content) >= 0.6) {
+    if (
+      english &&
+      row.locale !== "en" &&
+      shingleOverlap(row.content, english.content) >= 0.6
+    ) {
       report.push({
         locale: row.locale,
-        before: { ok: before.ok, score: before.score, blocking: before.violations.filter(v => v.severity === "block").map(v => v.id) },
-        after: { ok: false, score: before.score, blocking: ["untranslated-locale"] },
-        changes: ["NEEDS TRANSLATION: this locale publishes the English article; not patching it"],
+        before: {
+          ok: before.ok,
+          score: before.score,
+          blocking: before.violations
+            .filter(v => v.severity === "block")
+            .map(v => v.id),
+        },
+        after: {
+          ok: false,
+          score: before.score,
+          blocking: ["untranslated-locale"],
+        },
+        changes: [
+          "NEEDS TRANSLATION: this locale publishes the English article; not patching it",
+        ],
       });
       continue;
     }
     const patched = applyManualPatches(row.locale, row, patches);
-    const fixed = fixBlogLocale(patched.fields, { descriptionOverride: overrides });
+    const fixed = fixBlogLocale(patched.fields, {
+      descriptionOverride: overrides,
+    });
     fixed.changes.push(...patched.changes);
     const after = checkContent(fixed);
-    const remaining = after.violations.filter(violation => violation.severity === "block");
+    const remaining = after.violations.filter(
+      violation => violation.severity === "block"
+    );
 
     report.push({
       locale: row.locale,
-      before: { ok: before.ok, score: before.score, blocking: before.violations.filter(v => v.severity === "block").map(v => v.id) },
+      before: {
+        ok: before.ok,
+        score: before.score,
+        blocking: before.violations
+          .filter(v => v.severity === "block")
+          .map(v => v.id),
+      },
       after: {
         ok: after.ok,
         score: after.score,
@@ -195,7 +234,8 @@ async function main() {
     if (apply) {
       if (remaining.length > 0) {
         report[report.length - 1].applied = false;
-        report[report.length - 1].skipped = "blocking violations remain; not writing";
+        report[report.length - 1].skipped =
+          "blocking violations remain; not writing";
         continue;
       }
       await mcpTool("upsert_blog_post_locale", {
@@ -213,7 +253,10 @@ async function main() {
         path.join(outDir, fixed.locale, "fixed.md"),
         `---\ntitle: ${fixed.title}\ndescription: ${fixed.description}\nmetaKeywords: ${fixed.metaKeywords}\n---\n\n${fixed.content}\n`
       );
-      await writeFile(path.join(outDir, fixed.locale, "before.md"), row.content);
+      await writeFile(
+        path.join(outDir, fixed.locale, "before.md"),
+        row.content
+      );
     }
   }
 
@@ -229,7 +272,18 @@ async function main() {
   }
 
   await mkdir(outDir, { recursive: true });
-  await writeFile(path.join(outDir, "report.json"), JSON.stringify({ slug, mode: apply ? "apply" : has("stored") ? "stored-dry-run" : "dry-run", report }, null, 2));
+  await writeFile(
+    path.join(outDir, "report.json"),
+    JSON.stringify(
+      {
+        slug,
+        mode: apply ? "apply" : has("stored") ? "stored-dry-run" : "dry-run",
+        report,
+      },
+      null,
+      2
+    )
+  );
 
   const lines = [
     `# Fix report: ${slug}`,
@@ -241,7 +295,9 @@ async function main() {
         : "Mode: **dry run** (live pages patched in memory)",
     "",
   ];
-  lines.push("| locale | blocking before | blocking after | score before -> after | changes |");
+  lines.push(
+    "| locale | blocking before | blocking after | score before -> after | changes |"
+  );
   lines.push("| --- | --- | --- | --- | --- |");
   for (const entry of report) {
     lines.push(

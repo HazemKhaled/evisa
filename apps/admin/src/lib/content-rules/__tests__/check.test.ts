@@ -1,4 +1,4 @@
-import { checkContent, countWords } from "../check.mjs";
+import { checkContent, countWords } from "../index";
 import { RULES } from "../rules.mjs";
 
 const clean = `## What you need
@@ -36,13 +36,21 @@ You qualify if your income is stable. [To verify: current threshold.]
 
 describe("checkContent", () => {
   it("passes a clean article", () => {
-    const result = checkContent({ locale: "en", title: "Japan visa", content: clean });
+    const result = checkContent({
+      locale: "en",
+      title: "Japan visa",
+      content: clean,
+    });
     expect(result.ok).toBe(true);
     expect(result.violations.filter(v => v.severity === "block")).toEqual([]);
   });
 
   it("blocks drafting metadata in the body", () => {
-    const result = checkContent({ locale: "en", title: "Japan visa", content: leaked });
+    const result = checkContent({
+      locale: "en",
+      title: "Japan visa",
+      content: leaked,
+    });
     expect(result.ok).toBe(false);
     expect(result.violations.map(v => v.id)).toContain("draft-metadata");
   });
@@ -78,14 +86,17 @@ describe("checkContent", () => {
       content: clean,
     });
     expect(result.ok).toBe(false);
-    expect(result.violations.map(v => v.id)).toContain("description-is-heading");
+    expect(result.violations.map(v => v.id)).toContain(
+      "description-is-heading"
+    );
   });
 
   it("blocks English left inside a non-English locale", () => {
     const result = checkContent({
       locale: "ar",
       title: "تأشيرة اليابان",
-      content: "## ملخص\n\nهذا ملخص. GTV travel and visa specialist covering Italian residency programs.\n",
+      content:
+        "## ملخص\n\nهذا ملخص. GTV travel and visa specialist covering Italian residency programs.\n",
     });
     expect(result.ok).toBe(false);
     expect(result.violations.map(v => v.id)).toContain("english-in-locale");
@@ -95,14 +106,19 @@ describe("checkContent", () => {
     const result = checkContent({
       locale: "ar",
       title: "تأشيرة اليابان",
-      content: "## المصادر\n\nوزارة الخارجية اليابانية (MOFA). راجع ETIAS و EES.\n",
+      content:
+        "## المصادر\n\nوزارة الخارجية اليابانية (MOFA). راجع ETIAS و EES.\n",
     });
     expect(result.violations.map(v => v.id)).not.toContain("english-in-locale");
   });
 
   it("counts a tell as a density, not a single hit", () => {
     const body = `## Notes\n\n${"It is genuinely good. ".repeat(40)}`;
-    const result = checkContent({ locale: "en", title: "Notes", content: body });
+    const result = checkContent({
+      locale: "en",
+      title: "Notes",
+      content: body,
+    });
     const intensifier = result.violations.find(v => v.id === "intensifier");
     expect(intensifier?.count).toBe(40);
     expect(intensifier?.rate).toBeGreaterThan(0.2);
@@ -141,6 +157,8 @@ describe("checkContent", () => {
   });
 
   it("counts words without markdown noise", () => {
-    expect(countWords("## Title\n\n- one\n- two [link](https://example.com)")).toBe(4);
+    expect(
+      countWords("## Title\n\n- one\n- two [link](https://example.com)")
+    ).toBe(4);
   });
 });

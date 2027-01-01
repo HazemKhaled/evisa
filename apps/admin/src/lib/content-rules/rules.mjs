@@ -88,7 +88,6 @@ export const RULES = [
     patterns: [
       "\\[\\s*(to verify|needs? verification|to be verified|تحتاج التحقق|تم التحقق|проверить|требует проверки|zu prüfen|à vérifier|a verificar|por confirmar|a confirmar|da verificare|da confermare)[^\\]]*\\]",
       "\\[\\s*(checked|verified|verificado|geprüft|vérifié|verificato|проверено|تم التحقق)\\s*:[^\\]]*\\]",
-      "[—–-]\\s*verify\\b\\.?",
       "\\(\\s*verify[^)]*\\)",
       "commonly cited figure[;,]?\\s*verify",
     ],
@@ -100,9 +99,14 @@ export const RULES = [
     kind: "pattern",
     scope: ["content", "title", "description", "metaKeywords"],
     message: "Placeholder text left in the copy.",
-    source: "Wikipedia:Signs of AI writing - phrasal templates and placeholder text.",
+    source:
+      "Wikipedia:Signs of AI writing - phrasal templates and placeholder text.",
     caseSensitive: true,
-    patterns: ["(^|\\s)(TODO|TBD|FIXME)(\\s|$)", "\\blorem ipsum\\b", "\\[insert[^\\]]*\\]"],
+    patterns: [
+      "(^|\\s)(TODO|TBD|FIXME)(\\s|$)",
+      "\\blorem ipsum\\b",
+      "\\[insert[^\\]]*\\]",
+    ],
   },
   {
     id: "description-is-heading",
@@ -140,7 +144,10 @@ export const RULES = [
       "Sentence punctuation jammed against the next word (no space after '.', '،' or '؟'). Usually a link or paragraph splice that broke mid-sentence.",
     source:
       "GTV audit 2027-01-01: the Arabic Japan guide reads '...الأوراق المطلوبة مسبقًا.رامن طوكيو'.",
-    patterns: ["[\\u0600-\\u06FF][.،؟][\\u0600-\\u06FF]", "[\\u0400-\\u04FF]\\.[\\u0400-\\u04FF]"],
+    patterns: [
+      "[\\u0600-\\u06FF][.،؟][\\u0600-\\u06FF]",
+      "[\\u0400-\\u04FF]\\.[\\u0400-\\u04FF]",
+    ],
   },
   {
     id: "negative-parallelism",
@@ -200,7 +207,8 @@ export const RULES = [
     minCount: 2,
     message:
       "The vocabulary list Wikipedia's editors watch for (delve, leverage, robust, seamless, tapestry, testament, landscape, unlock, elevate, foster, underscore, showcase, crucial, pivotal, holistic, realm, myriad, navigate, interplay, intricate, meticulous).",
-    source: "Wikipedia:Signs of AI writing - high density of AI vocabulary words.",
+    source:
+      "Wikipedia:Signs of AI writing - high density of AI vocabulary words.",
     patterns: [
       "\\b(delv(e|es|ing)|leverag(e|es|ing)|robust|seamless(ly)?|tapestry|testament|landscape|unlock(s|ing)?|elevat(e|es|ing)|foster(s|ing)?|underscor(e|es|ing)|showcas(e|es|ing)|crucial|pivotal|holistic|realm|myriad|navigat(e|es|ing)|interplay|intricate|meticulous(ly)?)\\b",
     ],
@@ -259,7 +267,8 @@ export const RULES = [
     minCount: 1,
     message:
       "Vague attribution or hedging with no named source ('experts say', 'many travelers', 'industry reports', 'it is worth noting').",
-    source: "Wikipedia:Signs of AI writing - vague attributions and hedging disclaimers.",
+    source:
+      "Wikipedia:Signs of AI writing - vague attributions and hedging disclaimers.",
     patterns: [
       "(experts\\s+(say|agree|note)|many\\s+travelers|many\\s+visitors|industry\\s+reports|observers\\s+(say|note)|critics\\s+(say|argue)|it\\s+is\\s+worth\\s+noting|it's\\s+worth\\s+noting|generally\\s+speaking)",
     ],

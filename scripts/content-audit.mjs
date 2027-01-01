@@ -19,7 +19,14 @@ import { fileURLToPath } from "node:url";
 
 import { checkContent } from "../apps/admin/src/lib/content-rules/check.mjs";
 import { LOCALES } from "../apps/admin/src/lib/content-rules/rules.mjs";
-import { blogSitemaps, get, localeOf, parsePage, shingleOverlap, slugOf } from "./lib/site-page.mjs";
+import {
+  blogSitemaps,
+  get,
+  localeOf,
+  parsePage,
+  shingleOverlap,
+  slugOf,
+} from "./lib/site-page.mjs";
 
 const BASE = process.env.GTV_BASE_URL ?? "https://gettravelvisa.com";
 
@@ -60,7 +67,9 @@ async function main() {
   if (onlySlug) urls = urls.filter(url => slugOf(url) === onlySlug);
   if (limit) urls = urls.slice(0, limit);
 
-  process.stderr.write(`auditing ${urls.length} pages from ${groups.length} sitemaps\n`);
+  process.stderr.write(
+    `auditing ${urls.length} pages from ${groups.length} sitemaps\n`
+  );
 
   const rows = await pool(
     urls,
@@ -104,7 +113,10 @@ async function main() {
   // an article in every locale, so a short translation stays comparable to its source.
   const articleSlugs = new Set(
     rows
-      .filter(row => row.locale === "en" && row.words >= 500 && row.stats.headings >= 3)
+      .filter(
+        row =>
+          row.locale === "en" && row.words >= 500 && row.stats.headings >= 3
+      )
       .map(row => row.slug)
   );
   for (const row of rows) {
@@ -114,10 +126,12 @@ async function main() {
         id: "sitemap-404",
         severity: "block",
         weight: 20,
-        message: "The blog sitemap advertises a URL that returns an error; crawlers are sent to a dead page.",
+        message:
+          "The blog sitemap advertises a URL that returns an error; crawlers are sent to a dead page.",
         count: 1,
         examples: [row.error],
-        source: "GTV audit 2027-01-01: uae-golden-visa-requirements-2027 in all 8 locales, dubai-property-visa-real-estate-investor-requirements-2027 in English.",
+        source:
+          "GTV audit 2027-01-01: uae-golden-visa-requirements-2027 in all 8 locales, dubai-property-visa-real-estate-investor-requirements-2027 in English.",
       });
       row.ok = false;
       row.score += 20;
@@ -146,8 +160,11 @@ async function main() {
         message:
           "Translation is far shorter than the English article; readers get a stub where the source is a full guide.",
         count: 1,
-        examples: [`${row.words} words vs ${english.words} in English (${Math.round(ratio * 100)}%)`],
-        source: "GTV audit 2027-01-01: 8 of 72 articles had a locale under half the English length.",
+        examples: [
+          `${row.words} words vs ${english.words} in English (${Math.round(ratio * 100)}%)`,
+        ],
+        source:
+          "GTV audit 2027-01-01: 8 of 72 articles had a locale under half the English length.",
       });
       row.score += 7;
     }
@@ -166,10 +183,14 @@ async function main() {
         id: "untranslated-locale",
         severity: "block",
         weight: 80,
-        message: "The locale publishes the English article: same sentences, translated URL.",
+        message:
+          "The locale publishes the English article: same sentences, translated URL.",
         count: 1,
-        examples: [`${Math.round(overlap * 100)}% of the copy matches the English page word for word`],
-        source: "GTV audit 2027-01-01: the Spanish Italy article is the English article.",
+        examples: [
+          `${Math.round(overlap * 100)}% of the copy matches the English page word for word`,
+        ],
+        source:
+          "GTV audit 2027-01-01: the Spanish Italy article is the English article.",
       });
       row.score += 80;
       row.ok = false;
@@ -202,7 +223,8 @@ async function main() {
       articles: group.filter(row => row.pageType === "article").length,
       blocking: group.filter(row => !row.ok).length,
       warnings: group.reduce(
-        (total, row) => total + row.violations.filter(v => v.severity === "warn").length,
+        (total, row) =>
+          total + row.violations.filter(v => v.severity === "warn").length,
         0
       ),
       score: group.reduce((total, row) => total + row.score, 0),
@@ -221,9 +243,13 @@ async function main() {
       indexPages: rows.length - articles.length,
       errors: rows.filter(row => row.error).length,
       blockingPages: blocking.length,
-      pagesWithWarnings: rows.filter(row => row.violations.some(v => v.severity === "warn")).length,
+      pagesWithWarnings: rows.filter(row =>
+        row.violations.some(v => v.severity === "warn")
+      ).length,
     },
-    byRule: Object.fromEntries([...byRule].sort((a, b) => b[1].pages - a[1].pages)),
+    byRule: Object.fromEntries(
+      [...byRule].sort((a, b) => b[1].pages - a[1].pages)
+    ),
     byLocale,
     worst: [...rows]
       .filter(row => row.pageType === "article")
@@ -240,7 +266,10 @@ async function main() {
   };
 
   await mkdir(outDir, { recursive: true });
-  await writeFile(path.join(outDir, "inventory.json"), JSON.stringify(inventory, null, 2));
+  await writeFile(
+    path.join(outDir, "inventory.json"),
+    JSON.stringify(inventory, null, 2)
+  );
 
   const lines = [];
   lines.push("# GTV content audit");
@@ -259,7 +288,9 @@ async function main() {
   lines.push("| rule | severity | pages | occurrences |");
   lines.push("| --- | --- | --- | --- |");
   for (const [id, entry] of Object.entries(inventory.byRule)) {
-    lines.push(`| ${id} | ${entry.severity} | ${entry.pages} | ${entry.count} |`);
+    lines.push(
+      `| ${id} | ${entry.severity} | ${entry.pages} | ${entry.count} |`
+    );
   }
   lines.push("");
   lines.push("## By locale");

@@ -9,14 +9,6 @@
     },
     "types": ["node", "jest"]
   },
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "src/app/.well-known/**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    "../../packages/auth/src/**/*.ts",
-    "../../packages/database/src/**/*.ts"
-  ],
+  "include": ["next-env.d.ts", "**/*.ts", "src/app/.well-known/**/*.ts", "**/*.tsx", "**/*.mjs", ".next/types/**/*.ts", "../../packages/auth/src/**/*.ts", "../../packages/database/src/**/*.ts"],
   "exclude": ["node_modules"]
 }
