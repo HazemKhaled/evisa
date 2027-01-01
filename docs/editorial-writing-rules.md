@@ -68,6 +68,44 @@ Each of these is measured, not judged. A page scores; the sweep goes worst first
 8. **Write the description by hand.** It is the sentence a searcher reads; it is not the
    title with a `#` in front.
 
+## Where a sources entry may come from
+
+Every entry in a Sources section has to point at an official page and say when it was checked. Two
+sources are allowed, and they are not interchangeable.
+
+**1. The authority's own page.** A ministry, embassy, immigration service, or the regulation
+itself. This is the only thing that can be cited.
+
+**2. Our own visa database (`visa_eligibility`), for eligibility claims only.** It stores an
+official `source_url` and a `last_verified_at` for every authority row, so an eligibility entry
+can be generated rather than re-found by hand:
+
+```bash
+node scripts/sources-from-db.mjs --slug thailand-retirement-visa-o-a-o-x-2027 --check-links
+```
+
+The generator enforces four rules, and they exist because breaking any of them has already put a
+wrong number in front of a reader:
+
+- **Authority rows only.** `source_kind = 'authority'` may seed an entry. `aggregate` rows are a
+  compiled index, not a source, and are never cited.
+- **The entry carries the row's own `last_verified_at`**, not the date the generator ran. A page
+  that answers an automated read today can additionally say so; a page that does not must say the
+  date comes from our records.
+- **A row that contradicts its own page is held back, not printed.** A row marked visa required
+  that still carries a stay, or a row with no verified date, goes to a review list the generator
+  prints and exits non-zero on. Fix the row or its page before citing it.
+- **The database covers eligibility, not everything.** Fees, processing times, document lists and
+  insurance minimums are not in it. Those still need the authority's own page, read by hand, with
+  its own checked date.
+
+**Wikipedia is a discovery layer, never a citation.** Use it to find the official page - the
+ministry, the embassy, the regulation - and then cite that page. A Wikipedia article, a wiki of
+visa requirements, a passport-index site, a law firm blog or a news round-up is not a source, even
+when it is accurate, because it can change without notice and it is not the rule itself. If the
+official page cannot be found or read, the entry says so; it does not fall back to a secondary
+site.
+
 ## How to run the checks
 
 ```bash

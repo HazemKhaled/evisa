@@ -1,0 +1,21 @@
+{
+  "_comment": "Which passport and destination each article covers. The generator reads this; it cannot infer a pair from a slug. Add an entry before running scripts/sources-from-db.mjs for a new article.",
+  "thailand-retirement-visa-o-a-o-x-2027": { "passport": "SA", "destinations": [{ "code": "TH", "name": "Thailand" }] },
+  "japan-visa-for-indians-guide": { "passport": "IN", "destinations": [{ "code": "JP", "name": "Japan" }] },
+  "saudi-passport-japan-no-visa-guide": { "passport": "SA", "destinations": [{ "code": "JP", "name": "Japan" }] },
+  "uk-eta-gcc-citizens-guide": { "passport": "SA", "destinations": [{ "code": "GB", "name": "United Kingdom" }] },
+  "china-visa-free-gcc-citizens-guide": { "passport": "SA", "destinations": [{ "code": "CN", "name": "China" }] },
+  "malaysia-visa-free-gcc-citizens-guide": { "passport": "SA", "destinations": [{ "code": "MY", "name": "Malaysia" }] },
+  "k-eta-south-korea-gcc-citizens-guide": { "passport": "SA", "destinations": [{ "code": "KR", "name": "South Korea" }] },
+  "azerbaijan-visa-free-gcc-citizens-guide": { "passport": "SA", "destinations": [{ "code": "AZ", "name": "Azerbaijan" }] },
+  "us-visa-from-uae-guide": { "passport": "AE", "destinations": [{ "code": "US", "name": "United States" }] },
+  "schengen-visa-saudi-requirements": {
+    "passport": "SA",
+    "destinations": [
+      { "code": "FR", "name": "France" },
+      { "code": "DE", "name": "Germany" },
+      { "code": "ES", "name": "Spain" },
+      { "code": "IT", "name": "Italy" }
+    ]
+  }
+}
