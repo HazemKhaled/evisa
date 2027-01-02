@@ -5,7 +5,12 @@ import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { isKnownTag } from "@/lib/cache/keys";
-import { computeCacheKey } from "@/lib/cache-purge";
+import {
+  computeCacheKey,
+  computeCacheUrlKey,
+  DEFAULT_CACHE_TYPE,
+  REGIONAL_CACHE_NAME,
+} from "@/lib/cache-purge";
 
 interface PurgeRequestBody {
   paths?: string[];
@@ -27,11 +32,22 @@ const MAX_TAGS = 50;
 const MAX_TAG_LENGTH = 200;
 
 /**
- * Cache kinds this endpoint may delete. Only `page` entries are written by the
- * publish flow (`purgePublicSiteIncrementalCache`), so anything else is refused
- * rather than used to build an arbitrary R2 key.
+ * Cache kinds this endpoint may delete.
+ *
+ * `@opennextjs/cloudflare` 1.21.2 writes page and `notFound` entries as
+ * `cache`, and fetch entries as `fetch` (see `DEFAULT_CACHE_TYPE` in
+ * `@/lib/cache-purge`). Anything else is refused rather than used to build an
+ * arbitrary R2 key.
  */
-const ALLOWED_CACHE_TYPES = new Set(["page"]);
+const ALLOWED_CACHE_TYPES = new Set(["cache", "fetch"]);
+
+/**
+ * `page` is not a cache type the runtime writes. It is accepted only as a
+ * legacy alias for `cache`, so a purge from an admin worker built before this
+ * change still deletes the entry that exists instead of reporting success for a
+ * key nothing has ever written.
+ */
+const CACHE_TYPE_ALIASES: Record<string, string> = { page: "cache" };
 
 /**
  * Constant-time bearer check. The secret never reaches the client bundle: it is
@@ -70,6 +86,31 @@ function isSafeTag(value: unknown): value is string {
   );
 }
 
+/** The cache type to purge for, or `null` when the caller asked for something unknown. */
+function resolveCacheType(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const resolved = CACHE_TYPE_ALIASES[value] ?? value;
+  return ALLOWED_CACHE_TYPES.has(resolved) ? resolved : null;
+}
+
+/**
+ * The colo's Cache API store, or `null` where the Cache API is not available
+ * (a Node process rather than the Worker). A purge that cannot reach it still
+ * deletes the R2 object; it reports the colo copy as not evicted.
+ */
+async function openRegionalCache(): Promise<Cache | null> {
+  try {
+    if (typeof caches === "undefined") {
+      return null;
+    }
+    return await caches.open(REGIONAL_CACHE_NAME);
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   // Fail closed: without a configured secret this endpoint mutates shared cache
   // state for anyone who can reach it, so it must refuse to run at all.
@@ -97,7 +138,7 @@ export async function POST(request: NextRequest) {
 
   // Support both single path (for backward compatibility) and multiple paths
   const rawPaths = body.paths ?? (body.path ? [body.path] : []);
-  const rawCacheTypes = body.cacheTypes ?? ["page"];
+  const rawCacheTypes = body.cacheTypes ?? [DEFAULT_CACHE_TYPE];
   const rawTags = body.tags ?? [];
 
   if (!Array.isArray(rawPaths) || !rawPaths.every(isSafePath)) {
@@ -135,12 +176,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const requestedCacheTypes = Array.isArray(rawCacheTypes)
+    ? rawCacheTypes.map(resolveCacheType)
+    : [];
+
   if (
-    !Array.isArray(rawCacheTypes) ||
-    rawCacheTypes.length === 0 ||
-    !rawCacheTypes.every(
-      type => typeof type === "string" && ALLOWED_CACHE_TYPES.has(type)
-    )
+    requestedCacheTypes.length === 0 ||
+    requestedCacheTypes.some(type => type === null)
   ) {
     return NextResponse.json(
       {
@@ -151,7 +193,7 @@ export async function POST(request: NextRequest) {
   }
 
   const paths = rawPaths as string[];
-  const cacheTypes = rawCacheTypes as string[];
+  const cacheTypes = requestedCacheTypes as string[];
   const tags = rawTags as string[];
 
   try {
@@ -178,6 +220,7 @@ export async function POST(request: NextRequest) {
     }
 
     const results: Record<string, Record<string, boolean>> = {};
+    const evicted: Record<string, Record<string, boolean>> = {};
 
     if (paths.length > 0) {
       // Object bindings only exist on the Cloudflare context — they never show
@@ -194,9 +237,12 @@ export async function POST(request: NextRequest) {
 
       // Same build id the incremental cache writes entries under at runtime.
       const buildId = process.env.OPEN_NEXT_BUILD_ID;
+      const regionalCache = await openRegionalCache();
 
       for (const path of paths) {
         results[path] = {};
+        evicted[path] = {};
+
         for (const cacheType of cacheTypes) {
           const r2Key = computeCacheKey(path, { cacheType, buildId });
           try {
@@ -206,6 +252,24 @@ export async function POST(request: NextRequest) {
             console.error(`Failed to purge ${r2Key}:`, err);
             results[path][r2Key] = false;
           }
+
+          // The R2 delete does not reach a colo that already holds the entry in
+          // its Cache API store: that copy is served until its own age runs out.
+          const urlKey = computeCacheUrlKey(path, { cacheType, buildId });
+          if (!urlKey) {
+            continue;
+          }
+          if (!regionalCache) {
+            evicted[path][urlKey] = false;
+            continue;
+          }
+          try {
+            await regionalCache.delete(urlKey);
+            evicted[path][urlKey] = true;
+          } catch (err) {
+            console.error(`Failed to evict colo copy ${urlKey}:`, err);
+            evicted[path][urlKey] = false;
+          }
         }
       }
     }
@@ -213,6 +277,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       results,
+      evicted,
       revalidatedTags,
     });
   } catch {

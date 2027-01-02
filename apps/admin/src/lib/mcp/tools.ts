@@ -2575,7 +2575,7 @@ async function revalidatePublicPaths(
 
   const result = await purgePublicSiteIncrementalCache(
     paths,
-    ["page"],
+    ["cache"],
     parsedTags.value
   );
 

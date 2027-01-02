@@ -45,14 +45,14 @@ is skipped; `.well-known` stays public. `/api/health` stays matcher-excluded and
 
 ## Entities
 
-| Entity                       | Tools                                                                                                                                                            |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Countries                    | `list_countries`, `get_country`, `create_country`, `update_country`, `delete_country`                                                                             |
-| Visa types                   | `list_visa_types`, `get_visa_type`, `create_visa_type`, `update_visa_type`, `delete_visa_type`                                                                    |
-| Eligibility (passport rules) | `list_eligibility`, `get_eligibility`, `create_eligibility`, `bulk_create_eligibility`, `update_eligibility`, `delete_eligibility`                                |
+| Entity                       | Tools                                                                                                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Countries                    | `list_countries`, `get_country`, `create_country`, `update_country`, `delete_country`                                                                                 |
+| Visa types                   | `list_visa_types`, `get_visa_type`, `create_visa_type`, `update_visa_type`, `delete_visa_type`                                                                        |
+| Eligibility (passport rules) | `list_eligibility`, `get_eligibility`, `create_eligibility`, `bulk_create_eligibility`, `update_eligibility`, `delete_eligibility`                                    |
 | Blog posts                   | `list_blog_posts`, `get_blog_post`, `create_blog_post`, `update_blog_post`, `upsert_blog_post_locale`, `publish_blog_post`, `unpublish_blog_post`, `delete_blog_post` |
-| Tags (categories)            | `list_tags`, `get_tag`, `create_tag`, `update_tag`                                                                                                               |
-| Cache                        | `revalidate_paths`, `flush_all_caches`                                                                                                                           |
+| Tags (categories)            | `list_tags`, `get_tag`, `create_tag`, `update_tag`                                                                                                                    |
+| Cache                        | `revalidate_paths`, `flush_all_caches`                                                                                                                                |
 
 ## Deleting: retire, never erase
 
@@ -97,7 +97,19 @@ Every write logs one JSON line to stdout:
 }
 ```
 
-Public blog / destination / visa caches are invalidated after relevant writes.
+Public blog / destination / visa caches are invalidated before a write returns.
+
+Every write expires the tags and route paths its data feeds
+(`invalidatePublicBlog`, `invalidatePublicDestinations`,
+`invalidatePublicVisaTypes`); that is what refreshes the data entries behind
+the list and detail pages. A blog post write also purges that post's page
+entries - the R2 object and the copy in the colo that served the request, for
+every published locale - so a post whose page was cached as a 404, or with an
+older render, is served fresh on the next request.
+
+Destination and visa type writes do not purge page entries. A destination page
+that is already cached, including one cached as a 404, keeps its entry until it
+expires or `revalidate_public_paths` purges it.
 
 ## Example
 

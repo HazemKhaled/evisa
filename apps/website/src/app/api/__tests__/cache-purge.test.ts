@@ -90,7 +90,7 @@ describe("POST /api/cache/purge", () => {
 
     const key = deleteMock.mock.calls[0][0] as string;
     expect(key.startsWith("incremental-cache/")).toBe(true);
-    expect(key.endsWith(".page")).toBe(true);
+    expect(key.endsWith(".cache")).toBe(true);
   });
 
   it("refuses a cache type outside the allowlist", async () => {
