@@ -73,7 +73,8 @@ const VERSION_HEADING =
 
 const NOT_JUST = /\b(?:not just|isn'?t just|is not just)\b/i;
 const THIS_GUIDE = /\bthis guide\b/i;
-const BLUF_HEADING = /^\s*(?:#{1,6}\s*|\*\*)[^\n]*\b(?:bottom line up front|bluf)\b/i;
+const BLUF_HEADING =
+  /^\s*(?:#{1,6}\s*|\*\*)[^\n]*\b(?:bottom line up front|bluf)\b/i;
 const SEMICOLON_DOT = /;\s*\./;
 const MARKETING = [
   /\bpicture this\b/i,
@@ -160,7 +161,11 @@ export function lintArticle(input: ContentLintInput): ContentLintViolation[] {
     if (LABEL_LINE.test(line)) {
       push("label-leak", "internal field label published in the body", line);
     } else if (VERSION_HEADING.test(line)) {
-      push("label-leak", "per-locale version heading published in the body", line);
+      push(
+        "label-leak",
+        "per-locale version heading published in the body",
+        line
+      );
     }
     if (BLUF_HEADING.test(line)) {
       push("bluf-heading", '"Bottom Line Up Front" used as a heading', line);
@@ -193,7 +198,8 @@ export function formatViolations(
 ): string {
   const where = locale ? ` (${locale})` : "";
   const lines = violations.map(
-    violation => `- [${violation.rule}]${where} ${violation.message}: "${violation.excerpt}"`
+    violation =>
+      `- [${violation.rule}]${where} ${violation.message}: "${violation.excerpt}"`
   );
   return `Content lint failed with ${violations.length} violation(s):\n${lines.join("\n")}`;
 }
@@ -226,7 +232,8 @@ export function partitionLocalesByChange<T extends LocaleLintState>(
   for (const row of rows) {
     if (
       !row.lintedAt ||
-      row.updatedAt.getTime() > row.lintedAt.getTime() + LINT_BASELINE_TOLERANCE_MS
+      row.updatedAt.getTime() >
+        row.lintedAt.getTime() + LINT_BASELINE_TOLERANCE_MS
     ) {
       changed.push(row);
     } else {

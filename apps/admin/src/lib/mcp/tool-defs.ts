@@ -637,4 +637,3 @@ export const MCP_TOOLS = [
     },
   },
 ] as const;
-

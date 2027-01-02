@@ -44,14 +44,24 @@ describe("lintArticle", () => {
   it("budgets about one em dash per 300 words", () => {
     const words = Array.from({ length: 300 }, () => "word").join(" ");
     expect(rules(`${words} — one dash is fine.`)).not.toContain("em-dash-cap");
-    expect(rules(`${words} — one — two — three — four.`)).toContain("em-dash-cap");
+    expect(rules(`${words} — one — two — three — four.`)).toContain(
+      "em-dash-cap"
+    );
   });
 
   it("catches the stock constructions", () => {
-    expect(rules("It is not just a visa, it is a journey.")).toContain("not-just");
-    expect(rules("This guide covers everything you need.")).toContain("this-guide");
-    expect(rules("## Bottom Line Up Front\n\nApply early.")).toContain("bluf-heading");
-    expect(rules("Picture this: you land in Bangkok.")).toContain("marketing-voice");
+    expect(rules("It is not just a visa, it is a journey.")).toContain(
+      "not-just"
+    );
+    expect(rules("This guide covers everything you need.")).toContain(
+      "this-guide"
+    );
+    expect(rules("## Bottom Line Up Front\n\nApply early.")).toContain(
+      "bluf-heading"
+    );
+    expect(rules("Picture this: you land in Bangkok.")).toContain(
+      "marketing-voice"
+    );
     expect(rules("## 🎉 Celebration time")).toContain("emoji-heading");
   });
 
@@ -71,7 +81,7 @@ describe("isAnchorlessParagraph", () => {
   it("flags a long paragraph that names nothing", () => {
     expect(
       isAnchorlessParagraph(
-        "Europe knows how to celebrate and the whole continent turns out for it every single year without fail and it is wonderful to watch."
+        "Europe knows how to celebrate and the whole continent turns out for it every single year without fail and it is wonderful to watch from the outside looking in."
       )
     ).toBe(true);
   });

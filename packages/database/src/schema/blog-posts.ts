@@ -135,4 +135,3 @@ export type BlogPostI18n = typeof blogPostsI18n.$inferSelect;
 export type NewBlogPostI18n = typeof blogPostsI18n.$inferInsert;
 export type BlogTag = typeof blogTags.$inferSelect;
 export type NewBlogTag = typeof blogTags.$inferInsert;
-
