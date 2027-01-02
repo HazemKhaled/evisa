@@ -78,7 +78,7 @@ describe("open-next.config", () => {
     expect(queueCacheOptions).not.toHaveProperty("waitForQueueAck");
   });
 
-  it("does not keep serving cached not-found pages", () => {
+  it("does not keep serving Pages Router cached not-found pages", () => {
     expect(config.cachePagesNotFound).toBe(false);
   });
 

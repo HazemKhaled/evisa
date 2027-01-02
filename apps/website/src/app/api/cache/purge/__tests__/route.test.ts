@@ -85,6 +85,30 @@ describe("POST /api/cache/purge", () => {
     expect(body.revalidatedTags).toEqual({ blog: true });
   });
 
+  it("drops the colo Cache API entry for the purged path", async () => {
+    const cacheDelete = jest.fn().mockResolvedValue(true);
+    const open = jest.fn().mockResolvedValue({ delete: cacheDelete });
+    Object.defineProperty(globalThis, "caches", {
+      configurable: true,
+      value: { open },
+    });
+
+    const response = await POST(
+      purgeRequest({
+        paths: ["/en/blog/uae-golden-visa-requirements-2027"],
+        cacheTypes: ["cache"],
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(open).toHaveBeenCalledWith("incremental-cache");
+    expect(cacheDelete).toHaveBeenCalledWith(
+      "http://cache.local/test-build/en/blog/uae-golden-visa-requirements-2027.cache"
+    );
+
+    Reflect.deleteProperty(globalThis, "caches");
+  });
+
   it("still deletes the OpenNext .cache entry when a caller asks for page", async () => {
     const response = await POST(
       purgeRequest({

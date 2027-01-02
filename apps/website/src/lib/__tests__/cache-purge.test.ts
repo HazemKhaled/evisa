@@ -58,4 +58,8 @@ describe("regionalCacheUrl", () => {
       "http://cache.local/test-build/en/blog/uae-golden-visa-requirements-2027.cache"
     );
   });
+
+  it("refuses a key whose path would resolve to a different Cache API URL", () => {
+    expect(regionalCacheUrl("/en/../admin", "cache", "test-build")).toBeNull();
+  });
 });

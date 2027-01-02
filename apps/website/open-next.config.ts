@@ -30,7 +30,8 @@ const config = defineCloudflareConfig({
 });
 
 // defineCloudflareConfig drops unknown keys, so this has to sit on the returned
-// object. Cached not-found entries otherwise survive publish for the page TTL.
+// object. This only skips Pages Router `type: "notFound"` entries. App Router
+// blog misses are `type: "app"` with status 404 and are opted out in the page.
 config.cachePagesNotFound = false;
 
 export default config;
