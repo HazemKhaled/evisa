@@ -197,3 +197,30 @@ export function formatViolations(
   );
   return `Content lint failed with ${violations.length} violation(s):\n${lines.join("\n")}`;
 }
+
+/** The minimum a locale row needs for the gate to tell edited from untouched. */
+export interface LocaleLintState {
+  locale: string;
+  updatedAt: Date;
+  lintedAt: Date | null;
+}
+
+/**
+ * Split locales into the ones whose text changed since they last passed the
+ * lint and the ones that did not. Only the first group can block a publish; the
+ * second is reported so the backlog stays visible without becoming a wall.
+ */
+export function partitionLocalesByChange<T extends LocaleLintState>(
+  rows: T[]
+): { changed: T[]; unchanged: T[] } {
+  const changed: T[] = [];
+  const unchanged: T[] = [];
+  for (const row of rows) {
+    if (!row.lintedAt || row.updatedAt.getTime() > row.lintedAt.getTime()) {
+      changed.push(row);
+    } else {
+      unchanged.push(row);
+    }
+  }
+  return { changed, unchanged };
+}

@@ -518,10 +518,17 @@ export const MCP_TOOLS = [
   {
     name: "publish_blog_post",
     description:
-      "Set isPublished=true for a blog post. Requires all 8 locales (en, es, ar, pt, ru, de, fr, it) to exist; otherwise returns a validation error.",
+      "Set isPublished=true for a blog post. Requires all 8 locales (en, es, ar, pt, ru, de, fr, it) to exist and runs the content lint over every locale that changed since it last passed; a violation there blocks the publish, while unchanged locales are only reported. Pass dryRun to see the lint report without publishing.",
     inputSchema: {
       type: "object",
-      properties: { id: { type: "number" } },
+      properties: {
+        id: { type: "number" },
+        dryRun: {
+          type: "boolean",
+          description:
+            "Lint the post and return the report without changing isPublished.",
+        },
+      },
       required: ["id"],
     },
   },
@@ -630,3 +637,4 @@ export const MCP_TOOLS = [
     },
   },
 ] as const;
+

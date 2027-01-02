@@ -2,7 +2,12 @@
  * @jest-environment node
  */
 
-import { formatViolations, isAnchorlessParagraph, lintArticle } from "../content-lint";
+import {
+  formatViolations,
+  isAnchorlessParagraph,
+  lintArticle,
+  partitionLocalesByChange,
+} from "../content-lint";
 
 const article = (body: string) =>
   lintArticle({ locale: "en", title: "Thailand visa", content: body });
@@ -98,5 +103,36 @@ describe("isAnchorlessParagraph", () => {
   it("ignores headings and short lines", () => {
     expect(isAnchorlessParagraph("## Quick summary")).toBe(false);
     expect(isAnchorlessParagraph("Apply early.")).toBe(false);
+  });
+});
+
+describe("partitionLocalesByChange", () => {
+  const row = (locale: string, updatedAt: string, lintedAt: string | null) => ({
+    locale,
+    updatedAt: new Date(updatedAt),
+    lintedAt: lintedAt ? new Date(lintedAt) : null,
+  });
+
+  it("blocks only the locales edited since they last passed", () => {
+    const { changed, unchanged } = partitionLocalesByChange([
+      row("en", "2027-01-02T10:00:00Z", "2027-01-01T10:00:00Z"),
+      row("de", "2027-01-01T09:00:00Z", "2027-01-01T10:00:00Z"),
+    ]);
+    expect(changed.map(item => item.locale)).toEqual(["en"]);
+    expect(unchanged.map(item => item.locale)).toEqual(["de"]);
+  });
+
+  it("treats a locale that never passed as changed", () => {
+    const { changed } = partitionLocalesByChange([
+      row("ar", "2027-01-01T09:00:00Z", null),
+    ]);
+    expect(changed.map(item => item.locale)).toEqual(["ar"]);
+  });
+
+  it("does not block when a locale was edited before it last passed", () => {
+    const { unchanged } = partitionLocalesByChange([
+      row("fr", "2027-01-01T09:00:00Z", "2027-01-01T12:00:00Z"),
+    ]);
+    expect(unchanged.map(item => item.locale)).toEqual(["fr"]);
   });
 });

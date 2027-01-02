@@ -77,8 +77,12 @@ and the body starts with the article.
 ## The gate
 
 `publish_blog_post` runs `apps/admin/src/lib/mcp/content-lint.ts` over all eight
-locales and refuses to publish while any locale violates the rules above:
-leaked labels, `;.`, em dashes over the cap, "not just", "This guide", a
-"Bottom Line Up Front" heading, travel-marketing phrases, emoji headings, and
-paragraphs that name no person, place, number or date. Drafts may fail the lint;
-publishing may not.
+locales. A locale whose text changed since the last publish must pass: leaked
+labels, `;.`, em dashes over the cap, "not just", "This guide", a "Bottom Line
+Up Front" heading, travel-marketing phrases, emoji headings, and paragraphs that
+name no person, place, number or date. Locales you did not touch are reported in
+the publish log instead of blocking, so a correction can go out while the rest
+of an old article is still being cleaned. Drafts may fail the lint; publishing a
+changed locale may not. `publish_blog_post` with `dryRun: true` returns the
+report without publishing, which is how an old article gets cleaned
+deliberately.

@@ -57,6 +57,13 @@ export const blogPostsI18n = sqliteTable(
       .default(sql`(strftime('%s', 'now'))`)
       .$onUpdate(() => sql`(strftime('%s', 'now'))`)
       .notNull(),
+    /**
+     * When this locale last passed the content lint on a publish. A locale
+     * whose text changed after this point has to pass again before it goes
+     * live; the ones that did not change are only reported, so a one-line
+     * correction to an old article is not held hostage by its backlog.
+     */
+    lintedAt: integer("linted_at", { mode: "timestamp" }),
   },
   table => [
     // Ensure slug is unique per locale
@@ -128,3 +135,4 @@ export type BlogPostI18n = typeof blogPostsI18n.$inferSelect;
 export type NewBlogPostI18n = typeof blogPostsI18n.$inferInsert;
 export type BlogTag = typeof blogTags.$inferSelect;
 export type NewBlogTag = typeof blogTags.$inferInsert;
+

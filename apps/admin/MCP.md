@@ -83,8 +83,13 @@ migration, not a tool call.
 
 ## Content lint
 
-`publish_blog_post` refuses to publish a post while any of its locales trips the
-content lint in `src/lib/mcp/content-lint.ts`:
+`publish_blog_post` runs the content lint in `src/lib/mcp/content-lint.ts` over
+every locale. A locale whose text changed since it last passed the lint blocks
+the publish; a locale that did not change is only reported, so a one-line
+correction to an old article is not held up by that article's whole backlog.
+Every publish logs the unchanged locales' violations as `mcp_content_lint_backlog`
+lines, and `publish_blog_post` takes `dryRun: true` to return the report without
+publishing. The rules:
 
 - internal field labels in the body (`English version:`, `Subtitle:`,
   `Meta description:`, `Lokales Hauptkeyword:` and their equivalents in the
@@ -98,7 +103,9 @@ content lint in `src/lib/mcp/content-lint.ts`:
 
 `create_blog_post`, `update_blog_post` and `upsert_blog_post_locale` run the same
 lint and log what they find without blocking, so a draft can be saved while it
-is still being cleaned up. The brief the writing agents follow is
+is still being cleaned up. A successful publish records the lint baseline for
+every locale (`blog_posts_i18n.linted_at`); editing one locale after that opens
+the gate for that locale only. The brief the writing agents follow is
 [`docs/content-brief.md`](../../docs/content-brief.md).
 
 ## Audit

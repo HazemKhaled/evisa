@@ -45,7 +45,11 @@ import {
 } from "@/lib/visa-proposals";
 
 import { logMcpAudit } from "./audit";
-import { formatViolations, lintArticle } from "./content-lint";
+import {
+  formatViolations,
+  lintArticle,
+  partitionLocalesByChange,
+} from "./content-lint";
 import {
   findEnglishSectionHeadings,
   logEnglishSectionHeadings,
@@ -2213,6 +2217,7 @@ async function setBlogPublished(
     });
   }
   const db = getDb();
+  const dryRun = isPublished && asBoolean(args.dryRun) === true;
 
   if (isPublished) {
     // Check that all 8 locales exist before publishing
@@ -2222,6 +2227,8 @@ async function setBlogPublished(
         title: blogPostsI18n.title,
         description: blogPostsI18n.description,
         content: blogPostsI18n.content,
+        updatedAt: blogPostsI18n.updatedAt,
+        lintedAt: blogPostsI18n.lintedAt,
       })
       .from(blogPostsI18n)
       .where(eq(blogPostsI18n.postId, id));
@@ -2237,25 +2244,62 @@ async function setBlogPublished(
       });
     }
 
-    // The gate: a locale that still carries a leaked label, a ";." or a
-    // paragraph with no fact in it does not go live.
-    const lintErrors = i18nRows
-      .map(row => {
-        const violations = lintArticle({
+    // The gate. Only a locale whose text changed since it last passed can block
+    // a publish; the rest are reported, so a one-line correction to an old
+    // article is not held hostage by its whole backlog.
+    const { changed, unchanged } = partitionLocalesByChange(i18nRows);
+    const lintLocales = (rows: typeof i18nRows) =>
+      rows
+        .map(row => ({
           locale: row.locale,
-          title: row.title,
-          description: row.description,
-          content: row.content,
-        });
-        return violations.length > 0
-          ? formatViolations(violations, row.locale)
-          : "";
-      })
-      .filter(Boolean);
-    if (lintErrors.length > 0) {
+          violations: lintArticle({
+            locale: row.locale,
+            title: row.title,
+            description: row.description,
+            content: row.content,
+          }),
+        }))
+        .filter(entry => entry.violations.length > 0);
+
+    const blocking = lintLocales(changed);
+    const backlog = lintLocales(unchanged);
+
+    if (backlog.length > 0) {
+      console.warn(
+        JSON.stringify({
+          type: "mcp_content_lint_backlog",
+          actor: ctx.actor,
+          tool,
+          postId: id,
+          locales: backlog,
+        })
+      );
+    }
+
+    if (dryRun) {
+      return audit(ctx, tool, "blog_post", id, {
+        ok: true,
+        data: {
+          dryRun: true,
+          published: false,
+          changedLocales: changed.map(row => row.locale),
+          blocking,
+          backlog,
+        },
+      });
+    }
+
+    if (blocking.length > 0) {
       return audit(ctx, tool, "blog_post", id, {
         ok: false,
-        error: `Cannot publish: content lint failed.\n\n${lintErrors.join("\n\n")}`,
+        error:
+          `Cannot publish: content lint failed for ${blocking.length} changed locale(s).\n\n` +
+          blocking
+            .map(entry => formatViolations(entry.violations, entry.locale))
+            .join("\n\n") +
+          (backlog.length > 0
+            ? `\n\n${backlog.length} unchanged locale(s) also carry violations; they are logged, not blocking.`
+            : ""),
       });
     }
   }
@@ -2279,6 +2323,15 @@ async function setBlogPublished(
         : "Post not found or already unpublished",
     });
   }
+  if (isPublished) {
+    // This publish is the lint baseline for every locale: an unchanged locale
+    // keeps its text, and its violations stay counted rather than blocking.
+    await db
+      .update(blogPostsI18n)
+      .set({ lintedAt: new Date() })
+      .where(eq(blogPostsI18n.postId, id));
+  }
+
   invalidatePublicBlog();
   const purge = await purgeBlogCachesForPost(updated[0].slug);
   return audit(ctx, tool, "blog_post", id, {
