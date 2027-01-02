@@ -22,7 +22,12 @@ const SOFT_TAG_PREFIX = "_N_T_";
 
 /** The tag that names the page rendered at `path`. */
 function pathSoftTag(path: string): string {
-  return `${SOFT_TAG_PREFIX}${path}`;
+  // The site does not enable `trailingSlash`, so `/en/blog/my-post/` is served
+  // by the entry tagged `_N_T_/en/blog/my-post`. Expiring the slash-suffixed
+  // tag would report success and leave that entry in place. `revalidatePath`
+  // normalises the same way; `/` is the one path that keeps its slash.
+  const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  return `${SOFT_TAG_PREFIX}${normalized}`;
 }
 
 export { pathSoftTag, SOFT_TAG_PREFIX };

@@ -97,7 +97,8 @@ Every write logs one JSON line to stdout:
 }
 ```
 
-Public blog / destination / visa caches are invalidated before a write returns.
+Public blog / destination / visa caches are invalidated before a write returns,
+with two exceptions listed at the end of this section.
 
 Every write expires the tags and route paths its data feeds
 (`invalidatePublicBlog`, `invalidatePublicDestinations`,
@@ -107,9 +108,23 @@ post's path in every published locale, which is what invalidates a page that
 was cached as a 404 before the post was published, or cached with an older
 render: the next request re-renders it.
 
-Destination and visa type writes do not purge page entries. A destination page
-that is already cached, including one cached as a 404, keeps its entry until it
-expires or `revalidate_public_paths` purges it.
+A failed invalidation does not fail the write. When the website does not
+confirm the purge, the response carries `cachePurgeFailed: true` and
+`cachePurgeError` with the reason, and the write still reports `ok: true`. A
+caller that sees those fields should retry the purge (or call
+`revalidate_public_paths`) instead of assuming the public site has moved on:
+the previous page, including a cached 404, can keep being served until a purge
+lands.
+
+Two exceptions:
+
+- Destination and visa type writes do not purge page entries. A destination
+  page that is already cached, including one cached as a 404, keeps its entry
+  until it expires or `revalidate_public_paths` purges it.
+- `approve_visa_eligibility_proposal` writes the eligibility row and returns
+  without expiring any cache. The public site caches eligibility for 24 hours
+  under the `visas` tag, so after approving a proposal that has to reach the
+  site, call `revalidate_public_paths` with `tags: ["visas"]`.
 
 ## Example
 

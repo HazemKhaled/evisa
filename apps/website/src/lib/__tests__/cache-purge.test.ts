@@ -15,6 +15,15 @@ describe("page cache tags", () => {
     expect(SOFT_TAG_PREFIX).toBe("_N_T_");
   });
 
+  it("drops a trailing slash, which the site does not serve", () => {
+    // `/en/blog/my-post/` is rendered by the entry tagged with the slashless
+    // path; expiring the slash-suffixed tag would report success and leave the
+    // page, including a cached 404, unchanged.
+    expect(pathSoftTag("/en/blog/my-post/")).toBe("_N_T_/en/blog/my-post");
+    expect(pathSoftTag("/en/blog/my-post//")).toBe("_N_T_/en/blog/my-post");
+    expect(pathSoftTag("/")).toBe("_N_T_/");
+  });
+
   it("is not the key the incremental cache stores the entry under", () => {
     // Why the purge expires the tag instead of deleting a key: Next 16 scopes
     // the incremental cache key by the owning route, so it cannot be rebuilt
