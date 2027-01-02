@@ -198,6 +198,14 @@ export function formatViolations(
   return `Content lint failed with ${violations.length} violation(s):\n${lines.join("\n")}`;
 }
 
+/**
+ * Slack around the publish timestamp. Writing `linted_at` also bumps the row's
+ * own `updated_at` through the column's `$onUpdate`, and that runs on the
+ * database clock a moment after the stamp is taken, so the two never match to
+ * the millisecond.
+ */
+const LINT_BASELINE_TOLERANCE_MS = 2_000;
+
 /** The minimum a locale row needs for the gate to tell edited from untouched. */
 export interface LocaleLintState {
   locale: string;
@@ -216,7 +224,10 @@ export function partitionLocalesByChange<T extends LocaleLintState>(
   const changed: T[] = [];
   const unchanged: T[] = [];
   for (const row of rows) {
-    if (!row.lintedAt || row.updatedAt.getTime() > row.lintedAt.getTime()) {
+    if (
+      !row.lintedAt ||
+      row.updatedAt.getTime() > row.lintedAt.getTime() + LINT_BASELINE_TOLERANCE_MS
+    ) {
       changed.push(row);
     } else {
       unchanged.push(row);

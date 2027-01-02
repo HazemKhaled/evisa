@@ -136,3 +136,16 @@ describe("partitionLocalesByChange", () => {
     expect(unchanged.map(item => item.locale)).toEqual(["fr"]);
   });
 });
+
+describe("partitionLocalesByChange tolerance", () => {
+  it("ignores the stamp the publish itself writes", () => {
+    const { unchanged } = partitionLocalesByChange([
+      {
+        locale: "it",
+        updatedAt: new Date("2027-01-02T10:00:01Z"),
+        lintedAt: new Date("2027-01-02T10:00:00Z"),
+      },
+    ]);
+    expect(unchanged.map(item => item.locale)).toEqual(["it"]);
+  });
+});

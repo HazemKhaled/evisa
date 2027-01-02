@@ -2304,9 +2304,10 @@ async function setBlogPublished(
     }
   }
 
+  const stamp = new Date();
   const updated = await db
     .update(blogPosts)
-    .set({ isPublished, updatedAt: new Date() })
+    .set({ isPublished, updatedAt: stamp })
     .where(
       and(
         eq(blogPosts.id, id),
@@ -2328,7 +2329,7 @@ async function setBlogPublished(
     // keeps its text, and its violations stay counted rather than blocking.
     await db
       .update(blogPostsI18n)
-      .set({ lintedAt: new Date() })
+      .set({ lintedAt: stamp })
       .where(eq(blogPostsI18n.postId, id));
   }
 
