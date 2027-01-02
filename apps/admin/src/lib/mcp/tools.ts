@@ -2530,8 +2530,8 @@ function parsePublicSiteTags(
  * `revalidate_paths` runs `revalidatePath`/`revalidateTag` here, so the tag
  * rows it writes carry the admin build id and the website, which reads under
  * its own build id, never sees them; the page keeps serving its cached entry.
- * This tool asks the website's `/api/cache/purge` to delete the
- * incremental-cache entry and expire the tags in the worker that owns them.
+ * This tool asks the website's `/api/cache/purge` to expire the page tag for
+ * each path and the tags in the worker that owns them.
  * The shared secret is read from this worker's environment and never reaches
  * the caller.
  */

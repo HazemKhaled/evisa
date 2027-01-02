@@ -124,7 +124,9 @@ Two exceptions:
 - `approve_visa_eligibility_proposal` writes the eligibility row and returns
   without expiring any cache. The public site caches eligibility for 24 hours
   under the `visas` tag, so after approving a proposal that has to reach the
-  site, call `revalidate_public_paths` with `tags: ["visas"]`.
+  site, call `revalidate_public_paths` with the affected path (for example
+  `/en/d/<destination>`) and `tags: ["visas"]`; the call requires at least one
+  path, a tag on its own is rejected.
 
 ## Example
 
