@@ -46,6 +46,11 @@ import {
 
 import { logMcpAudit } from "./audit";
 import {
+  formatViolations,
+  lintArticle,
+  partitionLocalesByChange,
+} from "./content-lint";
+import {
   findEnglishSectionHeadings,
   logEnglishSectionHeadings,
 } from "./content-warnings";
@@ -294,6 +299,42 @@ function warnOnEnglishHeadings(
       locale: item.locale,
       headings,
     });
+  }
+}
+
+/**
+ * Log the content-lint findings for the locales about to be written. A draft is
+ * allowed to be messy; `publish_blog_post` is where a violation blocks.
+ */
+function warnOnContentLint(
+  ctx: ToolCallContext,
+  tool: McpToolName,
+  postId: number,
+  items: {
+    locale: string;
+    title?: string;
+    description?: string;
+    content: string;
+  }[]
+): void {
+  for (const item of items) {
+    const violations = lintArticle({
+      locale: item.locale,
+      title: item.title,
+      description: item.description,
+      content: item.content,
+    });
+    if (violations.length === 0) continue;
+    console.warn(
+      JSON.stringify({
+        type: "mcp_content_lint",
+        actor: ctx.actor,
+        tool,
+        postId,
+        locale: item.locale,
+        violations,
+      })
+    );
   }
 }
 
@@ -1749,6 +1790,7 @@ async function createBlogPost(
     });
   }
   warnOnEnglishHeadings(ctx, "create_blog_post", created.id, i18n.items);
+  warnOnContentLint(ctx, "create_blog_post", created.id, i18n.items);
   if (Array.isArray(args.tagIds) && args.tagIds.length > 0) {
     const tagIds = [
       ...new Set(
@@ -1879,6 +1921,21 @@ async function upsertBlogPostLocale(
     });
   }
 
+  // What this locale said before the write, so `updatedAt` can mean "the text
+  // changed" instead of "somebody called a tool".
+  const [previousLocale] = await db
+    .select({
+      title: blogPostsI18n.title,
+      description: blogPostsI18n.description,
+      content: blogPostsI18n.content,
+      metaKeywords: blogPostsI18n.metaKeywords,
+    })
+    .from(blogPostsI18n)
+    .where(
+      and(eq(blogPostsI18n.postId, postId), eq(blogPostsI18n.locale, locale))
+    )
+    .limit(1);
+
   // Upsert the locale
   const i18nRecord: NewBlogPostI18n = {
     postId,
@@ -1913,8 +1970,24 @@ async function upsertBlogPostLocale(
     });
   }
 
+  const localeChanged =
+    !previousLocale ||
+    previousLocale.title !== title ||
+    previousLocale.description !== description ||
+    previousLocale.content !== content ||
+    (previousLocale.metaKeywords ?? null) !== (metaKeywords ?? null);
+  if (localeChanged) {
+    await db
+      .update(blogPosts)
+      .set({ updatedAt: new Date() })
+      .where(eq(blogPosts.id, postId));
+  }
+
   warnOnEnglishHeadings(ctx, "upsert_blog_post_locale", postId, [
     { locale, content },
+  ]);
+  warnOnContentLint(ctx, "upsert_blog_post_locale", postId, [
+    { locale, title, description, content },
   ]);
 
   // Invalidate cache for this locale's routes
@@ -1953,7 +2026,7 @@ async function updateBlogPost(
     });
   }
 
-  const patch: Record<string, unknown> = { updatedAt: new Date() };
+  const patch: Record<string, unknown> = {};
   if (args.slug !== undefined) {
     const slug = asString(args.slug);
     if (!slug) {
@@ -1991,16 +2064,57 @@ async function updateBlogPost(
     patch.isPublished = asBoolean(args.isPublished);
   }
 
-  await db.update(blogPosts).set(patch).where(eq(blogPosts.id, id));
+  const i18n = args.i18n !== undefined ? parseBlogI18n(args.i18n) : null;
+  if (i18n && !i18n.ok) {
+    return audit(ctx, "update_blog_post", "blog_post", id, {
+      ok: false,
+      error: i18n.error,
+    });
+  }
 
-  if (args.i18n !== undefined) {
-    const i18n = parseBlogI18n(args.i18n);
-    if (!i18n.ok) {
-      return audit(ctx, "update_blog_post", "blog_post", id, {
-        ok: false,
-        error: i18n.error,
-      });
+  const scalarChanged = Object.entries(patch).some(([key, next]) => {
+    const previous = (existing as Record<string, unknown>)[key];
+    if (next instanceof Date && previous instanceof Date) {
+      return next.getTime() !== previous.getTime();
     }
+    return next !== previous;
+  });
+
+  let i18nChanged = false;
+  if (i18n?.ok) {
+    const current = await db
+      .select({
+        locale: blogPostsI18n.locale,
+        title: blogPostsI18n.title,
+        description: blogPostsI18n.description,
+        content: blogPostsI18n.content,
+        metaKeywords: blogPostsI18n.metaKeywords,
+      })
+      .from(blogPostsI18n)
+      .where(eq(blogPostsI18n.postId, id));
+    i18nChanged =
+      current.length !== i18n.items.length ||
+      i18n.items.some(item => {
+        const previous = current.find(row => row.locale === item.locale);
+        return (
+          !previous ||
+          previous.title !== item.title ||
+          previous.description !== item.description ||
+          previous.content !== item.content ||
+          (previous.metaKeywords ?? null) !== (item.metaKeywords ?? null)
+        );
+      });
+  }
+
+  // Only a real edit moves the "Updated" date the article shows.
+  if (scalarChanged || i18nChanged) {
+    patch.updatedAt = new Date();
+  }
+  if (Object.keys(patch).length > 0) {
+    await db.update(blogPosts).set(patch).where(eq(blogPosts.id, id));
+  }
+
+  if (i18n?.ok) {
     await db.delete(blogPostsI18n).where(eq(blogPostsI18n.postId, id));
     await db.insert(blogPostsI18n).values(
       i18n.items.map(item => ({
@@ -2013,6 +2127,7 @@ async function updateBlogPost(
       }))
     );
     warnOnEnglishHeadings(ctx, "update_blog_post", id, i18n.items);
+    warnOnContentLint(ctx, "update_blog_post", id, i18n.items);
   }
 
   if (args.tagIds !== undefined) {
@@ -2102,11 +2217,19 @@ async function setBlogPublished(
     });
   }
   const db = getDb();
+  const dryRun = isPublished && asBoolean(args.dryRun) === true;
 
   if (isPublished) {
     // Check that all 8 locales exist before publishing
     const i18nRows = await db
-      .select({ locale: blogPostsI18n.locale })
+      .select({
+        locale: blogPostsI18n.locale,
+        title: blogPostsI18n.title,
+        description: blogPostsI18n.description,
+        content: blogPostsI18n.content,
+        updatedAt: blogPostsI18n.updatedAt,
+        lintedAt: blogPostsI18n.lintedAt,
+      })
       .from(blogPostsI18n)
       .where(eq(blogPostsI18n.postId, id));
     const existingLocales = new Set(i18nRows.map(r => r.locale));
@@ -2120,11 +2243,71 @@ async function setBlogPublished(
           `Use upsert_blog_post_locale to add missing locales.`,
       });
     }
+
+    // The gate. Only a locale whose text changed since it last passed can block
+    // a publish; the rest are reported, so a one-line correction to an old
+    // article is not held hostage by its whole backlog.
+    const { changed, unchanged } = partitionLocalesByChange(i18nRows);
+    const lintLocales = (rows: typeof i18nRows) =>
+      rows
+        .map(row => ({
+          locale: row.locale,
+          violations: lintArticle({
+            locale: row.locale,
+            title: row.title,
+            description: row.description,
+            content: row.content,
+          }),
+        }))
+        .filter(entry => entry.violations.length > 0);
+
+    const blocking = lintLocales(changed);
+    const backlog = lintLocales(unchanged);
+
+    if (backlog.length > 0) {
+      console.warn(
+        JSON.stringify({
+          type: "mcp_content_lint_backlog",
+          actor: ctx.actor,
+          tool,
+          postId: id,
+          locales: backlog,
+        })
+      );
+    }
+
+    if (dryRun) {
+      return audit(ctx, tool, "blog_post", id, {
+        ok: true,
+        data: {
+          dryRun: true,
+          published: false,
+          changedLocales: changed.map(row => row.locale),
+          blocking,
+          backlog,
+        },
+      });
+    }
+
+    if (blocking.length > 0) {
+      return audit(ctx, tool, "blog_post", id, {
+        ok: false,
+        error:
+          `Cannot publish: content lint failed for ${blocking.length} changed locale(s).\n\n` +
+          blocking
+            .map(entry => formatViolations(entry.violations, entry.locale))
+            .join("\n\n") +
+          (backlog.length > 0
+            ? `\n\n${backlog.length} unchanged locale(s) also carry violations; they are logged, not blocking.`
+            : ""),
+      });
+    }
   }
 
+  const stamp = new Date();
   const updated = await db
     .update(blogPosts)
-    .set({ isPublished, updatedAt: new Date() })
+    .set({ isPublished, updatedAt: stamp })
     .where(
       and(
         eq(blogPosts.id, id),
@@ -2141,6 +2324,15 @@ async function setBlogPublished(
         : "Post not found or already unpublished",
     });
   }
+  if (isPublished) {
+    // This publish is the lint baseline for every locale: an unchanged locale
+    // keeps its text, and its violations stay counted rather than blocking.
+    await db
+      .update(blogPostsI18n)
+      .set({ lintedAt: stamp })
+      .where(eq(blogPostsI18n.postId, id));
+  }
+
   invalidatePublicBlog();
   const purge = await purgeBlogCachesForPost(updated[0].slug);
   return audit(ctx, tool, "blog_post", id, {

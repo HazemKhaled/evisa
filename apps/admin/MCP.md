@@ -81,6 +81,33 @@ Because nothing is erased, a retired code cannot be reused: `create_country` wil
 key. Decide carefully before retiring, and if a record was retired by mistake, the fix is a data
 migration, not a tool call.
 
+## Content lint
+
+`publish_blog_post` runs the content lint in `src/lib/mcp/content-lint.ts` over
+every locale. A locale whose text changed since it last passed the lint blocks
+the publish; a locale that did not change is only reported, so a one-line
+correction to an old article is not held up by that article's whole backlog.
+Every publish logs the unchanged locales' violations as `mcp_content_lint_backlog`
+lines, and `publish_blog_post` takes `dryRun: true` to return the report without
+publishing. The rules:
+
+- internal field labels in the body (`English version:`, `Subtitle:`,
+  `Meta description:`, `Lokales Hauptkeyword:` and their equivalents in the
+  other locales)
+- `;.` left behind by a find-and-replace
+- em dashes over about one per 300 words
+- "not just" / "isn't just", "This guide", a "Bottom Line Up Front" heading
+- travel-marketing phrases ("Picture this", "The Mountains Are Calling",
+  "Pro tip", "Can't-miss") and emoji headings
+- a paragraph that names no person, place, organisation, number or date
+
+`create_blog_post`, `update_blog_post` and `upsert_blog_post_locale` run the same
+lint and log what they find without blocking, so a draft can be saved while it
+is still being cleaned up. A successful publish records the lint baseline for
+every locale (`blog_posts_i18n.linted_at`); editing one locale after that opens
+the gate for that locale only. The brief the writing agents follow is
+[`docs/content-brief.md`](../../docs/content-brief.md).
+
 ## Audit
 
 Every write logs one JSON line to stdout:
@@ -127,3 +154,4 @@ curl -sS -X POST https://admin.gettravelvisa.com/api/mcp \
 ## Schema note
 
 This PR adds **no** database migrations. Pending-revision tables and the Approvals UI were removed from scope. HAZ-89 (#170) can keep migration `0004` (no renumber to 0006 for this PR).
+
