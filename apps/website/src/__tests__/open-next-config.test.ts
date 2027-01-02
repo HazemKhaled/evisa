@@ -9,8 +9,9 @@ import path from "path";
 
 import rawConfig from "../../open-next.config";
 
-// Jest resolves `@opennextjs/cloudflare` to a mock, so the value handed back is
-// the plain object the config passed in rather than the package's resolved type.
+// Jest mocks `defineCloudflareConfig` to return its argument. The real helper
+// drops unknown keys, so `cachePagesNotFound` is assigned on the returned
+// object; `incrementalCache` is still the value passed in under this mock.
 const config = rawConfig as unknown as Record<string, unknown>;
 
 jest.mock("@opennextjs/cloudflare", () => ({
@@ -75,6 +76,10 @@ describe("open-next.config", () => {
     );
     expect(regionalCacheOptions).not.toHaveProperty("bypassTagCacheOnCacheHit");
     expect(queueCacheOptions).not.toHaveProperty("waitForQueueAck");
+  });
+
+  it("does not keep serving Pages Router cached not-found pages", () => {
+    expect(config.cachePagesNotFound).toBe(false);
   });
 
   it("keeps the D1 tag cache and cache interception enabled", () => {

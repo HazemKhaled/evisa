@@ -53,7 +53,7 @@ describe("public site incremental cache purge", () => {
       "/es/blog",
       "/es",
     ]);
-    expect(body.cacheTypes).toEqual(["page"]);
+    expect(body.cacheTypes).toEqual(["cache"]);
     // The tags are the reason the list pages refresh: the admin worker's own
     // revalidateTag calls never reach the public site's build.
     expect(body.tags).toEqual(
@@ -84,6 +84,7 @@ describe("public site incremental cache purge", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(init.body as string) as PurgeBody;
     expect(body.paths).toEqual(["/en/blog"]);
+    expect(body.cacheTypes).toEqual(["cache"]);
     expect(body.tags).toEqual([]);
   });
 

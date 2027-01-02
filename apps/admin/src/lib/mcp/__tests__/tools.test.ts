@@ -1209,14 +1209,21 @@ describe("MCP direct-write tools", () => {
           ).then(onfulfilled);
         }
         // Second call: update returning
-        return Promise.resolve([{ id: 9 }]).then(onfulfilled);
+        return Promise.resolve([{ id: 9, slug: "uae-golden-visa" }]).then(
+          onfulfilled
+        );
       };
+      chain.returning = () =>
+        Promise.resolve([{ id: 9, slug: "uae-golden-visa" }]);
       const result = await callMcpTool("publish_blog_post", { id: 9 }, ctx);
       expect(result.ok).toBe(true);
       expect(updateSet).toHaveBeenCalledWith(
         expect.objectContaining({ isPublished: true })
       );
       expect(invalidatePublicBlog).toHaveBeenCalled();
+      expect(purgeBlogPostIncrementalCache).toHaveBeenCalledWith(
+        "uae-golden-visa"
+      );
     });
 
     it("unpublish_blog_post invalidates public cache", async () => {
@@ -1927,7 +1934,7 @@ describe("MCP direct-write tools", () => {
     it("expires the paths through the website and returns what it reported", async () => {
       const siteResults = {
         "/en/passport/TR": {
-          "incremental-cache/BUILD/hash.page": true,
+          "incremental-cache/BUILD/hash.cache": true,
         },
       };
       purgePublicSiteIncrementalCache.mockResolvedValue({
@@ -1944,7 +1951,7 @@ describe("MCP direct-write tools", () => {
 
       expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
         ["/en/passport/TR"],
-        ["page"],
+        ["cache"],
         ["visas"]
       );
       expect(result.ok).toBe(true);
@@ -1967,7 +1974,7 @@ describe("MCP direct-write tools", () => {
 
       expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
         ["/en"],
-        ["page"],
+        ["cache"],
         []
       );
     });

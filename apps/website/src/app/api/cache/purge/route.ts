@@ -5,7 +5,12 @@ import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { isKnownTag } from "@/lib/cache/keys";
-import { computeCacheKey } from "@/lib/cache-purge";
+import {
+  computeCacheKey,
+  DEFAULT_CACHE_TYPE,
+  FALLBACK_BUILD_ID,
+  regionalCacheUrl,
+} from "@/lib/cache-purge";
 
 interface PurgeRequestBody {
   paths?: string[];
@@ -27,11 +32,11 @@ const MAX_TAGS = 50;
 const MAX_TAG_LENGTH = 200;
 
 /**
- * Cache kinds this endpoint may delete. Only `page` entries are written by the
- * publish flow (`purgePublicSiteIncrementalCache`), so anything else is refused
- * rather than used to build an arbitrary R2 key.
+ * Cache kinds this endpoint may delete. OpenNext writes full-route and
+ * not-found entries as `cache`; `page` is accepted so older callers still
+ * succeed, and every path purge also deletes the `cache` entry.
  */
-const ALLOWED_CACHE_TYPES = new Set(["page"]);
+const ALLOWED_CACHE_TYPES = new Set(["page", "cache"]);
 
 /**
  * Constant-time bearer check. The secret never reaches the client bundle: it is
@@ -97,7 +102,7 @@ export async function POST(request: NextRequest) {
 
   // Support both single path (for backward compatibility) and multiple paths
   const rawPaths = body.paths ?? (body.path ? [body.path] : []);
-  const rawCacheTypes = body.cacheTypes ?? ["page"];
+  const rawCacheTypes = body.cacheTypes ?? [DEFAULT_CACHE_TYPE];
   const rawTags = body.tags ?? [];
 
   if (!Array.isArray(rawPaths) || !rawPaths.every(isSafePath)) {
@@ -193,14 +198,18 @@ export async function POST(request: NextRequest) {
       }
 
       // Same build id the incremental cache writes entries under at runtime.
-      const buildId = process.env.OPEN_NEXT_BUILD_ID;
+      const buildId = process.env.OPEN_NEXT_BUILD_ID ?? FALLBACK_BUILD_ID;
+      // Always drop the OpenNext `.cache` object. Callers that still send
+      // `page` would otherwise delete a key that was never written.
+      const typesToDelete = [...new Set([...cacheTypes, DEFAULT_CACHE_TYPE])];
 
       for (const path of paths) {
         results[path] = {};
-        for (const cacheType of cacheTypes) {
+        for (const cacheType of typesToDelete) {
           const r2Key = computeCacheKey(path, { cacheType, buildId });
           try {
             await r2.delete(r2Key);
+            await deleteRegionalCacheEntry(path, cacheType, buildId);
             results[path][r2Key] = true;
           } catch (err) {
             console.error(`Failed to purge ${r2Key}:`, err);
@@ -221,4 +230,24 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * Drop the colo Cache API entry that `withRegionalCache` keeps in front of R2.
+ * Deleting only the R2 object leaves a HIT until that regional entry expires.
+ */
+async function deleteRegionalCacheEntry(
+  path: string,
+  cacheType: string,
+  buildId: string
+): Promise<void> {
+  if (typeof caches === "undefined") {
+    return;
+  }
+  const urlKey = regionalCacheUrl(path, cacheType, buildId);
+  if (urlKey === null) {
+    return;
+  }
+  const cache = await caches.open("incremental-cache");
+  await cache.delete(urlKey);
 }

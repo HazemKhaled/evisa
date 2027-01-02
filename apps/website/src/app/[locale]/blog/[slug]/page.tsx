@@ -1,4 +1,5 @@
 import { type Metadata } from "next";
+import { unstable_noStore } from "next/cache";
 import { notFound } from "next/navigation";
 
 import { getTranslation } from "@/app/i18n";
@@ -31,6 +32,16 @@ interface BlogPostProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
+/**
+ * App Router writes `notFound()` as a cached `type: "app"` entry with
+ * `meta.status: 404`. `cachePagesNotFound` only skips Pages Router
+ * `type: "notFound"` rows, so a miss would otherwise stay a HIT for the
+ * 30-day page TTL. Opt this render out of that cache.
+ */
+function skipCachingBlogMiss(): void {
+  unstable_noStore();
+}
+
 export const revalidate = 2592000; // Revalidate every 30 days
 
 // Generate static params for recent blog posts (10 per language) across all locales
@@ -60,6 +71,7 @@ export async function generateMetadata({
   const blogPost = await getBlogPost(slug, locale);
 
   if (!blogPost) {
+    skipCachingBlogMiss();
     return notFoundMetadata(
       t("meta.post_not_found"),
       t("meta.post_not_found_description")
@@ -126,6 +138,7 @@ export default async function BlogPost({ params }: BlogPostProps) {
   ]);
 
   if (!blogPost) {
+    skipCachingBlogMiss();
     notFound();
   }
 

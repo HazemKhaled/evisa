@@ -88,9 +88,12 @@ describe("POST /api/cache/purge", () => {
     expect(body.success).toBe(true);
     expect(deleteMock).toHaveBeenCalledTimes(1);
 
-    const key = deleteMock.mock.calls[0][0] as string;
-    expect(key.startsWith("incremental-cache/")).toBe(true);
-    expect(key.endsWith(".page")).toBe(true);
+    const deletedKeys = deleteMock.mock.calls.map(call => call[0] as string);
+    expect(deletedKeys.some(key => key.startsWith("incremental-cache/"))).toBe(
+      true
+    );
+    // OpenNext stores full-route and not-found entries under `.cache`, not `.page`.
+    expect(deletedKeys.some(key => key.endsWith(".cache"))).toBe(true);
   });
 
   it("refuses a cache type outside the allowlist", async () => {

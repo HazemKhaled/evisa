@@ -1,3 +1,5 @@
+import { unstable_noStore } from "next/cache";
+
 import { generateMetadata } from "../page";
 
 jest.mock("../../../../../components/blog/blog-post-detail", () => ({
@@ -63,6 +65,9 @@ describe("Blog slug generateMetadata", () => {
       alternates: { canonical: null },
     });
     expect(mockGetPublishedLocalesForBlogSlug).not.toHaveBeenCalled();
+    // App Router stores this miss as type "app" with status 404, which
+    // cachePagesNotFound does not skip. Opt the miss out of the 30-day TTL.
+    expect(unstable_noStore).toHaveBeenCalled();
   });
 
   it("passes only existing translation locales into alternates", async () => {
@@ -91,6 +96,7 @@ describe("Blog slug generateMetadata", () => {
       "es",
       ["es"]
     );
+    expect(unstable_noStore).not.toHaveBeenCalled();
   });
 
   it("falls back to the current locale when locales lookup returns empty", async () => {
