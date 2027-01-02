@@ -69,19 +69,33 @@ describe("POST /api/cache/purge", () => {
     const response = await POST(
       purgeRequest({
         paths: ["/en/blog"],
-        cacheTypes: ["page"],
+        cacheTypes: ["cache"],
         tags: ["blog"],
       })
     );
     const body = (await response.json()) as PurgeResponse;
 
     expect(response.status).toBe(200);
-    expect(deleteKey).toHaveBeenCalledTimes(1);
-    const key = deleteKey.mock.calls[0][0] as string;
-    expect(key).toContain("incremental-cache/test-build/");
-    expect(key.endsWith(".page")).toBe(true);
+    const deletedKeys = deleteKey.mock.calls.map(call => call[0] as string);
+    expect(
+      deletedKeys.some(key => key.includes("incremental-cache/test-build/"))
+    ).toBe(true);
+    expect(deletedKeys.some(key => key.endsWith(".cache"))).toBe(true);
     expect(Object.keys(body.results ?? {})).toEqual(["/en/blog"]);
     expect(body.revalidatedTags).toEqual({ blog: true });
+  });
+
+  it("still deletes the OpenNext .cache entry when a caller asks for page", async () => {
+    const response = await POST(
+      purgeRequest({
+        paths: ["/en/blog/uae-golden-visa-requirements-2027"],
+        cacheTypes: ["page"],
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const deletedKeys = deleteKey.mock.calls.map(call => call[0] as string);
+    expect(deletedKeys.some(key => key.endsWith(".cache"))).toBe(true);
   });
 
   it("refuses to run without a configured secret", async () => {

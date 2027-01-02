@@ -5,7 +5,7 @@ import doQueue from "@opennextjs/cloudflare/overrides/queue/do-queue";
 import queueCache from "@opennextjs/cloudflare/overrides/queue/queue-cache";
 import d1NextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache";
 
-export default defineCloudflareConfig({
+const config = defineCloudflareConfig({
   // `long-lived` reuses an ISR/SSG entry from the colo cache for up to 30 minutes
   // instead of reading the R2 bucket on every request.
   incrementalCache: withRegionalCache(r2IncrementalCache, {
@@ -28,3 +28,9 @@ export default defineCloudflareConfig({
   // `bypassTagCacheOnCacheHit` is incompatible with the SWR form of
   // `revalidateTag`, which is what Next 16 uses.
 });
+
+// defineCloudflareConfig drops unknown keys, so this has to sit on the returned
+// object. Cached not-found entries otherwise survive publish for the page TTL.
+config.cachePagesNotFound = false;
+
+export default config;
