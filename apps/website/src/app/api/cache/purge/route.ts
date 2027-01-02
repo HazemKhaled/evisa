@@ -1,21 +1,19 @@
 import { timingSafeEqual } from "node:crypto";
 
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { isKnownTag } from "@/lib/cache/keys";
-import {
-  computeCacheKey,
-  computeCacheUrlKey,
-  DEFAULT_CACHE_TYPE,
-  REGIONAL_CACHE_NAME,
-} from "@/lib/cache-purge";
+import { pathSoftTag } from "@/lib/cache-purge";
 
 interface PurgeRequestBody {
+  /**
+   * Page paths to invalidate. Each one is expired as its `_N_T_` soft tag, the
+   * tag Next.js puts on the entry it renders for that path - including a
+   * cached `notFound` entry, which carries no data tags.
+   */
   paths?: string[];
   path?: string;
-  cacheTypes?: string[];
   /**
    * Cache tags to expire in this worker. The admin worker runs a separate Next
    * build, so its own `revalidateTag` calls write tag rows under a different
@@ -25,29 +23,11 @@ interface PurgeRequestBody {
   tags?: string[];
 }
 
-/** Upper bounds so one authenticated request cannot turn into thousands of R2 deletes. */
+/** Upper bounds so one authenticated request cannot turn into thousands of tag writes. */
 const MAX_PATHS = 200;
 const MAX_PATH_LENGTH = 2048;
 const MAX_TAGS = 50;
 const MAX_TAG_LENGTH = 200;
-
-/**
- * Cache kinds this endpoint may delete.
- *
- * `@opennextjs/cloudflare` 1.21.2 writes page and `notFound` entries as
- * `cache`, and fetch entries as `fetch` (see `DEFAULT_CACHE_TYPE` in
- * `@/lib/cache-purge`). Anything else is refused rather than used to build an
- * arbitrary R2 key.
- */
-const ALLOWED_CACHE_TYPES = new Set(["cache", "fetch"]);
-
-/**
- * `page` is not a cache type the runtime writes. It is accepted only as a
- * legacy alias for `cache`, so a purge from an admin worker built before this
- * change still deletes the entry that exists instead of reporting success for a
- * key nothing has ever written.
- */
-const CACHE_TYPE_ALIASES: Record<string, string> = { page: "cache" };
 
 /**
  * Constant-time bearer check. The secret never reaches the client bundle: it is
@@ -72,43 +52,24 @@ function isSafePath(value: unknown): value is string {
     value.length > 0 &&
     value.length <= MAX_PATH_LENGTH &&
     value.startsWith("/") &&
-    !/[\u0000-\u001f\u007f]/.test(value)
+    !/[\u0000-\u001f\u007f]/.test(value) &&
+    !value.split("/").some(segment => segment === "." || segment === "..")
   );
 }
 
-/** Tags are plain identifiers such as `blog` or `blog-en`; nothing else is accepted. */
+/**
+ * Tags are plain identifiers such as `blog` or `blog-en`, plus the soft tags
+ * Next.js writes for a page (`_N_T_/en/blog/my-post`). Both end up as a row in
+ * the tag cache, so anything that is not a plain tag is refused.
+ */
 function isSafeTag(value: unknown): value is string {
   return (
     typeof value === "string" &&
     value.length > 0 &&
     value.length <= MAX_TAG_LENGTH &&
-    /^[A-Za-z0-9._:-]+$/.test(value)
+    /^[A-Za-z0-9._:/-]+$/.test(value) &&
+    !value.split("/").some(segment => segment === "." || segment === "..")
   );
-}
-
-/** The cache type to purge for, or `null` when the caller asked for something unknown. */
-function resolveCacheType(value: unknown): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const resolved = CACHE_TYPE_ALIASES[value] ?? value;
-  return ALLOWED_CACHE_TYPES.has(resolved) ? resolved : null;
-}
-
-/**
- * The colo's Cache API store, or `null` where the Cache API is not available
- * (a Node process rather than the Worker). A purge that cannot reach it still
- * deletes the R2 object; it reports the colo copy as not evicted.
- */
-async function openRegionalCache(): Promise<Cache | null> {
-  try {
-    if (typeof caches === "undefined") {
-      return null;
-    }
-    return await caches.open(REGIONAL_CACHE_NAME);
-  } catch {
-    return null;
-  }
 }
 
 export async function POST(request: NextRequest) {
@@ -138,7 +99,6 @@ export async function POST(request: NextRequest) {
 
   // Support both single path (for backward compatibility) and multiple paths
   const rawPaths = body.paths ?? (body.path ? [body.path] : []);
-  const rawCacheTypes = body.cacheTypes ?? [DEFAULT_CACHE_TYPE];
   const rawTags = body.tags ?? [];
 
   if (!Array.isArray(rawPaths) || !rawPaths.every(isSafePath)) {
@@ -176,35 +136,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const requestedCacheTypes = Array.isArray(rawCacheTypes)
-    ? rawCacheTypes.map(resolveCacheType)
-    : [];
-
-  if (
-    requestedCacheTypes.length === 0 ||
-    requestedCacheTypes.some(type => type === null)
-  ) {
-    return NextResponse.json(
-      {
-        error: `cacheTypes must be a non-empty array of: ${[...ALLOWED_CACHE_TYPES].join(", ")}`,
-      },
-      { status: 400 }
-    );
-  }
-
   const paths = rawPaths as string[];
-  const cacheTypes = requestedCacheTypes as string[];
   const tags = rawTags as string[];
 
   try {
-    // Tags first: they expire the data entries behind the pages, so a page
-    // re-rendered below reads fresh rows instead of the previous list.
     const revalidatedTags: Record<string, boolean> = {};
-    for (const tag of tags) {
-      // A tag nobody builds expires nothing and still reports success, which
-      // is how a typo on the sending side costs someone an afternoon. Log it
-      // and pass it through: a working purge must not start failing.
-      if (!isKnownTag(tag)) {
+
+    // Data tags first: they expire the `unstable_cache` entries behind the
+    // pages, so a page re-rendered below reads fresh rows.
+    //
+    // A tag nobody builds expires nothing and still reports success, which is
+    // how a typo on the sending side costs someone an afternoon. Log it and
+    // pass it through: a working purge must not start failing.
+    const expireTag = (tag: string) => {
+      if (!isKnownTag(tag) && !tag.startsWith("_N_T_")) {
         console.warn(
           `Cache purge: "${tag}" is not a tag this site builds; it will expire nothing.`
         );
@@ -217,67 +162,22 @@ export async function POST(request: NextRequest) {
         console.error(`Failed to revalidate tag ${tag}:`, err);
         revalidatedTags[tag] = false;
       }
+    };
+
+    for (const tag of tags) {
+      expireTag(tag);
     }
 
-    const results: Record<string, Record<string, boolean>> = {};
-    const evicted: Record<string, Record<string, boolean>> = {};
-
-    if (paths.length > 0) {
-      // Object bindings only exist on the Cloudflare context — they never show
-      // up in process.env. Use getCloudflareContext() for R2/D1 env bindings.
-      const { env } = getCloudflareContext();
-      const r2 = env.NEXT_INC_CACHE_R2_BUCKET;
-
-      if (!r2) {
-        return NextResponse.json(
-          { error: "R2 bucket not configured" },
-          { status: 500 }
-        );
-      }
-
-      // Same build id the incremental cache writes entries under at runtime.
-      const buildId = process.env.OPEN_NEXT_BUILD_ID;
-      const regionalCache = await openRegionalCache();
-
-      for (const path of paths) {
-        results[path] = {};
-        evicted[path] = {};
-
-        for (const cacheType of cacheTypes) {
-          const r2Key = computeCacheKey(path, { cacheType, buildId });
-          try {
-            await r2.delete(r2Key);
-            results[path][r2Key] = true;
-          } catch (err) {
-            console.error(`Failed to purge ${r2Key}:`, err);
-            results[path][r2Key] = false;
-          }
-
-          // The R2 delete does not reach a colo that already holds the entry in
-          // its Cache API store: that copy is served until its own age runs out.
-          const urlKey = computeCacheUrlKey(path, { cacheType, buildId });
-          if (!urlKey) {
-            continue;
-          }
-          if (!regionalCache) {
-            evicted[path][urlKey] = false;
-            continue;
-          }
-          try {
-            await regionalCache.delete(urlKey);
-            evicted[path][urlKey] = true;
-          } catch (err) {
-            console.error(`Failed to evict colo copy ${urlKey}:`, err);
-            evicted[path][urlKey] = false;
-          }
-        }
-      }
+    // Then the page entries themselves. A path is expired as the soft tag
+    // Next.js put on the entry it rendered there; that is what marks a cached
+    // page - or a cached 404, which carries no data tags - as revalidated.
+    for (const path of paths) {
+      expireTag(pathSoftTag(path));
     }
 
     return NextResponse.json({
       success: true,
-      results,
-      evicted,
+      results: {},
       revalidatedTags,
     });
   } catch {

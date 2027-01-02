@@ -102,10 +102,10 @@ Public blog / destination / visa caches are invalidated before a write returns.
 Every write expires the tags and route paths its data feeds
 (`invalidatePublicBlog`, `invalidatePublicDestinations`,
 `invalidatePublicVisaTypes`); that is what refreshes the data entries behind
-the list and detail pages. A blog post write also purges that post's page
-entries - the R2 object and the copy in the colo that served the request, for
-every published locale - so a post whose page was cached as a 404, or with an
-older render, is served fresh on the next request.
+the list and detail pages. A blog post write also expires the page tag for the
+post's path in every published locale, which is what invalidates a page that
+was cached as a 404 before the post was published, or cached with an older
+render: the next request re-renders it.
 
 Destination and visa type writes do not purge page entries. A destination page
 that is already cached, including one cached as a 404, keeps its entry until it

@@ -1,76 +1,28 @@
-import { createHash } from "node:crypto";
-
-const FALLBACK_BUILD_ID = "no-build-id";
-const DEFAULT_PREFIX = "incremental-cache";
-
 /**
- * The cache type `@opennextjs/cloudflare` writes page and `notFound` entries
- * under. It is the default in the package's own `computeCacheKey`
- * (`dist/api/overrides/internal.js`, 1.21.2) and the value its adapter passes
- * for every page write (`@opennextjs/aws` `adapters/cache.js`: page entries and
- * `{ type: "notFound" }` entries are both `set(key, value, "cache")`; only
- * fetch entries use `"fetch"`).
+ * Cache tags that name a single rendered page, as Next.js writes them.
  *
- * Purging under any other name hashes to a key nothing writes: the delete
- * succeeds, the route reports success, and the stale entry stays. That is what
- * `"page"` did here.
- */
-const DEFAULT_CACHE_TYPE = "cache";
-
-/** The named Cache API store the regional cache keeps colo copies in. */
-const REGIONAL_CACHE_NAME = "incremental-cache";
-
-/** Origin of the Cache API URLs the regional cache reads and writes. */
-const REGIONAL_CACHE_ORIGIN = "http://cache.local";
-
-interface CacheKeyOptions {
-  prefix?: string;
-  buildId?: string;
-  cacheType?: string;
-}
-
-function computeCacheKey(key: string, options: CacheKeyOptions = {}): string {
-  const {
-    cacheType = DEFAULT_CACHE_TYPE,
-    prefix = DEFAULT_PREFIX,
-    buildId = FALLBACK_BUILD_ID,
-  } = options;
-  const hash = createHash("sha256").update(key).digest("hex");
-  return `${prefix}/${buildId}/${hash}.${cacheType}`.replace(/\/+/g, "/");
-}
-
-/**
- * The Cache API URL of an entry's colo copy, mirroring `RegionalCache.getCacheUrlKey`
- * in `@opennextjs/cloudflare` 1.21.2 (including its segment-by-segment encoding,
- * which stops a key from resolving to a different entry's URL).
+ * Every page entry's `x-next-cache-tags` header carries one soft tag per route
+ * segment plus one for the concrete path, e.g. a cached `/en/blog/my-post`
+ * entry is tagged:
  *
- * Deleting the R2 object is not enough on its own: a colo that already holds the
- * entry serves it from the Cache API until its `cache-control` age runs out, and
- * the age of an entry with a long `revalidate` (the blog post page uses 2592000)
- * is that revalidate. Returns `null` when the key holds a `.` or `..` segment,
- * which the URL parser would resolve.
+ *   _N_T_/layout, _N_T_/[locale]/layout, _N_T_/[locale]/blog/layout,
+ *   _N_T_/[locale]/blog/[slug]/layout, _N_T_/[locale]/blog/[slug]/page,
+ *   _N_T_/en/blog/my-post
+ *
+ * Expiring the concrete-path tag in this worker makes the tag cache report the
+ * entry as revalidated, which is what the cache adapter acts on: it drops the
+ * colo copy of the entry and re-renders on the next request. This is the only
+ * handle on a cached `notFound` entry: a 404 written before a post existed
+ * carries the `_N_T_` tags only, so expiring the data tags (`blog`, `blog-en`)
+ * leaves it in place, and the incremental cache key cannot be rebuilt from the
+ * path alone because Next 16 scopes it by route
+ * (`/route-cache/APP_PAGE/<sha256 of the app entry>/$<path>`).
  */
-function computeCacheUrlKey(
-  key: string,
-  options: CacheKeyOptions = {}
-): string | null {
-  const { cacheType = DEFAULT_CACHE_TYPE, buildId = FALLBACK_BUILD_ID } =
-    options;
-  const segments = `/${buildId}/${key}.${cacheType}`
-    .replace(/\/+/g, "/")
-    .split("/");
-  if (segments.some(segment => segment === "." || segment === "..")) {
-    return null;
-  }
-  return `${REGIONAL_CACHE_ORIGIN}${segments.map(encodeURIComponent).join("/")}`;
+const SOFT_TAG_PREFIX = "_N_T_";
+
+/** The tag that names the page rendered at `path`. */
+function pathSoftTag(path: string): string {
+  return `${SOFT_TAG_PREFIX}${path}`;
 }
 
-export {
-  computeCacheKey,
-  computeCacheUrlKey,
-  DEFAULT_CACHE_TYPE,
-  DEFAULT_PREFIX,
-  FALLBACK_BUILD_ID,
-  REGIONAL_CACHE_NAME,
-  REGIONAL_CACHE_ORIGIN,
-};
+export { pathSoftTag, SOFT_TAG_PREFIX };

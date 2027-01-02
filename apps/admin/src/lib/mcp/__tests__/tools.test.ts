@@ -1944,7 +1944,6 @@ describe("MCP direct-write tools", () => {
 
       expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
         ["/en/passport/TR"],
-        ["cache"],
         ["visas"]
       );
       expect(result.ok).toBe(true);
@@ -1965,11 +1964,7 @@ describe("MCP direct-write tools", () => {
 
       await callMcpTool("revalidate_public_paths", { paths: ["/en"] }, ctx);
 
-      expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
-        ["/en"],
-        ["cache"],
-        []
-      );
+      expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(["/en"], []);
     });
 
     it("refuses anything that is not a path on this site", async () => {

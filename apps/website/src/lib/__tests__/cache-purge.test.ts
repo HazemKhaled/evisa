@@ -3,58 +3,31 @@
  */
 import { createHash } from "node:crypto";
 
-import {
-  computeCacheKey,
-  computeCacheUrlKey,
-  DEFAULT_CACHE_TYPE,
-  FALLBACK_BUILD_ID,
-} from "../cache-purge";
+import { pathSoftTag, SOFT_TAG_PREFIX } from "../cache-purge";
 
-const sha256 = (value: string) =>
-  createHash("sha256").update(value).digest("hex");
-
-describe("incremental cache keys", () => {
-  it("defaults to the cache type the runtime writes page and notFound entries under", () => {
-    // @opennextjs/cloudflare 1.21.2: `computeCacheKey` defaults cacheType to
-    // "cache", and @opennextjs/aws writes `{ type: "notFound" }` and page
-    // entries with "cache". Anything else hashes to a key nothing writes.
-    expect(DEFAULT_CACHE_TYPE).toBe("cache");
+describe("page cache tags", () => {
+  it("names the entry Next.js renders for a path", () => {
+    // The tag Next.js puts on the cache entry for a path: `_N_T_` + the path.
+    // Verified against a live entry: a cached 404 for /en/blog/zzz-probe-1
+    // carries `_N_T_/en/blog/zzz-probe-1` in its x-next-cache-tags header.
+    expect(pathSoftTag("/en/blog/my-post")).toBe("_N_T_/en/blog/my-post");
+    expect(pathSoftTag("/")).toBe("_N_T_/");
+    expect(SOFT_TAG_PREFIX).toBe("_N_T_");
   });
 
-  it("builds the R2 key the runtime writes", () => {
-    expect(computeCacheKey("/en/blog/my-post", { buildId: "test-build" })).toBe(
-      `incremental-cache/test-build/${sha256("/en/blog/my-post")}.cache`
+  it("is not the key the incremental cache stores the entry under", () => {
+    // Why the purge expires the tag instead of deleting a key: Next 16 scopes
+    // the incremental cache key by the owning route, so it cannot be rebuilt
+    // from the path alone. This is the shape it has (a route cache key), and
+    // the R2 object name is its sha256 - not sha256 of the path.
+    const appEntry = "/[locale]/blog/[slug]/page";
+    const routeCacheKey = `/route-cache/APP_PAGE/${createHash("sha256")
+      .update(appEntry)
+      .digest("hex")}/$/en/blog/my-post`;
+
+    expect(routeCacheKey).not.toContain("/en/blog/my-post.cache");
+    expect(createHash("sha256").update(routeCacheKey).digest("hex")).not.toBe(
+      createHash("sha256").update("/en/blog/my-post").digest("hex")
     );
-
-    expect(
-      computeCacheKey("/en/blog/my-post", {
-        buildId: "test-build",
-        cacheType: "fetch",
-      })
-    ).toBe(`incremental-cache/test-build/${sha256("/en/blog/my-post")}.fetch`);
-  });
-
-  it("falls back to the constant build id the runtime uses", () => {
-    expect(computeCacheKey("/en")).toBe(
-      `incremental-cache/${FALLBACK_BUILD_ID}/${sha256("/en")}.cache`
-    );
-  });
-
-  it("builds the Cache API URL of the colo copy", () => {
-    expect(
-      computeCacheUrlKey("/en/blog/my-post", { buildId: "test-build" })
-    ).toBe("http://cache.local/test-build/en/blog/my-post.cache");
-  });
-
-  it("encodes each segment the way the regional cache does", () => {
-    expect(
-      computeCacheUrlKey("/en/blog/my post", { buildId: "test-build" })
-    ).toBe("http://cache.local/test-build/en/blog/my%20post.cache");
-  });
-
-  it("returns null for a key the URL parser would resolve to another entry", () => {
-    expect(
-      computeCacheUrlKey("/en/../admin", { buildId: "test-build" })
-    ).toBeNull();
   });
 });

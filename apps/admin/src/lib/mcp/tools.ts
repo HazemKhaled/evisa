@@ -2573,11 +2573,7 @@ async function revalidatePublicPaths(
     });
   }
 
-  const result = await purgePublicSiteIncrementalCache(
-    paths,
-    ["cache"],
-    parsedTags.value
-  );
+  const result = await purgePublicSiteIncrementalCache(paths, parsedTags.value);
 
   if (!result.success) {
     return audit(ctx, "revalidate_public_paths", "cache", null, {

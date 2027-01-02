@@ -10,20 +10,7 @@ jest.mock("next/cache", () => ({
   revalidateTag: jest.fn(),
 }));
 
-const deleteKey = jest.fn().mockResolvedValue(undefined);
-
-jest.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({
-    env: {
-      NEXT_INC_CACHE_R2_BUCKET: { delete: deleteKey },
-    },
-  }),
-}));
-
 const mockedRevalidateTag = revalidateTag as unknown as jest.Mock;
-
-const cacheDelete = jest.fn().mockResolvedValue(true);
-const cacheOpen = jest.fn().mockResolvedValue({ delete: cacheDelete });
 
 function purgeRequest(
   body: unknown,
@@ -40,7 +27,6 @@ interface PurgeResponse {
   success?: boolean;
   error?: string;
   results?: Record<string, Record<string, boolean>>;
-  evicted?: Record<string, Record<string, boolean>>;
   revalidatedTags?: Record<string, boolean>;
 }
 
@@ -48,15 +34,6 @@ describe("POST /api/cache/purge", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.CACHE_PURGE_SECRET = "test-secret";
-    process.env.OPEN_NEXT_BUILD_ID = "test-build";
-    Object.defineProperty(globalThis, "caches", {
-      configurable: true,
-      value: { open: cacheOpen },
-    });
-  });
-
-  afterAll(() => {
-    Reflect.deleteProperty(globalThis, "caches");
   });
 
   it("expires the requested tags in this worker with the immediate profile", async () => {
@@ -73,118 +50,53 @@ describe("POST /api/cache/purge", () => {
       "blog-en",
     ]);
     expect(body.revalidatedTags).toEqual({ blog: true, "blog-en": true });
-    // No paths were sent, so no R2 key is touched.
-    expect(deleteKey).not.toHaveBeenCalled();
   });
 
-  it("purges the entry the runtime writes, and the colo copy of it", async () => {
+  it("expires a path as the soft tag Next.js puts on the entry it rendered there", async () => {
+    // A cached 404 written before the post existed carries the `_N_T_` tags
+    // only, so this is the only tag that reaches it.
     const response = await POST(
-      purgeRequest({
-        paths: ["/en/blog"],
-        cacheTypes: ["cache"],
-        tags: ["blog"],
-      })
+      purgeRequest({ paths: ["/en/blog/my-post"], tags: ["blog"] })
     );
     const body = (await response.json()) as PurgeResponse;
 
     expect(response.status).toBe(200);
-    expect(deleteKey).toHaveBeenCalledTimes(1);
-    const key = deleteKey.mock.calls[0][0] as string;
-    expect(key).toContain("incremental-cache/test-build/");
-    expect(key.endsWith(".cache")).toBe(true);
-    expect(Object.keys(body.results ?? {})).toEqual(["/en/blog"]);
-    expect(body.revalidatedTags).toEqual({ blog: true });
-
-    // The colo copy is what keeps serving a long-lived entry after the R2
-    // object is gone, so the purge has to evict it too.
-    expect(cacheOpen).toHaveBeenCalledWith("incremental-cache");
-    expect(cacheDelete).toHaveBeenCalledTimes(1);
-    const urlKey = cacheDelete.mock.calls[0][0] as string;
-    expect(urlKey).toBe("http://cache.local/test-build/en/blog.cache");
-    expect(body.evicted).toEqual({
-      "/en/blog": { "http://cache.local/test-build/en/blog.cache": true },
+    expect(mockedRevalidateTag.mock.calls.map(call => call[0])).toEqual([
+      "blog",
+      "_N_T_/en/blog/my-post",
+    ]);
+    expect(body.revalidatedTags).toEqual({
+      blog: true,
+      "_N_T_/en/blog/my-post": true,
     });
   });
 
-  it("defaults to the cache type the runtime writes", async () => {
-    const response = await POST(
-      purgeRequest({ paths: ["/en/blog/some-post"] })
+  it("expires every path in one request, and a single path for compatibility", async () => {
+    await POST(
+      purgeRequest({ paths: ["/en/blog/my-post", "/ar/blog/my-post"] })
     );
-    const body = (await response.json()) as PurgeResponse;
+    expect(mockedRevalidateTag.mock.calls.map(call => call[0])).toEqual([
+      "_N_T_/en/blog/my-post",
+      "_N_T_/ar/blog/my-post",
+    ]);
 
-    expect(response.status).toBe(200);
-    const key = deleteKey.mock.calls[0][0] as string;
-    expect(key.endsWith(".cache")).toBe(true);
-    expect(Object.keys(body.results ?? {})).toEqual(["/en/blog/some-post"]);
+    mockedRevalidateTag.mockClear();
+    await POST(purgeRequest({ path: "/en" }));
+    expect(mockedRevalidateTag.mock.calls.map(call => call[0])).toEqual([
+      "_N_T_/en",
+    ]);
   });
 
-  it("treats a legacy page purge as the cache type it meant", async () => {
-    const response = await POST(
-      purgeRequest({ paths: ["/en/blog"], cacheTypes: ["page"] })
-    );
-    const body = (await response.json()) as PurgeResponse;
-
-    expect(response.status).toBe(200);
-    const key = deleteKey.mock.calls[0][0] as string;
-    expect(key.endsWith(".cache")).toBe(true);
-    expect(body.evicted?.["/en/blog"]).toEqual({
-      "http://cache.local/test-build/en/blog.cache": true,
+  it("reports a tag that fails to expire instead of hiding it", async () => {
+    mockedRevalidateTag.mockImplementationOnce(() => {
+      throw new Error("tag cache unavailable");
     });
-  });
 
-  it("allows fetch entries to be purged", async () => {
-    const response = await POST(
-      purgeRequest({ paths: ["/en/blog"], cacheTypes: ["fetch"] })
-    );
-
-    expect(response.status).toBe(200);
-    const key = deleteKey.mock.calls[0][0] as string;
-    expect(key.endsWith(".fetch")).toBe(true);
-  });
-
-  it("refuses a cache type the runtime never writes", async () => {
-    const response = await POST(
-      purgeRequest({ paths: ["/en/blog"], cacheTypes: ["tag"] })
-    );
-    const body = (await response.json()) as PurgeResponse;
-
-    expect(response.status).toBe(400);
-    expect(body.error).toContain("cache");
-    expect(deleteKey).not.toHaveBeenCalled();
-  });
-
-  it("reports the colo copy as not evicted where the Cache API is unavailable", async () => {
-    Reflect.deleteProperty(globalThis, "caches");
-
-    const response = await POST(
-      purgeRequest({ paths: ["/en/blog"], cacheTypes: ["cache"] })
-    );
+    const response = await POST(purgeRequest({ tags: ["blog"] }));
     const body = (await response.json()) as PurgeResponse;
 
     expect(response.status).toBe(200);
-    expect(deleteKey).toHaveBeenCalledTimes(1);
-    expect(body.evicted).toEqual({
-      "/en/blog": { "http://cache.local/test-build/en/blog.cache": false },
-    });
-  });
-
-  it("keeps the R2 delete result when the colo eviction throws", async () => {
-    cacheDelete.mockRejectedValueOnce(new Error("cache api unavailable"));
-
-    const response = await POST(
-      purgeRequest({ paths: ["/en/blog"], cacheTypes: ["cache"] })
-    );
-    const body = (await response.json()) as PurgeResponse;
-
-    expect(response.status).toBe(200);
-    expect(body.results).toEqual({
-      "/en/blog": {
-        [deleteKey.mock.calls[0][0] as string]: true,
-      },
-    });
-    expect(body.evicted).toEqual({
-      "/en/blog": { "http://cache.local/test-build/en/blog.cache": false },
-    });
+    expect(body.revalidatedTags).toEqual({ blog: false });
   });
 
   it("refuses to run without a configured secret", async () => {
@@ -212,12 +124,49 @@ describe("POST /api/cache/purge", () => {
     expect(mockedRevalidateTag).not.toHaveBeenCalled();
   });
 
+  it("rejects a path or tag that tries to walk the tag namespace", async () => {
+    const badTag = await POST(purgeRequest({ tags: ["_N_T_/../admin"] }));
+    expect(badTag.status).toBe(400);
+
+    const badPath = await POST(purgeRequest({ paths: ["/en/../admin"] }));
+    expect(badPath.status).toBe(400);
+
+    expect(mockedRevalidateTag).not.toHaveBeenCalled();
+  });
+
   it("rejects a request with neither paths nor tags", async () => {
     const response = await POST(purgeRequest({}));
     const body = (await response.json()) as PurgeResponse;
 
     expect(response.status).toBe(400);
     expect(body.error).toMatch(/path or tag/);
+    expect(mockedRevalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized batch of paths", async () => {
+    const response = await POST(
+      purgeRequest({
+        paths: Array.from({ length: 201 }, (_, i) => `/en/${i}`),
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect(mockedRevalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid JSON body", async () => {
+    const response = await POST(
+      new NextRequestCtor("https://gettravelvisa.com/api/cache/purge", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer test-secret",
+        },
+        body: "{not json",
+      })
+    );
+
+    expect(response.status).toBe(400);
     expect(mockedRevalidateTag).not.toHaveBeenCalled();
   });
 });

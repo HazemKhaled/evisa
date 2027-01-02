@@ -146,20 +146,11 @@ export function invalidatePublicVisaTypes(): void {
  * separately from the tag cache. When a page is published, we need to purge any stale
  * 404 entry from the incremental cache so the next request gets fresh content.
  *
- * @param paths - Array of paths to purge (e.g., ["/en/blog/my-post", "/es/blog/mi-post"])
- * @param cacheTypes - Cache types to purge (default: ["cache"], the type
- *   `@opennextjs/cloudflare` writes page and `notFound` entries under)
+ * @param paths - Page paths to invalidate (e.g., ["/en/blog/my-post", "/es/blog/mi-post"])
  */
 export interface CachePurgeResult {
   success: boolean;
   results: Record<string, Record<string, boolean>>;
-  /**
-   * What the website reported for the colo copy of each entry, keyed by path
-   * and then by its Cache API URL. The website deletes the R2 object and the
-   * copy in the colo that served the request; other colos keep their copy
-   * until its own age runs out.
-   */
-  evicted?: Record<string, Record<string, boolean>>;
   /**
    * What the website reported for each tag it was asked to expire, keyed by
    * tag. Empty when the call sent no tags. A `false` here means the website
@@ -184,7 +175,6 @@ const PURGE_ATTEMPTS = 2;
 
 export async function purgePublicSiteIncrementalCache(
   paths: string[],
-  cacheTypes: string[] = ["cache"],
   tags: string[] = []
 ): Promise<CachePurgeResult> {
   const websiteUrl = process.env.NEXT_PUBLIC_WEBSITE_URL;
@@ -207,7 +197,7 @@ export async function purgePublicSiteIncrementalCache(
           "Content-Type": "application/json",
           Authorization: `Bearer ${purgeSecret}`,
         },
-        body: JSON.stringify({ paths, cacheTypes, tags }),
+        body: JSON.stringify({ paths, tags }),
       });
 
       if (!response.ok) {
@@ -227,13 +217,11 @@ export async function purgePublicSiteIncrementalCache(
 
       const data = (await response.json()) as {
         results?: Record<string, Record<string, boolean>>;
-        evicted?: Record<string, Record<string, boolean>>;
         revalidatedTags?: Record<string, boolean>;
       };
       return {
         success: true,
         results: data.results || {},
-        evicted: data.evicted || {},
         revalidatedTags: data.revalidatedTags || {},
       };
     } catch (error) {
@@ -270,5 +258,5 @@ export async function purgeBlogPostIncrementalCache(
     `/${locale}`,
   ]);
   const tags = [...PUBLIC_SITE_BLOG_TAGS, ...PUBLIC_SITE_BLOG_LOCALE_TAGS];
-  return purgePublicSiteIncrementalCache(paths, ["cache"], tags);
+  return purgePublicSiteIncrementalCache(paths, tags);
 }

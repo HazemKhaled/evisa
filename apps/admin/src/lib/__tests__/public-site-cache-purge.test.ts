@@ -14,7 +14,6 @@ const fetchMock = jest.fn();
 
 interface PurgeBody {
   paths: string[];
-  cacheTypes: string[];
   tags: string[];
 }
 
@@ -53,7 +52,6 @@ describe("public site incremental cache purge", () => {
       "/es/blog",
       "/es",
     ]);
-    expect(body.cacheTypes).toEqual(["cache"]);
     // The tags are the reason the list pages refresh: the admin worker's own
     // revalidateTag calls never reach the public site's build.
     expect(body.tags).toEqual(
@@ -69,41 +67,9 @@ describe("public site incremental cache purge", () => {
   });
 
   it("returns what the website reported for the tags it expired", async () => {
-    const result = await purgePublicSiteIncrementalCache(
-      ["/en"],
-      ["cache"],
-      ["visas"]
-    );
+    const result = await purgePublicSiteIncrementalCache(["/en"], ["visas"]);
 
     expect(result.revalidatedTags).toEqual({ visas: true });
-  });
-
-  it("returns the colo copies the website evicted", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        success: true,
-        results: {
-          "/en/blog/my-post": {
-            "incremental-cache/no-build-id/abc.cache": true,
-          },
-        },
-        evicted: {
-          "/en/blog/my-post": {
-            "http://cache.local/no-build-id/en/blog/my-post.cache": true,
-          },
-        },
-        revalidatedTags: {},
-      }),
-    });
-
-    const result = await purgePublicSiteIncrementalCache(["/en/blog/my-post"]);
-
-    expect(result.evicted).toEqual({
-      "/en/blog/my-post": {
-        "http://cache.local/no-build-id/en/blog/my-post.cache": true,
-      },
-    });
   });
 
   it("sends no tags when the caller asks only for path purging", async () => {
@@ -121,10 +87,7 @@ describe("public site incremental cache purge", () => {
       json: async () => ({ error: "Internal server error" }),
     });
 
-    const result = await purgePublicSiteIncrementalCache(
-      ["/en/blog"],
-      ["cache"]
-    );
+    const result = await purgePublicSiteIncrementalCache(["/en/blog"]);
 
     expect(result.success).toBe(false);
     expect(result.results).toEqual({});
