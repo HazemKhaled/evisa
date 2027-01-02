@@ -14,7 +14,6 @@ const fetchMock = jest.fn();
 
 interface PurgeBody {
   paths: string[];
-  cacheTypes: string[];
   tags: string[];
 }
 
@@ -53,7 +52,6 @@ describe("public site incremental cache purge", () => {
       "/es/blog",
       "/es",
     ]);
-    expect(body.cacheTypes).toEqual(["page"]);
     // The tags are the reason the list pages refresh: the admin worker's own
     // revalidateTag calls never reach the public site's build.
     expect(body.tags).toEqual(
@@ -69,11 +67,7 @@ describe("public site incremental cache purge", () => {
   });
 
   it("returns what the website reported for the tags it expired", async () => {
-    const result = await purgePublicSiteIncrementalCache(
-      ["/en"],
-      ["page"],
-      ["visas"]
-    );
+    const result = await purgePublicSiteIncrementalCache(["/en"], ["visas"]);
 
     expect(result.revalidatedTags).toEqual({ visas: true });
   });
@@ -93,10 +87,7 @@ describe("public site incremental cache purge", () => {
       json: async () => ({ error: "Internal server error" }),
     });
 
-    const result = await purgePublicSiteIncrementalCache(
-      ["/en/blog"],
-      ["page"]
-    );
+    const result = await purgePublicSiteIncrementalCache(["/en/blog"]);
 
     expect(result.success).toBe(false);
     expect(result.results).toEqual({});

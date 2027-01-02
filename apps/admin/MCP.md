@@ -45,14 +45,14 @@ is skipped; `.well-known` stays public. `/api/health` stays matcher-excluded and
 
 ## Entities
 
-| Entity                       | Tools                                                                                                                                                            |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Countries                    | `list_countries`, `get_country`, `create_country`, `update_country`, `delete_country`                                                                             |
-| Visa types                   | `list_visa_types`, `get_visa_type`, `create_visa_type`, `update_visa_type`, `delete_visa_type`                                                                    |
-| Eligibility (passport rules) | `list_eligibility`, `get_eligibility`, `create_eligibility`, `bulk_create_eligibility`, `update_eligibility`, `delete_eligibility`                                |
+| Entity                       | Tools                                                                                                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Countries                    | `list_countries`, `get_country`, `create_country`, `update_country`, `delete_country`                                                                                 |
+| Visa types                   | `list_visa_types`, `get_visa_type`, `create_visa_type`, `update_visa_type`, `delete_visa_type`                                                                        |
+| Eligibility (passport rules) | `list_eligibility`, `get_eligibility`, `create_eligibility`, `bulk_create_eligibility`, `update_eligibility`, `delete_eligibility`                                    |
 | Blog posts                   | `list_blog_posts`, `get_blog_post`, `create_blog_post`, `update_blog_post`, `upsert_blog_post_locale`, `publish_blog_post`, `unpublish_blog_post`, `delete_blog_post` |
-| Tags (categories)            | `list_tags`, `get_tag`, `create_tag`, `update_tag`                                                                                                               |
-| Cache                        | `revalidate_paths`, `flush_all_caches`                                                                                                                           |
+| Tags (categories)            | `list_tags`, `get_tag`, `create_tag`, `update_tag`                                                                                                                    |
+| Cache                        | `revalidate_paths`, `flush_all_caches`                                                                                                                                |
 
 ## Deleting: retire, never erase
 
@@ -97,7 +97,36 @@ Every write logs one JSON line to stdout:
 }
 ```
 
-Public blog / destination / visa caches are invalidated after relevant writes.
+Public blog / destination / visa caches are invalidated before a write returns,
+with two exceptions listed at the end of this section.
+
+Every write expires the tags and route paths its data feeds
+(`invalidatePublicBlog`, `invalidatePublicDestinations`,
+`invalidatePublicVisaTypes`); that is what refreshes the data entries behind
+the list and detail pages. A blog post write also expires the page tag for the
+post's path in every published locale, which is what invalidates a page that
+was cached as a 404 before the post was published, or cached with an older
+render: the next request re-renders it.
+
+A failed invalidation does not fail the write. When the website does not
+confirm the purge, the response carries `cachePurgeFailed: true` and
+`cachePurgeError` with the reason, and the write still reports `ok: true`. A
+caller that sees those fields should retry the purge (or call
+`revalidate_public_paths`) instead of assuming the public site has moved on:
+the previous page, including a cached 404, can keep being served until a purge
+lands.
+
+Two exceptions:
+
+- Destination and visa type writes do not purge page entries. A destination
+  page that is already cached, including one cached as a 404, keeps its entry
+  until it expires or `revalidate_public_paths` purges it.
+- `approve_visa_eligibility_proposal` writes the eligibility row and returns
+  without expiring any cache. The public site caches eligibility for 24 hours
+  under the `visas` tag, so after approving a proposal that has to reach the
+  site, call `revalidate_public_paths` with the affected path (for example
+  `/en/d/<destination>`) and `tags: ["visas"]`; the call requires at least one
+  path, a tag on its own is rejected.
 
 ## Example
 

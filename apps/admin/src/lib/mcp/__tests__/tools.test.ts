@@ -1927,7 +1927,7 @@ describe("MCP direct-write tools", () => {
     it("expires the paths through the website and returns what it reported", async () => {
       const siteResults = {
         "/en/passport/TR": {
-          "incremental-cache/BUILD/hash.page": true,
+          "incremental-cache/BUILD/hash.cache": true,
         },
       };
       purgePublicSiteIncrementalCache.mockResolvedValue({
@@ -1944,7 +1944,6 @@ describe("MCP direct-write tools", () => {
 
       expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
         ["/en/passport/TR"],
-        ["page"],
         ["visas"]
       );
       expect(result.ok).toBe(true);
@@ -1965,11 +1964,7 @@ describe("MCP direct-write tools", () => {
 
       await callMcpTool("revalidate_public_paths", { paths: ["/en"] }, ctx);
 
-      expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(
-        ["/en"],
-        ["page"],
-        []
-      );
+      expect(purgePublicSiteIncrementalCache).toHaveBeenCalledWith(["/en"], []);
     });
 
     it("refuses anything that is not a path on this site", async () => {

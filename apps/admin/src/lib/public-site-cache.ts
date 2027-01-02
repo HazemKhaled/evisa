@@ -146,8 +146,7 @@ export function invalidatePublicVisaTypes(): void {
  * separately from the tag cache. When a page is published, we need to purge any stale
  * 404 entry from the incremental cache so the next request gets fresh content.
  *
- * @param paths - Array of paths to purge (e.g., ["/en/blog/my-post", "/es/blog/mi-post"])
- * @param cacheTypes - Types of cache to purge (default: ["page"])
+ * @param paths - Page paths to invalidate (e.g., ["/en/blog/my-post", "/es/blog/mi-post"])
  */
 export interface CachePurgeResult {
   success: boolean;
@@ -176,7 +175,6 @@ const PURGE_ATTEMPTS = 2;
 
 export async function purgePublicSiteIncrementalCache(
   paths: string[],
-  cacheTypes: string[] = ["page"],
   tags: string[] = []
 ): Promise<CachePurgeResult> {
   const websiteUrl = process.env.NEXT_PUBLIC_WEBSITE_URL;
@@ -199,7 +197,7 @@ export async function purgePublicSiteIncrementalCache(
           "Content-Type": "application/json",
           Authorization: `Bearer ${purgeSecret}`,
         },
-        body: JSON.stringify({ paths, cacheTypes, tags }),
+        body: JSON.stringify({ paths, tags }),
       });
 
       if (!response.ok) {
@@ -260,5 +258,5 @@ export async function purgeBlogPostIncrementalCache(
     `/${locale}`,
   ]);
   const tags = [...PUBLIC_SITE_BLOG_TAGS, ...PUBLIC_SITE_BLOG_LOCALE_TAGS];
-  return purgePublicSiteIncrementalCache(paths, ["page"], tags);
+  return purgePublicSiteIncrementalCache(paths, tags);
 }
